@@ -1,13 +1,12 @@
 # MVI base classes — implementation specification
 
-Source of truth for implementing the shared MVI base class and its test helpers. `viewmodel-udf.md` describes the contract every screen
-follows; this document specifies the code that enforces it. When the two differ on implementation detail, this document wins;
-`viewmodel-udf.md` §3 stays the conceptual summary.
+Source of truth for the shared MVI base class and its test helpers: the contract every migrated screen ViewModel relies on, the code that
+enforces it, and the tests that pin it.
 
-- **Introduced by:** the Phase 1 pilot (`:feature:dashboard`, handoff `handoffs/feature-dashboard.p1-architecture.md`, step 1).
+- **Introduced by:** the Phase 1 pilot (`:feature:dashboard`, MS-1580).
 - **Applies to:** every module migrated in Phase 1. Modules only *use* these classes. Any change to them is a separate PR with its own
-  tests, never part of a module migration (`viewmodel-udf.md` §3).
-- **Decided:** 2026-11-24 (human review of the pilot handoff, decision on DV-4).
+  tests, never part of a module migration.
+- **Decided:** 2026-11-24 (human review of the pilot architecture plan).
 
 ---
 
@@ -67,12 +66,13 @@ Nothing else is public or protected. The state holder, the effect channel and th
 - The reducer-owned state is a `MutableStateFlow(initialState)`. `reduce` applies `MutableStateFlow.update(reducer)`, so concurrent
   reducers (action queue and `launchWork`) never lose an update. `reducer` must be pure and fast.
 - `uiState` returns the reducer-owned state by default.
-- **Stream-composed ViewModels** (`viewmodel-udf.md` §7) may `override val uiState` with a derived flow, for example
+- **Stream-composed ViewModels** (screens whose state is mostly derived from data flows, for example `SyncInfoViewModel` and
+  `LogoutSyncViewModel`) may `override val uiState` with a derived flow, for example
   `combine(super.uiState, dataStream) { local, data -> … }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`.
   `super.uiState` is then the reducer-owned part, and `reduce` keeps working on it. Two consequences for the subclass:
     - `reduce { it … }` receives the reducer-owned state, not the derived one.
     - A derived `WhileSubscribed` state only updates while collected. Tests must subscribe before reading `uiState.value`.
-- `UiState` must be immutable (`viewmodel-udf.md` §2). The base class does not copy or validate it.
+- `UiState` must be an immutable data class. The base class does not copy or validate it.
 
 ### 3.2 Action queue
 
@@ -102,6 +102,7 @@ for (action in actions) {
     } catch (e: CancellationException) {
         if (!currentCoroutineContext().isActive) throw e // the ViewModel is being cleared: stop the loop
         // Otherwise a collaborator threw CancellationException while the scope is alive: drop this action, keep the queue running.
+        Simber.i("Dropped ${actionName(action)}: CancellationException while the ViewModel is active", e)
     }
 }
 ```
@@ -115,7 +116,10 @@ guard keeps the old blast radius: one call is lost, the screen keeps working.
 - **Other exceptions are not caught.** They propagate out of the loop to `viewModelScope`, which has no handler, exactly like an exception
   in a plain `viewModelScope.launch` today. Screens that must survive a failure catch it in `handleAction` and model it as state or an
   effect.
-- No logging in the guard. A screen that needs to log a failed call logs it at the call site with `Simber`.
+- The guard logs the dropped action at info level with its **class name only**, without the package (for example
+  `SettingsUiAction$Load`). It never uses `toString()`, so an action's fields never reach the logs. The name stays readable in release
+  builds because `id/proguard-rules.pro` keeps every `com.simprints.**` class name; if that rule is ever narrowed, action classes need a
+  `-keepnames` rule of their own. A screen that needs more detail about a failed call logs it at the call site with `Simber`.
 
 ### 3.4 Effects
 
@@ -123,12 +127,12 @@ guard keeps the old blast radius: one call is lost, the screen keeps working.
 - **Buffered:** effects sent while nobody collects (UI stopped, before the first collector, during a configuration change) are kept and
   delivered, in order, when a collector starts.
 - **Delivered once:** each effect goes to exactly one collector and is never replayed. Each ViewModel has exactly one effect collector, its
-  screen (`viewmodel-udf.md` §3).
+  screen.
 - **Backpressure:** `emitEffect` suspends only when 64 effects are pending. That suspends the caller (the action queue or a `launchWork`
   job) until the UI collects again. Screens must not emit unbounded effect streams; continuous data belongs in state.
 - **Never `MutableSharedFlow`** for effects: it drops emissions without collectors.
 - **Process death:** effects are lost, like `LiveDataEvent` before. A result or navigation that must survive is modelled as state and
-  persisted through `SavedStateHandle` (`viewmodel-udf.md` §3, §4).
+  persisted through `SavedStateHandle` (for example a `pendingResult` field cleared by a `ResultDelivered` action).
 - **Clearing:** pending effects are discarded when the ViewModel is cleared.
 
 ### 3.5 `launchWork`
@@ -149,7 +153,7 @@ any dispatcher.
 
 ## 4 — Backing field: preferred form and fallback
 
-- **Preferred** (as written in `viewmodel-udf.md` §3): an explicit backing field,
+- **Preferred:** an explicit backing field,
   `open val uiState: StateFlow<UiState> field = MutableStateFlow(initialState)`, with `reduce` updating it through the smart cast.
   The project already uses explicit backing fields on final properties.
 - **Fallback:** if the compiler rejects an explicit backing field on an `open` property, or does not smart-cast it inside `reduce`, use:
@@ -160,8 +164,8 @@ any dispatcher.
   protected fun reduce(reducer: (UiState) -> UiState) = _uiState.update(reducer)
   ```
 
-- Both forms have the identical public API and semantics; do not add a compiler flag to force the preferred form. Record which form was
-  used in the implementing handoff's evidence.
+- Both forms have the identical public API and semantics; do not add a compiler flag to force the preferred form. `BaseMviViewModel`
+  currently uses the fallback form.
 
 ---
 
@@ -172,17 +176,38 @@ File: `BaseMviViewModelTest.kt` (section 1). Plain JVM test, no Robolectric: `Te
 the actions it receives and can suspend on a `CompletableDeferred`, throw on demand, call `reduce`, `emitEffect` and `launchWork`. To clear
 it, obtain it through `ViewModelProvider(store, factory)` and call `store.clear()`.
 
-| ID  | Given / when / then                                                                                                                                                                                                 |
-|-----|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| B-1 | **Given** a ViewModel built with state `S0`, **then** `uiState.value == S0` before any action.                                                                                                                      |
-| B-2 | **When** an action calls `reduce` twice (`+1`, then `*2`), **then** `uiState.value` reflects both, in order.                                                                                                        |
-| B-3 | **Given** action A suspends on a deferred, **when** action B is sent, **then** B is not handled until A completes; recorded order is `[A, B]`, and B sees the state A reduced.                                      |
-| B-4 | **When** an action emits effect E before anything collects `uiEffect`, **then** a collector started afterwards receives E.                                                                                          |
-| B-5 | **Given** a first collector received E and was cancelled, **when** a second collector starts, **then** it receives nothing (no replay).                                                                             |
-| B-6 | **Given** a collector is cancelled, **when** effects E1, E2 are emitted, **then** a new collector receives E1 then E2, each once.                                                                                   |
-| B-7 | **Given** action A starts `launchWork` that suspends on a deferred, **when** action B is sent, **then** B is handled immediately while the work is still running.                                                   |
-| B-8 | **Given** action A throws `CancellationException` while the ViewModel is active, **when** action B is sent, **then** B is handled (the queue survives) and A's partial state is whatever A reduced before throwing. |
-| B-9 | **Given** the `ViewModelStore` is cleared, **when** an action is sent, **then** it is not handled; a running `launchWork` job is cancelled.                                                                         |
+Each entry gives the test's name in `BaseMviViewModelTest.kt`, then the behaviour it pins. Entries follow the order of the tests in the file.
+
+- **B-1** `Initial state is exposed before any action`: **given** a ViewModel built with state `S0`, **then** `uiState.value == S0` before
+  any action.
+- **B-2** `Reducers applied in one action are reflected in order`: **when** an action calls `reduce` twice (`+1`, then `*2`), **then**
+  `uiState.value` reflects both, in order.
+- **B-3** `Second action waits until the suspended first action completes`: **given** action A suspends on a deferred, **when** action B is
+  sent, **then** B is not handled until A completes; recorded order is `[A, B]`, and B sees the state A reduced.
+- **B-4** `Effect emitted before anything collects is delivered to a later collector`: **when** an action emits effect E before anything
+  collects `uiEffect`, **then** a collector started afterwards receives E.
+- **B-5** `Effect delivered to a cancelled collector is not replayed to the next one`: **given** a first collector received E and was
+  cancelled, **when** a second collector starts, **then** it receives nothing (no replay).
+- **B-6** `Effects emitted with no active collector are delivered in order and once to the next collector`: **given** a collector is
+  cancelled, **when** effects E1, E2 are emitted, **then** a new collector receives E1 then E2, each once.
+- **B-7** `Work started with launchWork does not block the action queue`: **given** action A starts `launchWork` that suspends on a deferred,
+  **when** action B is sent, **then** B is handled immediately while the work is still running.
+- **B-8** `CancellationException from an action while active keeps the queue running`: **given** action A throws `CancellationException`
+  while the ViewModel is active, **when** action B is sent, **then** B is handled (the queue survives) and A's partial state is whatever A
+  reduced before throwing.
+- **B-9** `CancellationException from an action while active is logged with the dropped action name but not its fields`: **given** an
+  action with a field throws `CancellationException` while the ViewModel is active, **then** exactly one info log names the action's class
+  and does not contain its fields (section 3.3).
+- **B-10** `Effect emitted off the main dispatcher is not lost when the screen stops before the main dispatcher runs`: **given** a screen
+  collecting effects, **when** an effect is emitted from a background dispatcher and the screen stops before the main dispatcher runs,
+  **then** the effect is delivered to the next collector, not lost (section 3.6).
+- **B-11** `After the store is cleared actions are not handled and running work is cancelled`: **given** the `ViewModelStore` is cleared,
+  **when** an action is sent, **then** it is not handled; a running `launchWork` job is cancelled.
+- **B-12** `Clearing the store while an action is suspended stops the queue and drops queued actions`: **given** action A is suspended and
+  action B is queued, **when** the `ViewModelStore` is cleared, **then** the guard rethrows the cancellation, B is never handled and A
+  never reduces.
+- **B-13** `onAction called inside handleAction is queued after the current action, not handled recursively`: **given** action A sends
+  action B from inside `handleAction`, **then** A finishes before B starts (section 3.2, re-entrancy).
 
 Non-cancellation exceptions are deliberately not tested: they reach the uncaught-exception path exactly like a plain
 `viewModelScope.launch`, which the test framework reports as a failure of an unrelated test.
