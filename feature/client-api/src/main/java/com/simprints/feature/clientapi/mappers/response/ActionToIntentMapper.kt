@@ -18,6 +18,10 @@ internal class ActionToIntentMapper @Inject constructor(
         OdkConstants.PACKAGE_NAME -> mapOdkResponse(response)
         CommCareConstants.PACKAGE_NAME -> mapCommCareResponse(response)
         LibSimprintsConstants.PACKAGE_NAME -> mapLibSimprintsResponse(response)
-        else -> throw InvalidRequestException("Unknown package name", ClientApiError.INVALID_STATE_FOR_INTENT_ACTION)
+        else -> when (response) {
+            // Requests with unknown package are rejected, but the error must still be returned to the caller
+            is ActionResponse.ErrorActionResponse -> mapLibSimprintsResponse(response)
+            else -> throw InvalidRequestException("Unknown package name", ClientApiError.INVALID_INTENT_ACTION)
+        }
     }
 }

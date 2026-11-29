@@ -58,6 +58,16 @@ class ErrorCallbackEventTest {
             AppErrorReason.PROJECT_ENDING to ErrorReason.PROJECT_ENDING,
             AppErrorReason.BLUETOOTH_NO_PERMISSION to ErrorReason.BLUETOOTH_NO_PERMISSION,
             AppErrorReason.AGE_GROUP_NOT_SUPPORTED to ErrorReason.AGE_GROUP_NOT_SUPPORTED,
+            AppErrorReason.ROOTED_DEVICE to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_INTENT_ACTION to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_STATE_FOR_INTENT_ACTION to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_METADATA to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_MODULE_ID to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_PROJECT_ID to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_SELECTED_ID to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_SESSION_ID to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_USER_ID to ErrorReason.UNEXPECTED_ERROR,
+            AppErrorReason.INVALID_VERIFY_ID to ErrorReason.UNEXPECTED_ERROR,
         ).forEach {
             assertThat(fromAppResponseErrorReasonToEventReason(it.key)).isEqualTo(it.value)
         }

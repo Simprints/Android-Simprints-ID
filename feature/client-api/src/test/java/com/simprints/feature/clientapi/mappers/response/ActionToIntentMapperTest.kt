@@ -1,5 +1,6 @@
 package com.simprints.feature.clientapi.mappers.response
 
+import com.simprints.core.domain.response.AppErrorReason
 import com.simprints.feature.clientapi.exceptions.InvalidRequestException
 import com.simprints.feature.clientapi.mappers.request.requestFactories.ConfirmIdentityActionFactory
 import com.simprints.feature.clientapi.models.CommCareConstants
@@ -67,6 +68,24 @@ class ActionToIntentMapperTest {
         assertThrows<InvalidRequestException> {
             mapper(setupActionResponse("invalid"))
         }
+    }
+
+    @Test
+    fun `Maps error response with invalid package name to LibSimprints mapper`() {
+        listOf("invalid", "").forEach { packageName ->
+            mapper(
+                ActionResponse.ErrorActionResponse(
+                    actionIdentifier = ConfirmIdentityActionFactory.getIdentifier().copy(packageName = packageName),
+                    sessionId = "sessionId",
+                    reason = AppErrorReason.INVALID_INTENT_ACTION,
+                    flowCompleted = true,
+                ),
+            )
+        }
+
+        verify(exactly = 0) { odkResponseMapper(any()) }
+        verify(exactly = 0) { commCareResponseMapper(any()) }
+        verify(exactly = 2) { libSimprintsResponseMapper(any()) }
     }
 
     private fun setupActionResponse(packageName: String) = ActionResponse.ConfirmActionResponse(

@@ -235,10 +235,11 @@ internal class OrchestratorFragment : Fragment(R.layout.fragment_orchestrator) {
                 Simber.i("Responding with ${response.response.javaClass.simpleName}", tag = ORCHESTRATION)
 
                 if (response.request == null) {
-                    clientApiVm.handleErrorResponse(
-                        intentAction,
-                        AppErrorResponse(AppErrorReason.UNEXPECTED_ERROR),
-                    )
+                    // Invalid intents and failed login checks end the flow before the request is accepted,
+                    // but must keep their specific reason
+                    val errorResponse = response.response as? AppErrorResponse
+                        ?: AppErrorResponse(AppErrorReason.UNEXPECTED_ERROR)
+                    clientApiVm.handleErrorResponse(intentAction, errorResponse)
                 } else {
                     when (response.response) {
                         is AppEnrolResponse -> {
@@ -305,6 +306,9 @@ internal class OrchestratorFragment : Fragment(R.layout.fragment_orchestrator) {
                     }
                     orchestratorVm.isRequestProcessed = true
                 }
+            } else {
+                // Unsafe device alert must be shown only once, the request is not processed any further
+                orchestratorVm.isRequestProcessed = true
             }
         }
     }

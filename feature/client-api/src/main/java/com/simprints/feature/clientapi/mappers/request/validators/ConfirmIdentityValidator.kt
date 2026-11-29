@@ -44,7 +44,7 @@ internal class ConfirmIdentityValidator(
         if (identificationEvent == null) {
             throw InvalidRequestException(
                 "Calling app wants to confirm identity, but the session doesn't have an identification callback event.",
-                ClientApiError.INVALID_SESSION_ID,
+                ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
             )
         }
     }

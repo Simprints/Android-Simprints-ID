@@ -1,7 +1,9 @@
 package com.simprints.feature.clientapi.mappers.request.validators
 
+import com.google.common.truth.Truth.assertThat
 import com.simprints.feature.clientapi.exceptions.InvalidRequestException
 import com.simprints.feature.clientapi.mappers.request.requestFactories.RequestActionFactory
+import com.simprints.feature.clientapi.models.ClientApiError
 import com.simprints.testtools.common.syntax.assertThrows
 import io.mockk.every
 import kotlinx.coroutines.test.runTest
@@ -20,7 +22,8 @@ internal abstract class ActionRequestValidatorTest(
         val extractor = mockFactory.getMockExtractor()
         every { extractor.getProjectId() } returns ""
 
-        assertThrows<InvalidRequestException> { mockFactory.getValidator(extractor).validate() }
+        val exception = assertThrows<InvalidRequestException> { mockFactory.getValidator(extractor).validate() }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_PROJECT_ID)
     }
 
     @Test
