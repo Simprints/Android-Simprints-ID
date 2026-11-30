@@ -159,8 +159,10 @@ internal class LiveFeedbackFragment : Fragment(R.layout.fragment_live_feedback) 
     private fun toggleTorch(enabled: Boolean) {
         cameraFrameProvider.setTorchEnabled(enabled)
         binding.captureFlashButton.isSelected = enabled
-        // A repeated state is not rendered again, so update the highlight here
-        renderFlashHighlight(displayedFeedback(vm.state.value) == LiveFeedbackState.Feedback.TOO_DARK)
+        // A repeated state is not rendered again, so update the highlight and the hint text here
+        val isTooDark = displayedFeedback(vm.state.value) == LiveFeedbackState.Feedback.TOO_DARK
+        renderFlashHighlight(isTooDark)
+        if (isTooDark) binding.captureFeedbackTxtExplanation.setText(tooDarkExplanationRes())
     }
 
     /** Initialize CameraX, and prepare to bind the camera use cases  */
@@ -350,7 +352,7 @@ internal class LiveFeedbackFragment : Fragment(R.layout.fragment_live_feedback) 
                 renderInvalidFace(IDR.string.face_capture_title_no_face, IDR.string.face_capture_error_no_face)
 
             LiveFeedbackState.Feedback.TOO_DARK -> {
-                renderInvalidFace(IDR.string.face_capture_title_too_dark, IDR.string.face_capture_error_too_dark)
+                renderInvalidFace(IDR.string.face_capture_title_too_dark, tooDarkExplanationRes())
                 // The explanation is hidden before capture starts, but here it tells the user what to do
                 captureFeedbackTxtExplanation.isVisible = true
             }
@@ -395,12 +397,23 @@ internal class LiveFeedbackFragment : Fragment(R.layout.fragment_live_feedback) 
     private fun displayedFeedback(state: LiveFeedbackState): LiveFeedbackState.Feedback =
         if (state.isAutoCapture && vm.isAutoCaptureHeldOff) LiveFeedbackState.Feedback.NONE else state.feedback
 
+    /** The flash can help only when the device has one (the button is hidden otherwise) and it is off. */
+    private val canSuggestFlash: Boolean
+        get() = with(binding.captureFlashButton) { isVisible && !isSelected }
+
+    @StringRes
+    private fun tooDarkExplanationRes(): Int = if (canSuggestFlash) {
+        IDR.string.face_capture_error_too_dark_use_flash
+    } else {
+        IDR.string.face_capture_error_too_dark
+    }
+
     /**
      * Draws attention to the flash button while the too-dark hint is shown and the flash is off.
      * Tints the icon: the button has no background of its own, so a background tint would not show.
      */
     private fun renderFlashHighlight(isTooDark: Boolean) = with(binding.captureFlashButton) {
-        val highlighted = isTooDark && isVisible && !isSelected
+        val highlighted = isTooDark && canSuggestFlash
         imageTintList = if (highlighted) {
             ColorStateList.valueOf(ContextCompat.getColor(requireContext(), IDR.color.simprints_orange))
         } else {
