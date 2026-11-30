@@ -5,7 +5,7 @@
     <string name="alert_title_fallback">Alerte</string>
     <string name="alert_button_close">Fermer</string>
     <string name="alert_export_data">Copier les détails</string>
-    <string name="alert_export_copied">Copié dans le presse papier</string>
+    <string name="alert_export_copied">Copié dans le presse-papiers</string>
 
     <!-- Consent -->
     <string name="consent_general_title">Consentement général</string>
@@ -21,7 +21,7 @@
     <string name="consent_parental_enrol_only">Je voudrais %2$s pour les inscrire à %1$s.</string>
     <string name="consent_parental_enrol">Je voudrais %2$s pour les inscrire à %1$s et les identifier dans le futur.</string>
     <string name="consent_parental_id_verify">Je voudrais %2$s pour trouver leur dossier pour %1$s.</string>
-    <string name="consent_parental_share_data_no">Simprints, une organisation à but non lucratif basée au Royaume-Uni, aura accès à leurs %1$s et à son emplacement actuel.</string>
+    <string name="consent_parental_share_data_no">Simprints, une organisation à but non lucratif basée au Royaume-Uni, aura accès à leurs %1$s et à leur localisation actuelle.</string>
     <string name="consent_parental_share_data_yes">%1$s et Simprints, une organisation à but non lucratif basée au Royaume-Uni, auront accès à leurs %2$s et à leur localisation actuelle.</string>
     <string name="consent_parental_privacy_rights">Si vous acceptez, vous pouvez retirer votre autorisation à tout moment et demander que les données de votre enfant soient effacées.</string>
     <string name="consent_parental_confirmation">Puis-je %1$s ? Veuillez dire \"J\'accepte\", \"Je refuse\", ou \"J\'ai des questions\".</string>
@@ -50,14 +50,14 @@
     <!-- Enrol last -->
     <string name="enrol_last_biometrics_success">Inscription réussie</string>
     <string name="enrol_last_biometrics_alert_title">Impossible d\'enregistrer</string>
-    <string name="enrol_last_biometrics_alert_message">1. La sauvegarde de l\'enregistrement %1$s a echoué \n 2. Tapez pour fermer</string>
-    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Echec lors de la sauvegarde de l\'enregistrement %1$s puisqu\'il créerait un doublon d\'un enregistrement existant \n 2. Touchez pour fermer</string>
+    <string name="enrol_last_biometrics_alert_message">1. La sauvegarde de l\'enregistrement %1$s a échoué \n 2. Appuyez sur Fermer</string>
+    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Échec de la sauvegarde de l\'enregistrement %1$s car il duplique un enregistrement existant \n 2. Appuyez sur Fermer</string>
     <string name="enrol_last_biometrics_alert_message_face_param">Reconnaissance faciale</string>
     <string name="enrol_last_biometrics_alert_message_fingerprint_param">Empreinte digitale</string>
     <string name="enrol_last_biometrics_alert_message_all_param">Reconnaissance faciale / Empreinte digitale</string>
 
     <!-- Exit form -->
-    <string name="exit_form_title">Pourquoi avez-vous passé la capture biométrique ?</string>
+    <string name="exit_form_title">Pourquoi avez-vous sauté la capture biométrique ?</string>
     <string name="exit_form_other_reason_hint">Informations supplémentaires</string>
     <string name="exit_form_continue_button">Capturer les données biométriques</string>
     <string name="exit_form_submit_button">Soumettre</string>
@@ -70,7 +70,7 @@
     <string name="exit_form_reason_scanner_not_working">Le scanner ne fonctionne pas</string>
     <string name="exit_form_reason_person_not_present">Personne non présente</string>
     <string name="exit_form_reason_too_young">Trop jeune</string>
-    <string name="exit_form_reason_wrong_age_group_selected">Mauvais groupe d\'age sélectionné.</string>
+    <string name="exit_form_reason_wrong_age_group_selected">Mauvais groupe d\'âge sélectionné</string>
     <string name="exit_form_reason_uncooperative_child">Enfant non coopératif</string>
     <string name="exit_form_reason_other">Autre</string>
 
@@ -92,7 +92,7 @@
     <string name="login_qr_code_scanning_camera_unavailable_error">Une erreur s\'est produite lors de l\'accès à l\'appareil photo, veuillez contacter votre administrateur système.</string>
     <string name="login_invalid_qr_code_error">Le QRCode scanné n\'est pas valide.</string>
     <string name="login_missing_credentials_error">Informations d\'identification manquantes. Veuillez vérifier l\'ID utilisateur, l\'ID projet et la clé, et réessayer.</string>
-    <string name="login_invalid_credentials_error">Erreur de connexion. Veuillez vérifier les identifiants du project et le fait que ce dernier soit toujours actif.</string>
+    <string name="login_invalid_credentials_error">Erreur de connexion. Veuillez vérifier les identifiants du projet et que le projet est actif.</string>
     <string name="login_project_id_intent_mismatch_error">L\'ID du projet est différent de celui fourni dans l\'appel depuis l\'autre application. Veuillez contacter votre administrateur système.</string>
     <string name="login_no_network_error">Actuellement hors ligne. Veuillez vérifier votre connexion Internet.</string>
     <string name="login_integrity_service_down_error">Une erreur s\'est produite en essayant de contacter le Service d\'Intégrité. Veuillez réessayer plus tard.</string>
@@ -140,9 +140,9 @@
     <string name="orchestrator_project_id_error_message">Une erreur de configuration s\'est produite (Id de projet différent), veuillez vous déconnecter de l\'écran d\'accueil ou contacter votre administrateur système.</string>
     <string name="orchestrator_unexpected_error_message">Veuillez réessayer et si Simprints ne fonctionne pas, contactez votre administrateur système</string>
     <string name="orchestrator_outdated_google_play_services_alert_title">Services Google Play obsolètes</string>
-    <string name="orchestrator_outdated_google_play_services_alert_message">La version de Services Google Play installé sur cette appareil est plus ancienne de celle nécessaire pour démarrer SID</string>
+    <string name="orchestrator_outdated_google_play_services_alert_message">La version des Services Google Play installée sur cet appareil est plus ancienne que celle requise par SID</string>
     <string name="orchestrator_missing_google_play_services_alert_title">Services Google Play manquants</string>
-    <string name="orchestrator_missing_google_play_services_alert_message">Les Services Google Play ne sont pas installés sur cette appareil</string>
+    <string name="orchestrator_missing_google_play_services_alert_message">Les Services Google Play ne sont pas installés sur cet appareil.</string>
     <string name="orchestrator_missing_or_outdated_google_play_store_app_alert_title">Application \"Google Play Store\" manquante ou obsolète</string>
     <string name="orchestrator_missing_or_outdated_google_play_store_app_alert_message">L\'application \"Google Play Store\" n\'est pas installée ou est obsolète.</string>
     <string name="orchestrator_project_ending_title">Le projet se termine actuellement</string>
@@ -158,7 +158,7 @@
     <string name="orchestrator_invalid_module_id_error_message">Une erreur de configuration s\'est produite (le champ module ID est invalide), veuillez contacter votre administrateur système.</string>
     <string name="orchestrator_invalid_verify_id_error_message">Une erreur de configuration s\'est produite (le champ verify GUID est invalide), veuillez contacter votre administrateur système.</string>
     <string name="orchestrator_rooted_device_error_title">Appareil rooté détecté</string>
-    <string name="orcehstrator_rooted_device_error_message">\"1. Contactez votre superviseur - appareil rooté détecté  2. Tapez sur Fermer\"</string>
+    <string name="orcehstrator_rooted_device_error_message">1. Contactez votre superviseur - appareil rooté détecté\n2. Appuyez sur Fermer</string>
 
     <!-- Select subject -->
     <string name="select_subject_confirmation_sent">Confirmation envoyée</string>
@@ -215,11 +215,11 @@
     <string name="fingerprint_connect_try_again_button">Réessayer</string>
     <string name="fingerprint_connect_phone_settings_button">Réglages du téléphone</string>
     <string name="fingerprint_connect_pair_scanner_button">Réglages</string>
-    <string name="fingerprint_connect_scanner_id_confirmation_message">Est ce que %1$s est votre scanner?</string>
+    <string name="fingerprint_connect_scanner_id_confirmation_message">Est-ce que %1$s est votre scanner ?</string>
     <string name="fingerprint_connect_scanner_confirmation_yes">Oui</string>
     <string name="fingerprint_connect_scanner_confirmation_no">Non</string>
     <string name="fingerprint_connect_scanner_bt_connect">Connexion au Vero</string>
-    <string name="fingerprint_connect_scanner_wake_un20">Réveil en cours de UN20</string>
+    <string name="fingerprint_connect_scanner_wake_un20">Réveil de l\'UN20…</string>
     <string name="fingerprint_connect_scanner_setup">Configuration du Vero</string>
     <string name="fingerprint_connect_scanner_finished">Connecté</string>
     <string name="fingerprint_connect_bluetooth_off_title">Bluetooth éteint</string>
@@ -233,20 +233,20 @@
     <string name="fingerprint_connect_scanner_off_instructions">Appuyez sur le bouton d\'alimentation du scanner</string>
     <string name="fingerprint_connect_scanner_on">✓ Scanner allumé</string>
     <string name="fingerprint_connect_not_my_scanner">%1$s n\'est pas mon scanner</string>
-    <string name="fingerprint_connect_nfc_pair_title">Scanner déconnecté</string>
+    <string name="fingerprint_connect_nfc_pair_title">Scanner non connecté</string>
     <string name="fingerprint_connect_nfc_pair_instructions">Placer le dos du scanner contre le dos du téléphone.</string>
     <string name="fingerprint_connect_nfc_cannot_connect_devices">Impossible de connecter les appareils</string>
     <string name="fingerprint_connect_nfc_pairing_in_progress">Scanner %1$s trouvé</string>
     <string name="fingerprint_connect_nfc_pairing_try_again_instruction">Veuillez vous assurer que le scanner %1$s est allumé et réessayez.</string>
-    <string name="fingerprint_connect_nfc_pairing_rejected_instruction">Connexion annulée, veuillez réessayer et accepter la requête de connexion lorsqu\'elle sera demandée. </string>
+    <string name="fingerprint_connect_nfc_pairing_rejected_instruction">Jumelage annulé, veuillez réessayer et accepter la demande de jumelage lorsqu\'elle s\'affiche.</string>
     <string name="fingerprint_connect_nfc_pair_toast_try_again">Impossible de lire la puce NFC, veuillez réessayer</string>
-    <string name="fingerprint_connect_nfc_pair_toast_invalid">La puce NFC détectée est invalid</string>
+    <string name="fingerprint_connect_nfc_pair_toast_invalid">Puce NFC invalide détectée</string>
     <string name="fingerprint_connect_serial_entry_ok">OK</string>
-    <string name="fingerprint_connect_serial_entry_pair_title">Scanner déconnecté</string>
+    <string name="fingerprint_connect_serial_entry_pair_title">Scanner non connecté</string>
     <string name="fingerprint_connect_enter_scanner_number">Entrez le numéro du scanner</string>
     <string name="fingerprint_connect_enter_scanner_number_detail">Ceci se trouve sous le bas du scanner</string>
     <string name="fingerprint_connect_serial_entry_pair_failed">Veuillez vous assurer que le scanner %1$s est allumé et réessayez.</string>
-    <string name="fingerprint_connect_serial_entry_pair_rejected">Connexion annulée, veuillez réessayer et accepter la requête de connexion lorsqu\'elle sera demandée. </string>
+    <string name="fingerprint_connect_serial_entry_pair_rejected">Jumelage annulé, veuillez réessayer et accepter la demande de jumelage lorsqu\'elle s\'affiche.</string>
     <string name="fingerprint_connect_serial_entry_pair_toast_invalid">Veuillez entrer les 6 chiffres du numéro de série</string>
     <string name="fingerprint_connect_ota_title">Le scanner doit être mis à jour</string>
     <string name="fingerprint_connect_ota_instructions">Laissez le scanner allumé pendant la mise à jour</string>
@@ -255,17 +255,17 @@
     <string name="fingerprint_connect_ota_update_complete">✓ Mise à jour finie</string>
     <string name="fingerprint_connect_ota_start_update">Commencer la mise à jour</string>
     <string name="fingerprint_connect_ota_recovery_title">La mise à jour du scanner a échoué</string>
-    <string name="fingerprint_connect_ota_recovery_soft_reset">Eteignez le scanner puis rallumez le.</string>
+    <string name="fingerprint_connect_ota_recovery_soft_reset">Éteignez le scanner puis rallumez-le.</string>
     <string name="fingerprint_connect_ota_recovery_hard_reset">1. Appuyer sur le bouton d\'alimentation et le maintenir enfoncé jusqu\'à ce que le scanner s\'éteigne \n2. Appuyer à nouveau sur le bouton d\'alimentation et le maintenir enfoncé pendant 7 secondes.</string>
     <string name="fingerprint_connect_ota_failed_title">La mise à jour du scanner a échoué</string>
-    <string name="fingerprint_connect_ota_failed_instructions">Veuillez contact votre superviseur pour avoir de l\'aide</string>
+    <string name="fingerprint_connect_ota_failed_instructions">Veuillez contacter votre superviseur pour obtenir de l\'aide</string>
     <string name="fingerprint_connect_ota_continue_button">Continuer</string>
     <string name="fingerprint_connect_low_battery_error_title">Batterie faible</string>
     <string name="fingerprint_connect_low_battery_error_message">Batterie du scanner faible, veuillez charger votre scanner</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">Jumelez le scanner au téléphone</string>
-    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Vérifiez que le scanner est allumé \n 2. Cliquez sur réglages \n 3. Déjumelez tous les scanners jumelés \n 4. Jumelez votre scanner au téléphone \n 5. Cliquez sur retour pour repartir à Simprints.</string>
+    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Vérifiez que le scanner est allumé \n 2. Appuyez sur Réglages \n 3. Déjumelez tous les scanners jumelés \n 4. Jumelez votre scanner au téléphone \n 5. Appuyez sur Retour pour revenir à Simprints</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">Allumez le scanner</string>
-    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Allumez le scanner \n 2. Cliquez Réessayez</string>
+    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Allumez le scanner \n 2. Appuyez sur Réessayer</string>
     <string name="fingerprint_connect_no_permission_error_title">Pas de permission</string>
     <string name="fingerprint_connect_no_permission_error_message">Veuillez activer les permissions Bluetooth dans les réglages du téléphone.</string>
     <string name="fingerprint_connect_bluetooth_not_supported_error_message">Le bluetooth n\'est pas supporté sur ce téléphone, veuillez contacter votre administrateur système.</string>
@@ -310,7 +310,7 @@
     <string name="fingerprint_capture_scan">Scanner</string>
     <string name="fingerprint_capture_please_wait">Veuillez attendre</string>
     <string name="fingerprint_capture_missing_finger_button">Passer le doigt</string>
-    <string name="fingerprint_capture_try_another_title">Préparez vous</string>
+    <string name="fingerprint_capture_try_another_title">Préparez-vous</string>
     <string name="fingerprint_capture_try_another_finger">Veuillez essayer un autre doigt</string>
 
     <!-- Dashboard -->
@@ -321,7 +321,7 @@
     <string name="dashboard_sync_project_ending_message">Impossible de lancer la session car le projet se termine actuellement. Veuillez contacter votre superviseur pour plus d\'informations</string>
 
     <string name="dashboard_request_login_message">Vous devez vous connecter. Veuillez utiliser votre application client pour ouvrir Simprints ID et vous connecter.</string>
-    <string name="dashboard_request_login_device_id">ID de l\'appareil DeviceID : %s</string>
+    <string name="dashboard_request_login_device_id">ID de l\'appareil : %s</string>
     <string name="dashboard_request_login_close_reason_dialog">Fermer</string>
 
     <!-- Dashboard - Project card -->
@@ -343,13 +343,13 @@
     <string name="sync_info_instruction_records">Synchroniser manuellement les enregistrements en appuyant sur ce bouton. <font fgcolor='#FF7C00'><u>Plus d\'infos</u></font></string>
     <string name="sync_info_instruction_images">Envoyer manuellement les images au serveur en appuyant sur ce bouton. <font fgcolor='#FF7C00'><u>Plus d\'infos</u></font></string>
     <string name="sync_info_instruction_modules">Les enregistrements des modules sélectionnés  vont être synchronisés. <font fgcolor='#FF7C00'><u>Plus d\'infos</u></font></string>
-    <string name="sync_info_instruction_comm_care_permission">Synchroniser depuis CommCare requiert des permissions depuis <font fgcolor='#FF7C00'><u>Réglages systeme</u></font></string>
-    <string name="sync_info_instruction_error_offline">Synchroniser requiert une connection internet. <font fgcolor='#FF7C00'><u>Réglages systeme</u></font></string>
-    <string name="sync_info_instruction_error_no_modules">Sélectionner des modules pour synchroniser. <font fgcolor='#FF7C00'><u>Selectionner des modules</u></font></string>
+    <string name="sync_info_instruction_comm_care_permission">La synchronisation depuis CommCare nécessite une autorisation dans les <font fgcolor='#FF7C00'><u>Réglages système</u></font></string>
+    <string name="sync_info_instruction_error_offline">La synchronisation nécessite une connexion internet. <font fgcolor='#FF7C00'><u>Réglages de connexion</u></font></string>
+    <string name="sync_info_instruction_error_no_modules">La synchronisation nécessite des modules sélectionnés. <font fgcolor='#FF7C00'><u>Sélectionner des modules</u></font></string>
     <string name="sync_info_instruction_error">Sync échouée. <font fgcolor='#FF7C00'><u>Plus d\'infos</u></font></string>
 
-    <string name="sync_info_details_event_sync_default">Synchroniser manuellement les enregistrements en appuyant sur ce bouton. Votre appareil va aussi régulièrement essayer de synchroniser les enregistrements en tache de fond.</string>
-    <string name="sync_info_details_image_sync_default">Synchroniser manuellement les images en appuyant sur ce bouton. Votre appareil va aussi régulièrement essayer de synchroniser les images en tache de fond. Veuillez noter que la synchronisation des images a besoin d\'une bonne connection internet.</string>
+    <string name="sync_info_details_event_sync_default">Synchronisez manuellement les enregistrements en appuyant sur ce bouton. Votre appareil essaiera aussi régulièrement de synchroniser les enregistrements en arrière-plan.</string>
+    <string name="sync_info_details_image_sync_default">Envoyez manuellement les images au serveur en appuyant sur ce bouton. Votre appareil essaiera aussi régulièrement d\'envoyer les images en arrière-plan. Veuillez noter que la synchronisation des images peut nécessiter une bonne connexion internet.</string>
     <string name="sync_info_details_module_selection">Les enregistrements des modules sélectionnés vont être synchronisés sur votre appareil. Appuyez au dessus / au dessous pour sélectionner les modules à synchroniser sur votre appareil.</string>
     <string name="sync_info_details_error">La synchronisation a échoué. Veuillez contacter votre superviseur</string>
     <string name="sync_info_details_too_many_modules">Trop de modules ont été téléchargés.</string>
@@ -372,13 +372,13 @@
     <string name="sync_info_progress_ongoing_no_counters">%1$s synchro en cours…</string>
     <string name="sync_info_progress_ongoing">%1$s synchro: %2$d sur %3$d…</string>
 
-    <string name="sync_info_item_default">Item</string>
+    <string name="sync_info_item_default">Élément</string>
     <string name="sync_info_item_record_or_event">Enregistrements &amp; Évènements </string>
     <string name="sync_info_item_image">Image</string>
 
     <string name="sync_info_total_records">Enregistrements totaux</string>
 
-    <string name="sync_info_last_sync">dernière synchronisation : %1$s</string>
+    <string name="sync_info_last_sync">Dernière synchronisation : %1$s</string>
 
     <string name="sync_info_footer_sync_in_progress">Synchronisation en cours</string>
     <string name="sync_info_footer_sync_incomplete">Synchronisation incomplète</string>
@@ -411,7 +411,7 @@
     <string name="dashboard_preference_sync_and_search_title">Configuration de la synchronisation et de la recherche</string>
     <string name="dashboard_preference_logout_title">Déconnexion</string>
     <string name="dashboard_preference_select_language_title">Langue</string>
-    <string name="dashboard_preference_view_fingers_title">Selectionnez les doigts par défault</string>
+    <string name="dashboard_preference_view_fingers_title">Voir les doigts par défaut</string>
     <string name="dashboard_preference_select_modules_title">Sélectionner les modules</string>
     <string name="dashboard_preference_app_version_title">Version de l\'application</string>
     <string name="dashboard_preference_sync_information_title">Informations sur la synchronisation</string>
@@ -466,15 +466,16 @@
     <string name="dashboard_logout_confirmation_cancel_button">Annuler</string>
 
     <!-- Module selection -->
-    <string name="select_modules_title">Sélectionner les modules</string>
+    <string name="select_modules_title">Sélectionner des modules</string>
     <string name="select_modules_error_no_modules">Veuillez sélectionner au moins un module.</string>
     <string name="select_modules_error_too_many_modules">Veuillez ne pas sélectionner plus de %1$d modules.</string>
     <string name="select_modules_no_modules_selected">Aucun module sélectionné</string>
-    <string name="select_modules_search_hint">Recherche de modules</string>
-    <string name="select_modules_no_results">Aucun résultat</string>
-    <string name="select_modules_confirm">Valider</string>
+    <string name="select_modules_search_hint">Rechercher des modules</string>
+    <string name="select_modules_no_results">Aucun résultats</string>
+    <string name="select_modules_confirm">Confirmer</string>
     <string name="select_modules_cancel">Annuler</string>
-    <string name="select_modules_lock_overlay_title">Tapez pour déverrouiller</string>
+    <string name="select_modules_lock_overlay_title">Taper pour débloquer</string>
+    <string name="select_modules_selected_only">Seulement sélectionné(s)</string>
 
     <!-- Maintenance mode errors -->
     <string name="error_backend_maintenance_message">Le système est hors ligne pour maintenance. Réessayez plus tard.</string>
@@ -487,20 +488,20 @@
     <!-- Identification pool validation -->
     <string name="id_pool_validation_validating">Validation...</string>
     <string name="id_pool_validation_issue_title">L\'identification va échouer</string>
-    <string name="id_pool_validation_default_message">Aucun match potentiel n\'existe pour cette requête d\'identification.\n\nSi c\'est attendu, you pouvez continuer la capture. Autrement, merci de contacter votre responsable de projet pour obtenir de l\'assistance.</string>
+    <string name="id_pool_validation_default_message">Aucune correspondance potentielle n\'existe pour cette requête d\'identification.\n\nSi c\'est attendu, vous pouvez continuer la capture. Sinon, veuillez contacter votre responsable de projet pour obtenir de l\'aide.</string>
     <string name="id_pool_validation_user_mismatch_message">L\'identifiant de l\'agent dans la requête ne correspond pas à celui dans Simprints ID</string>
     <string name="id_pool_validation_module_mismatch_message">L\'identifiant du module dans la requête ne correspond à aucun des modules sélectionnés dans Simprints ID</string>
-    <string name="id_pool_validation_sync_required_message">Simprints ID n\'a pas été synchronisé depuis trop longtemps</string>
+    <string name="id_pool_validation_sync_required_message">Cela fait trop longtemps que Simprints ID n\'a pas été synchronisé</string>
     <string name="id_pool_validation_pool_empty_message">Aucun enregistrement n\'a été trouvé pour cette requête sur l\'appareil.</string>
     <string name="id_pool_validation_last_sync">Dernière synchro: %1$s</string>
     <string name="id_pool_validation_syncing_message">Synchronisation en cours...</string>
     <string name="id_pool_validation_action_sync">Synchroniser et réessayer</string>
-    <string name="id_pool_validation_action_select_modules">Sélectionner les modules</string>
+    <string name="id_pool_validation_action_select_modules">Sélectionner des modules</string>
     <string name="id_pool_validation_action_close">Fermer</string>
     <string name="id_pool_validation_action_continue">Continuer</string>
 
     <!-- Age group selection -->
-    <string name="age_group_selection_title">Choisir le groupe d\'age du sujet</string>
+    <string name="age_group_selection_title">Choisir le groupe d\'âge du sujet</string>
     <string name="age_group_selection_age_range_to">à</string>
     <string name="age_group_selection_age_range_and_above">et plus</string>
     <plurals name="age_group_selection_age_in_months">
@@ -528,11 +529,11 @@
     <string name="mfid_fayda_card_credential_field">Fayda Alias Number (FAN)</string>
     <string name="mfid_type_any_document">un document</string>
 
-    <string name="mfid_skip_scan_dialog_title">ignorer le scan?</string>
-    <string name="mfid_skip_scan_dialog_body">Scanner %1$sest nécessaire pour ce projet. Êtes-vous sûr de vouloir passer cette étape?</string>
-    <string name="mfid_skip_scan_dialog_confirm">ignorer</string>
+    <string name="mfid_skip_scan_dialog_title">Ignorer le scan ?</string>
+    <string name="mfid_skip_scan_dialog_body">Scanner %1$s est nécessaire pour ce projet. Êtes-vous sûr de vouloir ignorer cette étape ?</string>
+    <string name="mfid_skip_scan_dialog_confirm">Ignorer</string>
 
-    <string name="mfid_qr_scan_no_qr_detected">QR Code non detecté</string>
+    <string name="mfid_qr_scan_no_qr_detected">Aucun QR Code détecté</string>
     <string name="mfid_scan_instructions">Placer %1$s dans la fenêtre</string>
     <string name="mfid_scan_hint_lighting_too_dim">Pas assez de lumière</string>
     <string name="mfid_scan_hint_lighting_too_bright">Lumière trop vive</string>
@@ -542,8 +543,8 @@
     <string name="mfid_dialog_wrong_qr_body_bottom">Cette valeur ne peut pas être utilisée comme document personnel. Veuillez vous assurer que le code QR correct est scanné.</string>
     <string name="mfid_dialog_wrong_qr_rescan">Re-scanner</string>
     <string name="mfid_ocr_progress_title">Scan en cours, garder la carte dans le cadre</string>
-    <string name="mfid_scan_camera_permission_body">Impossible de scanner %1$ssans la permission d\'utiliser l\'appareil photo</string>
-    <string name="mfid_confirmation_checkbox_text">Je confirme que %1$sest scanné(e) correctement</string>
+    <string name="mfid_scan_camera_permission_body">Impossible de scanner %1$s sans la permission d\'utiliser l\'appareil photo</string>
+    <string name="mfid_confirmation_checkbox_text">Je confirme que %1$s est scanné(e) correctement</string>
     <string name="mfid_action_go_to_record">Aller à l\'enregistrement</string>
     <string name="mfid_action_enrol">Inscrire</string>
     <string name="mfid_action_enrol_anyway">Inscrire malgré tout</string>
@@ -554,22 +555,22 @@
 
     <string name="mfid_search_found_enrol">Ce(tte) %1$s est déjà enregistré(e)</string>
     <string name="mfid_search_found_identification">Enregistrement trouvé</string>
-    <string name="mfid_search_found_identification_low_match_score">Ce %1$s doit être lié à un autre patient</string>
+    <string name="mfid_search_found_identification_low_match_score">Ce %1$s pourrait être lié à un autre patient</string>
     <string name="mfid_search_not_found_identification">Aucun enregistrement trouvé pour ce %1$s. Vous pourrez lier %2$s à un patient plus tard.</string>
 
     <string name="mfid_add_document_title">Ajouter ce %1$s?</string>
-    <string name="mfid_skip_title">Pourquoi avez-vous passé le scan de %1$s ?</string>
+    <string name="mfid_skip_title">Pourquoi avez-vous ignoré le scan de %1$s ?</string>
     <string name="mfid_skip_reason_has_number_no_id">A un numéro, pas de %1$s (livret)</string>
     <string name="mfid_skip_reason_does_not_have">N\'a pas %1$s</string>
-    <string name="mfid_skip_reason_did_not_bring">N\'a pas apporter %1$s</string>
+    <string name="mfid_skip_reason_did_not_bring">N\'a pas apporté %1$s</string>
     <string name="mfid_skip_reason_incorrect">A apporté le mauvais %1$s</string>
     <string name="mfid_skip_reason_does_not_want_to_provide">Ne veut pas présenter %1$s</string>
-    <string name="mfid_skip_reason_damaged">%1$sest endommagé ou pas lisible</string>
+    <string name="mfid_skip_reason_damaged">%1$s endommagé(e) ou illisible</string>
     <string name="mfid_skip_reason_unable_to_scan">Impossible de scanner %1$s</string>
     <string name="mfid_skip_reason_other">Autre</string>
     <string name="mfid_skip_reason_hint">Raison</string>
-    <string name="mfid_skip_reason_helper_text">Détaillé la raison pour ignorer </string>
-    <string name="mfid_skip_title_generic"> Pourquoi avez-vous passé le scan de document ?</string>
+    <string name="mfid_skip_reason_helper_text">Veuillez indiquer la raison pour laquelle vous avez passé</string>
+    <string name="mfid_skip_title_generic">Pourquoi avez-vous ignoré le scan du document ?</string>
     <string name="mfid_skip_reason_generic_has_number_no_id">A un numéro, pas de document (livret)</string>
     <string name="mfid_skip_reason_generic_does_not_have">N\'a pas de document</string>
     <string name="mfid_skip_reason_generic_did_not_bring">N\'a pas apporté de document</string>
@@ -584,8 +585,8 @@
 
     <!-- Low storage warning -->
     <string name="storage_alert_channel_name">Alerte d\'espace disque bas</string>
-    <string name="storage_alert_title"> L’espace de stockage devient faible</string>
-    <string name="storage_alert_description"> Simprints nécessite suffisamment d\'espace de stockage libre pour fonctionner correctement. Veuillez libérer de l\'espace pour garantir le bon fonctionnement de l\'application.</string>
-    <string name="storage_alert_settings_action"> Libérer de l\'espace disque</string>
+    <string name="storage_alert_title">L’espace de stockage devient faible</string>
+    <string name="storage_alert_description">Simprints nécessite suffisamment d\'espace de stockage libre pour fonctionner correctement. Veuillez libérer de l\'espace pour garantir le bon fonctionnement de l\'application.</string>
+    <string name="storage_alert_settings_action">Libérer de l\'espace disque</string>
 
 </resources>
