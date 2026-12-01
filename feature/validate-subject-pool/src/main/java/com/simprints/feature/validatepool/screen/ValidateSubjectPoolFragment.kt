@@ -2,6 +2,7 @@ package com.simprints.feature.validatepool.screen
 
 import android.os.Bundle
 import android.view.View
+import androidx.activity.addCallback
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -58,6 +59,10 @@ internal class ValidateSubjectPoolFragment : Fragment(R.layout.fragment_validate
             },
         )
 
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            // Back is treated the same as "Close"
+            finishWithResult(false)
+        }
         binding.validationActionsClose.setOnClickListener { finishWithResult(false) }
         binding.validationActionsContinue.setOnClickListener { finishWithResult(true) }
         binding.validationActionsSync.setOnClickListener { viewModel.startSync(params.enrolmentRecordQuery, params.mode) }
