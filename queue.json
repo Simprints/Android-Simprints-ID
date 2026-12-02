@@ -360,7 +360,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "3a78dfd40948631584e361acaa82640e"
@@ -392,7 +392,7 @@
       ],
       "root_cause": "During login QR scanning, DetectQrCodeUseCase logs 'QR code processing failed' for every frame while the unbundled play-services-mlkit-barcode-scanning module is still downloading. The app never requests the module up front: there is no com.google.mlkit.vision.DEPENDENCIES manifest meta-data and no ModuleInstallClient, so the first scan on a fresh device fails until the download completes. Still the case on main; no open PR.",
       "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
