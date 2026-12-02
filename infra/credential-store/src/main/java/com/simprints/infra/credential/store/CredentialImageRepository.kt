@@ -56,15 +56,21 @@ class CredentialImageRepository @Inject constructor(
     }
 
     /**
-     * Deletes all cached scans associated with the give external credential
+     * Deletes all cached credential scans
      */
-    suspend fun deleteAllCredentialScans() = CredentialScanImageType.entries.forEach { imageType ->
-        deleteByPath(imageType.toFile().absolutePath)
-    }
+    suspend fun deleteAllCredentialScans() = context.cacheDir
+        .listFiles { file -> file.name.startsWith(FILE_NAME_PREFIX) }
+        .orEmpty()
+        .forEach { deleteByPath(it.absolutePath) }
 
     private fun CredentialScanImageType.toFile(): File = File(context.cacheDir, toFileName())
 
-    private fun CredentialScanImageType.toFileName(): String = "credential_${this.toString().normalize()}_${System.currentTimeMillis()}.jpg"
+    private fun CredentialScanImageType.toFileName(): String =
+        "$FILE_NAME_PREFIX${this.toString().normalize()}_${System.currentTimeMillis()}.jpg"
 
     private fun String.normalize() = trim().replace(" ", "")
+
+    companion object {
+        private const val FILE_NAME_PREFIX = "credential_"
+    }
 }

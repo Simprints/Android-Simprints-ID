@@ -5,6 +5,7 @@ import com.simprints.fingerprint.infra.scanner.ScannerManager
 import com.simprints.infra.authstore.AuthStore
 import com.simprints.infra.authstore.domain.models.Token
 import com.simprints.infra.config.store.ConfigRepository
+import com.simprints.infra.credential.store.CredentialImageRepository
 import com.simprints.infra.enrolment.records.repository.EnrolmentRecordRepository
 import com.simprints.infra.events.EventRepository
 import com.simprints.infra.images.ImageRepository
@@ -23,6 +24,7 @@ internal class SignerManager @Inject constructor(
     private val recentUserActivityManager: RecentUserActivityManager,
     private val simNetwork: SimNetwork,
     private val imageRepository: ImageRepository,
+    private val credentialImageRepository: CredentialImageRepository,
     private val eventRepository: EventRepository,
     private val enrolmentRecordRepository: EnrolmentRecordRepository,
     private val licenseRepository: LicenseRepository,
@@ -59,6 +61,7 @@ internal class SignerManager @Inject constructor(
         recentUserActivityManager.clearRecentActivity()
 
         imageRepository.deleteStoredImages()
+        credentialImageRepository.deleteAllCredentialScans()
         eventRepository.deleteAll()
         enrolmentRecordRepository.deleteAll()
         scannerManager.deleteFirmwareFiles()

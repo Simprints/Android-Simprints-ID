@@ -13,6 +13,7 @@ dependencies {
 
     implementation(project(":infra:auth-store"))
     implementation(project(":infra:config-store"))
+    implementation(project(":infra:credential-store"))
     implementation(project(":infra:events"))
 
     implementation(project(":infra:enrolment-records:repository"))
