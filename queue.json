@@ -132,6 +132,13 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/face-capture-save-image-runblocking-main-thread",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1942",
+        "reason": null,
+        "status": "pr_opened",
+        "summary": "Replace runBlocking in FaceCaptureViewModel.saveImage with a suspend save on the injected @DispatcherBG dispatcher so bitmap compression and encrypted file writes no longer block the main thread"
+      },
       "impact": "medium",
       "issue_ids": [
         "d91457cd4808446bda8e43f1b1342181"
@@ -160,9 +167,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1942",
       "root_cause": "FaceCaptureViewModel.flowFinished runs in viewModelScope on the main dispatcher and calls saveFaceDetections. That calls saveImage, which uses runBlocking to compress the bitmap and write the encrypted image file on the main thread, causing an ANR at the end of face capture. Main still uses runBlocking there (FaceCaptureViewModel.kt:236). No open PR.",
       "root_cause_id": "face-capture-save-image-runblocking-main-thread",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
