@@ -1,5 +1,6 @@
 package com.simprints.feature.externalcredential.screens.scanocr
 
+import android.graphics.Bitmap
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -56,6 +57,9 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
     }
 
     private var scannedMfidDocuments: List<ScannedMfidDocument> = emptyList()
+
+    // Bitmap of the last successful readout, saved to disk once the scan completes
+    private var latestBitmap: Bitmap? = null
 
     val isProcessingImage: StateFlow<Boolean>
         field = MutableStateFlow(false)
@@ -152,6 +156,7 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
                 Simber.d("Detected OCR")
                 if (isScanningInProgress && !isCaptureComplete(captureConfig)) {
                     scannedMfidDocuments += scannedMfidDocument
+                    latestBitmap = cropped
                     updateState {
                         ScanOcrState.ScanningInProgress(
                             ocrDocumentType = ocrDocumentType,
@@ -178,9 +183,10 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
     fun processOcrResultsAndFinish() {
         updateState { ScanOcrState.Complete }
         viewModelScope.launch {
-            val scannedCredentialResult = buildScannedCredentialResultUseCase(scannedMfidDocuments, ocrDocumentType, startTime)
+            val scannedCredentialResult = buildScannedCredentialResultUseCase(scannedMfidDocuments, latestBitmap, ocrDocumentType, startTime)
             finishOcrEvent.send(scannedCredentialResult)
             scannedMfidDocuments = emptyList()
+            latestBitmap = null
         }
     }
 

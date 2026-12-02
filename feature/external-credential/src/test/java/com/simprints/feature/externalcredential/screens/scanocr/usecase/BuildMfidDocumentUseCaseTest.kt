@@ -257,8 +257,6 @@ internal class BuildMfidDocumentUseCaseTest {
         credential: String = "1234567812345678",
         isFromBarcode: Boolean = false,
     ) = ScannedMfidDocument(
-        imagePath = "path/to/image.jpg",
-        zoomedImagePath = null,
         ocrScanResult = OcrScanResult.FaydaCard(
             credential = ocrLine(credential),
             isFromBarcode = isFromBarcode,
@@ -280,8 +278,6 @@ internal class BuildMfidDocumentUseCaseTest {
         sex: String? = null,
         dateOfIssue: String? = null,
     ) = ScannedMfidDocument(
-        imagePath = "path/to/image.jpg",
-        zoomedImagePath = null,
         ocrScanResult = OcrScanResult.GhanaNhisCard(
             credential = ocrLine(credential),
             name = name?.let { ocrLine(it) },
@@ -303,8 +299,6 @@ internal class BuildMfidDocumentUseCaseTest {
         dateOfIssue: String? = null,
         dateOfExpiry: String? = null,
     ) = ScannedMfidDocument(
-        imagePath = "path/to/image.jpg",
-        zoomedImagePath = null,
         ocrScanResult = OcrScanResult.GhanaIdCard(
             credential = ocrLine(credential),
             surname = surname?.let { ocrLine(it) },

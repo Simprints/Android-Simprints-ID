@@ -290,7 +290,7 @@ internal class ExternalCredentialScanOcrViewModelTest {
     @Test
     fun `processOcrResultsAndFinish sends finish event with scanned credential`() = runTest {
         val mockScannedCredentialResult = mockk<ScannedCredentialResult>()
-        coEvery { buildScannedCredentialResultUseCase(any(), documentType, any()) } returns mockScannedCredentialResult
+        coEvery { buildScannedCredentialResultUseCase(any(), any(), documentType, any()) } returns mockScannedCredentialResult
 
         val finishObserver = viewModel.finishOcrEvent.test()
         val stateObserver = viewModel.scanOcrStateLiveData.test()
@@ -311,13 +311,13 @@ internal class ExternalCredentialScanOcrViewModelTest {
 
         coEvery { frameCropToTargetUseCase(frame) } returns mockCroppedBitmap
         coEvery { scanMfidDocumentUseCase(mockCroppedBitmap, documentType, any()) } returns mockScannedDocument
-        coEvery { buildScannedCredentialResultUseCase(any(), documentType, any()) } returns mockScannedCredentialResult
+        coEvery { buildScannedCredentialResultUseCase(any(), any(), documentType, any()) } returns mockScannedCredentialResult
 
         viewModel.startScanning()
         viewModel.processImage(frame)
         viewModel.processOcrResultsAndFinish()
 
-        coVerify { buildScannedCredentialResultUseCase(listOf(mockScannedDocument), documentType, any()) }
+        coVerify { buildScannedCredentialResultUseCase(listOf(mockScannedDocument), mockCroppedBitmap, documentType, any()) }
     }
 
     @Test
@@ -387,8 +387,6 @@ internal class ExternalCredentialScanOcrViewModelTest {
     @Test
     fun `processImage completes capture after a single Fayda barcode readout`() = runTest {
         val barcodeDocument = ScannedMfidDocument(
-            imagePath = "path",
-            zoomedImagePath = null,
             ocrScanResult = OcrScanResult.FaydaCard(credential = mockk(), isFromBarcode = true),
         )
         val mockCroppedBitmap = mockk<Bitmap>()
@@ -417,8 +415,6 @@ internal class ExternalCredentialScanOcrViewModelTest {
     @Test
     fun `processImage requires all captures for Fayda OCR readouts when barcode reading is enabled`() = runTest {
         val ocrDocument = ScannedMfidDocument(
-            imagePath = "path",
-            zoomedImagePath = null,
             ocrScanResult = OcrScanResult.FaydaCard(credential = mockk(), isFromBarcode = false),
         )
         val mockCroppedBitmap = mockk<Bitmap>()
@@ -446,7 +442,7 @@ internal class ExternalCredentialScanOcrViewModelTest {
 
         coEvery { frameCropToTargetUseCase(frame) } returns mockCroppedBitmap
         coEvery { scanMfidDocumentUseCase(mockCroppedBitmap, documentType, any()) } returns mockScannedDocument
-        coEvery { buildScannedCredentialResultUseCase(any(), documentType, any()) } returns mockScannedCredentialResult
+        coEvery { buildScannedCredentialResultUseCase(any(), any(), documentType, any()) } returns mockScannedCredentialResult
 
         val stateObserver = viewModel.scanOcrStateLiveData.test()
 
