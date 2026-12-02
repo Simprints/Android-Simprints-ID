@@ -127,6 +127,19 @@ class SettingsViewModelTest {
         }
     }
 
+    // PROOF: an update config click is ignored while the initial load is still reading the configuration
+    @Test
+    fun `update config click sent before the load finishes starts the refresh straight away`() = runTest {
+        val configuration = CompletableDeferred<ProjectConfiguration>()
+        coEvery { configRepository.getProjectConfiguration() } coAnswers { configuration.await() }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(SettingsUiAction.UpdateConfigClicked)
+
+        assertThat(viewModel.uiState.value.updateConfigSummary).isEqualTo(SettingsUiState.UpdateConfigSummary.Scheduled)
+        verify(exactly = 1) { syncOrchestrator.refreshConfiguration() }
+    }
+
     @Test
     fun `language selected persists the language with a local change event, updates the state and asks for a relaunch`() = runTest {
         val updateConfigFn = slot<suspend (DeviceConfiguration) -> DeviceConfiguration>()
@@ -385,6 +398,21 @@ class SettingsViewModelTest {
             refreshEmissions.emit(Unit)
             assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ConfigUpdated)
             assertThat(viewModel.uiState.value.configLastUpdated).isEqualTo(LATER_LAST_UPDATED)
+            expectNoEvents()
+        }
+    }
+
+    // PROOF: refresh emissions while the screen is stopped are all buffered and replayed as toasts on return
+    @Test
+    fun `refresh emissions while nobody collects effects show a single toast on return`() = runTest {
+        viewModel.onAction(SettingsUiAction.UpdateConfigClicked)
+
+        // Screen stopped: nobody collects uiEffect
+        repeat(3) { refreshEmissions.emit(Unit) }
+
+        // Screen started again
+        viewModel.uiEffect.test {
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ConfigUpdated)
             expectNoEvents()
         }
     }

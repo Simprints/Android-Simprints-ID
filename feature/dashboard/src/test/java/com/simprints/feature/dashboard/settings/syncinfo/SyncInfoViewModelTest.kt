@@ -506,6 +506,38 @@ class SyncInfoViewModelTest {
         verify(exactly = 1) { deviceStateDataTracker.refresh() }
     }
 
+    // PROOF: head-of-line blocking in the action queue
+    @Test
+    fun `login request is handled while a sync click waits for the project`() = runTest {
+        val project = CompletableDeferred<Project?>()
+        coEvery { configRepository.getProject() } coAnswers { project.await() }
+        attachHost(isPreLogoutUpSync = false)
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(SyncInfoUiAction.SyncRecordsClicked)
+            viewModel.onAction(SyncInfoUiAction.RequestLogin)
+
+            assertThat(awaitItem()).isEqualTo(SyncInfoUiEffect.NavigateToLogin(EXPECTED_LOGIN_PARAMS))
+        }
+    }
+
+    // PROOF (control): the same login request is delivered once the project call returns
+    @Test
+    fun `login request is delivered only after the stuck sync click finishes`() = runTest {
+        val project = CompletableDeferred<Project?>()
+        coEvery { configRepository.getProject() } coAnswers { project.await() }
+        attachHost(isPreLogoutUpSync = false)
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(SyncInfoUiAction.SyncRecordsClicked)
+            viewModel.onAction(SyncInfoUiAction.RequestLogin)
+            expectNoEvents()
+
+            project.complete(mockProject)
+            assertThat(awaitItem()).isEqualTo(SyncInfoUiEffect.NavigateToLogin(EXPECTED_LOGIN_PARAMS))
+        }
+    }
+
     @Test
     fun `should stop current event sync before starting new one`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -1217,6 +1249,23 @@ class SyncInfoViewModelTest {
             verify(exactly = 2) { observeSyncInfo(true) }
             verify(exactly = 1) { syncOrchestrator.execute(OneTime.Events.restart(isDownSyncAllowed = false)) }
             expectNoEvents()
+        }
+    }
+
+    // PROOF: returning to the logout screen with completed events but data still pending issues no sync command
+    @Test
+    fun `a pre-logout stream restart issues a sync command when events completed but data is still pending`() = runTest {
+        every { mockDeviceDataState.hasDataToUpload } returns true
+        attachHost(isPreLogoutUpSync = true)
+        restartSyncInfoStream(eventSyncStateBeforeRestart = completedEventSyncState())
+        // Forget the first visit: the forced event sync and the image start for the events completion
+        clearMocks(syncOrchestrator, answers = false)
+
+        syncInfo().test {
+            assertThat(awaitItem()).isEqualTo(createDefaultSyncInfo())
+            advanceTimeBy(10_000L)
+
+            verify(atLeast = 1) { syncOrchestrator.execute(any<OneTime>()) }
         }
     }
 
