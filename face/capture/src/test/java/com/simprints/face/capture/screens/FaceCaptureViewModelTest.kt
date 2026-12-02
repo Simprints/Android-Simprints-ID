@@ -27,10 +27,12 @@ import com.simprints.testtools.common.livedata.getOrAwaitValue
 import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import kotlin.coroutines.ContinuationInterceptor
 
 class FaceCaptureViewModelTest {
     @get:Rule
@@ -131,6 +133,29 @@ class FaceCaptureViewModelTest {
         viewModel.captureFinished(faceDetections)
         viewModel.flowFinished()
         coVerify(atLeast = 1) { faceImageUseCase.invoke(any(), any()) }
+    }
+
+    @Test
+    fun `Save face detections should not block the calling thread`() {
+        coEvery {
+            configRepository
+                .getProjectConfiguration()
+                .face
+                ?.getSdkConfiguration(any())
+                ?.imageSavingStrategy
+        } returns ImageSavingStrategy.ONLY_GOOD_SCAN
+        var savingInterceptor: ContinuationInterceptor? = null
+        coEvery { faceImageUseCase.invoke(any(), any()) } coAnswers {
+            savingInterceptor = currentCoroutineContext()[ContinuationInterceptor]
+            null
+        }
+
+        viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
+        viewModel.captureFinished(faceDetections)
+        viewModel.flowFinished()
+
+        // Saving must run in a coroutine dispatcher rather than a nested runBlocking event loop
+        assertThat(savingInterceptor).isSameInstanceAs(testCoroutineRule.testCoroutineDispatcher)
     }
 
     @Test
