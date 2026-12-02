@@ -45,7 +45,7 @@
       "status": "failed"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "b323b0646455bdfa0cb301ac3455dc5c"
@@ -76,7 +76,7 @@
       ],
       "root_cause": "FingerprintCaptureViewModel.start runs `configRepository.getProjectConfiguration().fingerprint!!` (line 179) and gets an NPE when the current project config has no fingerprint section. In the sample, config down-sync and a deleteAll of subjects ran just before the orchestrator restored a stale fingerprint step (101, 103, 302) from saved state. Main still has the `!!`; there is no graceful exit when the restored flow no longer matches the config. No open PR.",
       "root_cause_id": "fingerprint-capture-missing-fingerprint-config-after-restore",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
