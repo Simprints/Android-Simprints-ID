@@ -403,7 +403,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "cb0a48a89916e642b574a3dc26365cf4"
@@ -434,7 +434,7 @@
       ],
       "root_cause": "Re-check: RealmWrapperImpl.createRealm fails with RLM_ERR_UNSUPPORTED_FILE_FORMAT_VERSION (9) and the app does not recover by resetting the DB. Seen on a single device on 2025.2.0, unchanged since the previous run.",
       "root_cause_id": "realm-unsupported-legacy-file-format-not-recovered",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "night_id": "2026-12-03",
