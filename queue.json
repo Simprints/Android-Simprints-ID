@@ -87,7 +87,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "f700be4a752a4b88866ded9a6cb784ea"
@@ -120,7 +120,7 @@
       ],
       "root_cause": "RocV3BioSdk.createMatcher builds RocV3Matcher, which touches roc JNI constants. The native libraries are loaded only in RocV3Initializer.tryInitWithLicense (System.loadLibrary), which runs during face capture. When the orchestrator restores after process death straight into the match step (503), FaceMatcherUseCase never initialises the SDK, so it fails with UnsatisfiedLinkError. Main is unchanged. Crashlytics marks it regressed on 2026.3.1. No open PR.",
       "root_cause_id": "roc-v3-matcher-native-lib-not-loaded-after-restore",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
