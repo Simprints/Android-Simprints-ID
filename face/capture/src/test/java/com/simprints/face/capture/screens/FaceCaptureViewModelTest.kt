@@ -100,6 +100,7 @@ class FaceCaptureViewModelTest {
             shouldShowInstructionsScreen,
             "deviceId",
             captureAttemptTracker,
+            testCoroutineRule.testCoroutineDispatcher,
         )
     }
 
@@ -228,6 +229,7 @@ class FaceCaptureViewModelTest {
             shouldShowInstructionsScreen,
             "deviceId",
             captureAttemptTracker,
+            testCoroutineRule.testCoroutineDispatcher,
         )
 
         assertThat(captureAttemptTracker.attemptNumber).isEqualTo(2)

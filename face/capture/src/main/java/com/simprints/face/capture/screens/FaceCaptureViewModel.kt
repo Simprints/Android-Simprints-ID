@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simprints.core.DeviceID
+import com.simprints.core.DispatcherBG
 import com.simprints.core.domain.capture.BiometricReferenceCapture
 import com.simprints.core.domain.capture.BiometricTemplateCapture
 import com.simprints.core.domain.common.Modality
@@ -35,11 +36,12 @@ import com.simprints.infra.logging.LoggingConstants.CrashReportTag.FACE_CAPTURE
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag.LICENSE
 import com.simprints.infra.logging.Simber
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
@@ -56,6 +58,7 @@ internal class FaceCaptureViewModel @Inject constructor(
     private val shouldShowInstructions: ShouldShowInstructionsScreenUseCase,
     @param:DeviceID private val deviceID: String,
     private val captureAttemptTracker: CaptureAttemptTracker,
+    @param:DispatcherBG private val bgDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     var samplesToCapture = 1
     var initialised = false
@@ -224,18 +227,16 @@ internal class FaceCaptureViewModel @Inject constructor(
         faceDetections = emptyList()
     }
 
-    private fun saveFaceDetections() {
+    private suspend fun saveFaceDetections() = withContext(bgDispatcher) {
         Simber.i("Saving captures to disk", tag = FACE_CAPTURE)
         faceDetections.forEach { saveImage(it, it.id) }
     }
 
-    private fun saveImage(
+    private suspend fun saveImage(
         faceDetection: FaceDetection,
         captureEventId: String,
     ) {
-        runBlocking {
-            faceDetection.securedImageRef = saveFaceImage(bitmapToByteArray(faceDetection.bitmap), captureEventId)
-        }
+        faceDetection.securedImageRef = saveFaceImage(bitmapToByteArray(faceDetection.bitmap), captureEventId)
     }
 
     fun submitError(throwable: Throwable) {
