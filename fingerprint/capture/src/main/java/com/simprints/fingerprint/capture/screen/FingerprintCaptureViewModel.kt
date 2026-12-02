@@ -173,12 +173,17 @@ internal class FingerprintCaptureViewModel @Inject constructor(
         if (!hasStarted) {
             hasStarted = true
 
-            runBlocking {
-                // Configuration must be initialised when start returns for UI to be initialised correctly,
-                // and since fetching happens on IO thread execution must be suspended until it is available
-                configuration = configRepository.getProjectConfiguration().fingerprint!!
-                initBioSdk(fingerprintSdk)
+            // Configuration must be initialised when start returns for UI to be initialised correctly,
+            // and since fetching happens on IO thread execution must be suspended until it is available
+            val fingerprintConfiguration = runBlocking { configRepository.getProjectConfiguration().fingerprint }
+            if (fingerprintConfiguration == null) {
+                // Can happen when a restored flow no longer matches the project configuration (e.g. after config sync)
+                Simber.e("Fingerprint capture started without fingerprint configuration", IllegalStateException(), tag = FINGER_CAPTURE)
+                _launchAlert.send()
+                return
             }
+            configuration = fingerprintConfiguration
+            runBlocking { initBioSdk(fingerprintSdk) }
 
             originalFingerprintsToCapture = fingerprintsToCapture
             setStartingState(fingerprintsToCapture)

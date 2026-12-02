@@ -246,7 +246,8 @@ internal class FingerprintCaptureFragment : Fragment(R.layout.fragment_fingerpri
 
     private fun observeStateChanges() {
         vm.stateLiveData.observe(viewLifecycleOwner) { state ->
-            if (state != null) {
+            // Fingers are empty when capture could not start, in which case an alert is shown instead
+            if (state != null && state.fingerStates.isNotEmpty()) {
                 // Update pager
                 fingerViewPagerManager.setCurrentPageAndFingerStates(state.fingerStates, state.currentFingerIndex)
 
