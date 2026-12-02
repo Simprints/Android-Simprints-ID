@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "e1ebe2ed9b6ca0f0451a3a34ba6360d5"
@@ -34,7 +34,7 @@
       ],
       "root_cause": "On a CONFIRM_IDENTITY callout with a scanned MFID credential, SelectSubjectViewModel.getDisplayDialogStateIfRequired loads the enrolment record by subjectId before it checks isValidGuid(). A non-UUID selected GUID from the DHIS2 caller ('BIOMETRICS_SEARCH_<uuid>_<uuid>') then makes RealmUUID.from throw in buildRealmQueryForSubject. The bug is in every release up to v2026.3.2. Commit 97aea7d307 (MS-1753) moves the check before the lookup on main, but no release includes it yet. No open PR.",
       "root_cause_id": "select-subject-realm-lookup-non-guid-selection",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
