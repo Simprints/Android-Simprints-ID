@@ -9,6 +9,7 @@ import com.simprints.infra.config.store.models.Project
 import com.simprints.infra.config.store.models.ProjectConfiguration
 import com.simprints.infra.config.store.models.ProjectState
 import com.simprints.infra.config.store.models.ProjectWithConfig
+import com.simprints.infra.credential.store.CredentialImageRepository
 import com.simprints.infra.enrolment.records.repository.EnrolmentRecordRepository
 import com.simprints.infra.events.EventRepository
 import com.simprints.infra.events.sampledata.SampleDefaults.DEFAULT_PROJECT_ID
@@ -53,6 +54,9 @@ internal class SignerManagerTest {
     lateinit var mockImageRepository: ImageRepository
 
     @MockK
+    lateinit var mockCredentialImageRepository: CredentialImageRepository
+
+    @MockK
     lateinit var mockLicenseRepository: LicenseRepository
 
     @MockK
@@ -80,6 +84,7 @@ internal class SignerManagerTest {
             mockRecentUserActivityManager,
             mockSimNetwork,
             mockImageRepository,
+            mockCredentialImageRepository,
             mockEventRepository,
             mockEnrolmentRecordRepository,
             mockLicenseRepository,
@@ -192,6 +197,7 @@ internal class SignerManagerTest {
         signerManager.signOut()
 
         coVerify { mockImageRepository.deleteStoredImages() }
+        coVerify { mockCredentialImageRepository.deleteAllCredentialScans() }
         coVerify { mockEventRepository.deleteAll() }
         coVerify { mockEnrolmentRecordRepository.deleteAll() }
         coVerify { scannerManager.deleteFirmwareFiles() }
