@@ -173,7 +173,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -306,7 +306,7 @@
       ],
       "root_cause": "Re-check: the last log lines are '[LOGIN] Failed to get access token' / '[Simber] Failed to save the event' while sync/config workers are cancelled; FirebaseAuthManager.getCurrentToken (line 78) and EventRepositoryImpl.reportException (line 204) catch Exception/Throwable including CancellationException and report it via Simber.e. Still present on main; no open PR.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
