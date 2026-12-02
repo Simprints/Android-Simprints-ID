@@ -361,6 +361,13 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/mlkit-barcode-module-not-predownloaded",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1943",
+        "reason": null,
+        "status": "pr_opened",
+        "summary": "Declare com.google.mlkit.vision.DEPENDENCIES=barcode in infra:camera (replacing the ignored legacy Firebase ML key in feature:login) so the barcode module is downloaded at install time"
+      },
       "impact": "medium",
       "issue_ids": [
         "3a78dfd40948631584e361acaa82640e"
@@ -390,9 +397,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1943",
       "root_cause": "During login QR scanning, DetectQrCodeUseCase logs 'QR code processing failed' for every frame while the unbundled play-services-mlkit-barcode-scanning module is still downloading. The app never requests the module up front: there is no com.google.mlkit.vision.DEPENDENCIES manifest meta-data and no ModuleInstallClient, so the first scan on a fresh device fails until the download completes. Still the case on main; no open PR.",
       "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
