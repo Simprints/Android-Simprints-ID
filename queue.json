@@ -317,7 +317,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -349,7 +349,7 @@
       ],
       "root_cause": "Re-check: FirebaseAuthManager.getCurrentToken races with tryToDeleteCoreApp, so getIdToken runs on a deleted core FirebaseApp. Fixed on main by commits 60b994e4c6, e77e04ca53 and 0da9f42831 (from 27 Oct 2026, creating the token task under the core-app lock), but not yet in any release tag. Events in this window are on 2026.1.0 and older.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
