@@ -80,9 +80,18 @@ internal class CredentialImageRepositoryTest {
     @Test
     fun `deleteAllCredentialScans deletes all credential scans`() = runTest {
         cacheDir.mkdirs()
-        listOf("randomFile1", "randomFile2", "randomFile3").forEach { fileName ->
-            File(cacheDir, fileName).createNewFile()
+        val scanFiles = CredentialScanImageType.entries.map { imageType ->
+            File(cacheDir, "credential_${imageType}_1795100511612.jpg").apply { createNewFile() }
         }
         repository.deleteAllCredentialScans()
+        scanFiles.forEach { assertThat(it.exists()).isFalse() }
+    }
+
+    @Test
+    fun `deleteAllCredentialScans keeps other files`() = runTest {
+        cacheDir.mkdirs()
+        val otherFile = File(cacheDir, "randomFile").apply { createNewFile() }
+        repository.deleteAllCredentialScans()
+        assertThat(otherFile.exists()).isTrue()
     }
 }
