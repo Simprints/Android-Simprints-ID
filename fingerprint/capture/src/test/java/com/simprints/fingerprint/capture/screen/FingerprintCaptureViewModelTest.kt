@@ -1332,6 +1332,19 @@ class FingerprintCaptureViewModelTest {
     }
 
     @Test
+    fun `resume and back press do not crash after start failed due to missing fingerprint configuration`() = runTest {
+        coEvery { configRepository.getProjectConfiguration().fingerprint } returns null
+        vm.handleOnViewCreated(TWO_FINGERS_IDS, SECUGEN_SIM_MATCHER)
+
+        vm.handleOnResume()
+        vm.handleOnBackPressed()
+
+        val state = vm.stateLiveData.value
+        assertThat(state?.fingerStates).isEmpty()
+        assertThat(state?.currentCaptureStateOrNull()).isNull()
+    }
+
+    @Test
     @ExperimentalTime
     fun whenScanButtonPressed_AndLiveFeedbackIsEnabled_liveFeedbackIsPaused() = runTest {
         mockScannerTurnSmileLedsOff()

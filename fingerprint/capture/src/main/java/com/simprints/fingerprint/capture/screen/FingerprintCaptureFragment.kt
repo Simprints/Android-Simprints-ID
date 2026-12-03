@@ -114,7 +114,7 @@ internal class FingerprintCaptureFragment : Fragment(R.layout.fragment_fingerpri
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
             vm.handleOnBackPressed()
             if (vm.stateLiveData.value
-                    ?.currentCaptureState()
+                    ?.currentCaptureStateOrNull()
                     ?.isCommunicating() != true
             ) {
                 openRefusal()
@@ -188,7 +188,7 @@ internal class FingerprintCaptureFragment : Fragment(R.layout.fragment_fingerpri
             onFingerSelected = { position -> vm.updateSelectedFinger(position) },
             isAbleToSelectNewFinger = {
                 vm.stateLiveData.value
-                    ?.currentCaptureState()
+                    ?.currentCaptureStateOrNull()
                     ?.isCommunicating() != true
             },
             onPageScrolled = { position: Int, positionOffset: Float ->
@@ -324,7 +324,7 @@ internal class FingerprintCaptureFragment : Fragment(R.layout.fragment_fingerpri
             params.fingerprintSDK,
         )
         val color = vm.stateLiveData.value
-            ?.currentCaptureState()
+            ?.currentCaptureStateOrNull()
             ?.statusBarColor()
             ?.let { getColorFromResId(it, requireContext()) }
         setCustomStatusBarColor(color = color, activity = requireActivity())

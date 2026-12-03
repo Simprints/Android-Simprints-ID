@@ -746,7 +746,7 @@ internal class FingerprintCaptureViewModel @Inject constructor(
     }
 
     fun handleOnBackPressed() {
-        if (state.currentCaptureState().isCommunicating()) {
+        if (state.currentCaptureStateOrNull()?.isCommunicating() == true) {
             cancelScanning()
         }
     }
