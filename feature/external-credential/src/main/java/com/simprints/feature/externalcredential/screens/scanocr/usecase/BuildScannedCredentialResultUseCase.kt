@@ -12,6 +12,7 @@ import com.simprints.infra.credential.store.model.CredentialScanImageType.FullDo
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag.MULTI_FACTOR_ID
 import com.simprints.infra.logging.Simber
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 internal class BuildScannedCredentialResultUseCase @Inject constructor(
     private val buildMfidDocumentUseCase: BuildMfidDocumentUseCase,
@@ -49,6 +50,8 @@ internal class BuildScannedCredentialResultUseCase @Inject constructor(
 
     private suspend fun saveFullDocument(bitmap: Bitmap): String? = try {
         credentialImageRepository.saveCredentialScan(bitmap, imageType = FullDocument)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Simber.e("Unable to save the full document image", e, MULTI_FACTOR_ID)
         null
