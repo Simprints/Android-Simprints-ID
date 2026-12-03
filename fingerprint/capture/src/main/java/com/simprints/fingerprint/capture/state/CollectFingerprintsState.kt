@@ -12,6 +12,9 @@ internal data class CollectFingerprintsState(
 
     fun currentCaptureState(): CaptureState = currentFingerState().currentCapture()
 
+    // Null when capture could not start (no fingers), e.g. when the project has no fingerprint configuration
+    fun currentCaptureStateOrNull(): CaptureState? = fingerStates.getOrNull(currentFingerIndex)?.currentCapture()
+
     fun isOnLastFinger(): Boolean = currentFingerIndex >= fingerStates.size - 1
 
     companion object {
