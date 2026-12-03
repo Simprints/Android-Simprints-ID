@@ -1,9 +1,6 @@
 package com.simprints.feature.dashboard.settings.syncinfo
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,22 +17,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.simprints.core.tools.utils.TimeUtils
+import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.databinding.FragmentSyncInfoBinding
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCountAdapter
 import com.simprints.feature.dashboard.view.ConfigurableSyncInfoFragmentContainer
-import com.simprints.feature.login.LoginContract
-import com.simprints.feature.login.LoginResult
-import com.simprints.feature.moduleselector.ModuleSelectorContract
-import com.simprints.feature.moduleselector.ModuleSelectorResult
-import com.simprints.infra.uibase.navigation.handleResult
-import com.simprints.infra.uibase.navigation.toBundle
+import com.simprints.infra.composecommon.simComposeView
 import com.simprints.infra.uibase.view.applySystemBarInsets
 import com.simprints.infra.uibase.view.setPulseAnimation
 import com.simprints.infra.uibase.viewbinding.viewBinding
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import com.simprints.feature.login.R as LoginR
 import com.simprints.infra.resources.R as IDR
 
 @AndroidEntryPoint
@@ -55,7 +47,23 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
             (container?.parent as? ConfigurableSyncInfoFragmentContainer)?.syncInfoFragmentConfig
                 ?: SyncInfoFragmentConfig()
         viewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = syncInfoConfig.isSyncInfoLogoutOnComplete))
-        return super.onCreateView(inflater, container, savedInstanceState)
+        return if (BuildConfig.COMPOSE_UI_ENABLED) {
+            // The standalone destination has the toolbar; inside a host container the panel renders the container's
+            // configuration (handoff section 8, interim effect of PR-2). Since PR-4 (Main) and PR-5 (Logout sync) no host nests
+            // this Fragment with the flag on (each shell renders its own panel), so only the standalone branch is reached; the
+            // cleanup removes the container path.
+            val config = syncInfoConfig
+            val actions = syncInfoActions()
+            simComposeView {
+                if (config.isSyncInfoToolbarVisible) {
+                    SyncInfoScreen(viewModel = viewModel, config = config, actions = actions)
+                } else {
+                    SyncInfoPanel(viewModel = viewModel, config = config, actions = actions)
+                }
+            }
+        } else {
+            super.onCreateView(inflater, container, savedInstanceState)
+        }
     }
 
     override fun onViewCreated(
@@ -63,43 +71,40 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
+        if (!BuildConfig.COMPOSE_UI_ENABLED) {
+            setupLegacyUi(view)
+        }
+        // Shared by both variants (CP-S16)
+        registerSyncInfoResults(viewModel, SyncInfoRenderRules.currentDestinationId(syncInfoConfig))
+    }
+
+    private fun setupLegacyUi(view: View) {
         applySystemBarInsets(view)
 
         binding.selectedModulesView.adapter = moduleCountAdapter
 
         setupClickListeners()
         observeState()
-
-        val currentDestinationId = SyncInfoRenderRules.currentDestinationId(syncInfoConfig)
-        findNavController().handleResult<ModuleSelectorResult>(
-            viewLifecycleOwner,
-            currentDestinationId,
-            ModuleSelectorContract.DESTINATION,
-        ) { result -> viewModel.onAction(SyncInfoUiAction.ModuleSelectionResultReceived(result)) }
-
-        findNavController().handleResult<LoginResult>(
-            viewLifecycleOwner,
-            currentDestinationId,
-            LoginContract.DESTINATION,
-        ) { result -> viewModel.onAction(SyncInfoUiAction.LoginResultReceived(result)) }
     }
 
     override fun onDestroyView() {
-        binding.selectedModulesView.adapter = null
-        binding.eventSyncProgressBar.setPulseAnimation(isEnabled = false)
-        binding.imageSyncProgressBar.setPulseAnimation(isEnabled = false)
+        if (!BuildConfig.COMPOSE_UI_ENABLED) {
+            binding.selectedModulesView.adapter = null
+            binding.eventSyncProgressBar.setPulseAnimation(isEnabled = false)
+            binding.imageSyncProgressBar.setPulseAnimation(isEnabled = false)
+        }
         super.onDestroyView()
     }
 
     private fun setupClickListeners() {
         binding.buttonSelectModules.setOnClickListener {
-            findNavController().navigate(R.id.action_syncInfoFragment_to_moduleSelection)
+            navigateToModuleSelection()
         }
         binding.textEventSyncInstructionsNoModules.setOnClickListener {
-            findNavController().navigate(R.id.action_syncInfoFragment_to_moduleSelection)
+            navigateToModuleSelection()
         }
         binding.syncSettingsButton.setOnClickListener {
-            findNavController().navigate(R.id.syncInfoFragment)
+            navigateToStandaloneSyncInfo()
         }
         binding.syncInfoToolbar.setNavigationOnClickListener {
             findNavController().popBackStack()
@@ -114,17 +119,13 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
             viewModel.onAction(SyncInfoUiAction.SyncImagesClicked)
         }
         binding.textEventSyncInstructionsCommCarePermission.setOnClickListener {
-            startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", requireContext().packageName, null)
-                },
-            )
+            openAppDetailsSettings()
         }
         binding.textEventSyncInstructionsOffline.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            openWirelessSettings()
         }
         binding.textImageSyncInstructionsOffline.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            openWirelessSettings()
         }
         binding.textEventSyncInstructionsDefault.showInfoPopupOnClick(getString(IDR.string.sync_info_details_event_sync_default))
         binding.textImageSyncInstructionsDefault.showInfoPopupOnClick(getString(IDR.string.sync_info_details_image_sync_default))
@@ -157,7 +158,7 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
 
     private fun handleEffect(effect: SyncInfoUiEffect) {
         when (effect) {
-            is SyncInfoUiEffect.NavigateToLogin -> findNavController().navigate(LoginR.id.graph_login, effect.params.toBundle())
+            is SyncInfoUiEffect.NavigateToLogin -> navigateToLogin(effect.params)
         }
     }
 
