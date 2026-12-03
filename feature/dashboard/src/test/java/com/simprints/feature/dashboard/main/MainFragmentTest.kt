@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
+import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityUiState
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityViewModel
@@ -32,6 +33,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +65,9 @@ class MainFragmentTest {
 
     @Before
     fun setUp() {
+        // P2-D8 (handoff section 13.3, PR-4): every test asserts legacy views (toolbar overflow menu, rootedDeviceError) that the
+        // Compose path does not inflate; MainFragmentComposeTest covers the same behaviour with the flag on.
+        assumeFalse(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         mvi = mainViewModel.stubMvi(MainUiState())
         projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
