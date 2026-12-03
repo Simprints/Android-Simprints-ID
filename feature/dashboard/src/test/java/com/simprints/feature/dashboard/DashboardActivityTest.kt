@@ -1,7 +1,5 @@
 package com.simprints.feature.dashboard
 
-import android.app.Application
-import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
 import android.view.View
@@ -18,6 +16,8 @@ import com.simprints.core.broadcasts.InternalBroadcaster
 import com.simprints.core.tools.utils.LanguageHelper
 import com.simprints.feature.dashboard.requestlogin.LogoutReason
 import com.simprints.feature.dashboard.requestlogin.RequestLoginFragmentArgs
+import com.simprints.feature.dashboard.tools.applyDashboardAppTheme
+import com.simprints.feature.dashboard.tools.grantNotExportedReceiverPermission
 import com.simprints.feature.storage.alert.ShowStorageAlertIfNecessaryUseCase
 import com.simprints.infra.authstore.AuthStore
 import com.simprints.testtools.hilt.testNavController
@@ -61,8 +61,8 @@ class DashboardActivityTest {
     fun setUp() {
         hiltRule.inject()
         LanguageHelper.init(context)
-        applyAppTheme()
-        grantNotExportedReceiverPermission()
+        context.applyDashboardAppTheme()
+        context.grantNotExportedReceiverPermission()
         // Signed out: the real NavHostFragment settles on requestLoginFragment after BaseFragment's redirect.
         every { authStore.signedInProjectId } returns ""
     }
@@ -125,25 +125,6 @@ class DashboardActivityTest {
         assertThat(navController.currentDestination?.id).isEqualTo(R.id.requestLoginFragment)
         assertThat(navController.currentLogoutReason()).isNull()
         assertThat(navController.previousBackStackEntry).isNull()
-    }
-
-    /**
-     * The library manifest declares no theme; in production `:id` sets `Theme.Simprints` on the application.
-     * Robolectric does not merge the app manifest, so give the activity the same theme here.
-     */
-    private fun applyAppTheme() {
-        val component = ComponentName(context, DashboardActivity::class.java)
-        val activityInfo = context.packageManager.getActivityInfo(component, 0)
-        activityInfo.theme = IDR.style.Theme_Simprints
-        shadowOf(context.packageManager).addOrUpdateActivity(activityInfo)
-    }
-
-    /**
-     * Below API 33 `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)` (used by `BaseActivity.onStart`) needs the
-     * app-private permission that androidx.core adds to the app's merged manifest. Grant it as the installed app has it.
-     */
-    private fun grantNotExportedReceiverPermission() {
-        shadowOf(context as Application).grantPermissions("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
     }
 
     /**
