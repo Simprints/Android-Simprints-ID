@@ -1,5 +1,7 @@
 plugins {
     id("simprints.feature")
+    id("simprints.library.compose")
+    id("simprints.library.kotlinSerialization") // @Serializable Navigation 3 keys
     id("simprints.testing.screenshot")
     id("kotlin-parcelize")
 }
@@ -31,4 +33,12 @@ dependencies {
 
     // UI
     implementation(libs.androidX.ui.preference)
+
+    // Compose UI (Phase 2, behind BuildConfig.COMPOSE_UI_ENABLED; docs/migration/handoffs/feature-dashboard.p2-compose-ui.md)
+    implementation(project(":infra:compose-common"))
+    implementation(libs.androidX.navigation3.runtime)
+    implementation(libs.androidX.navigation3.ui)
+    implementation(libs.androidX.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidX.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.androidX.compose.adaptive)
 }
