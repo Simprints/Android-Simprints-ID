@@ -22,8 +22,9 @@ internal class BitmapToByteArrayUseCase @Inject constructor(
         val byteArrayOutputStream = ByteArrayOutputStream()
         resizedBitmap.compress(Bitmap.CompressFormat.JPEG, IMAGE_QUALITY, byteArrayOutputStream)
 
-        bitmap.recycle()
-        resizedBitmap.recycle()
+        // The input bitmap is not recycled here: the confirmation screen may still be showing it,
+        // and it is released with its FaceDetection. Only the scaled copy made here is recycled.
+        if (resizedBitmap !== bitmap) resizedBitmap.recycle()
 
         return byteArrayOutputStream.toByteArray()
     }

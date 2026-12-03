@@ -27,7 +27,10 @@ import com.simprints.testtools.common.livedata.getOrAwaitValue
 import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -84,22 +87,25 @@ class FaceCaptureViewModelTest {
         every { authStore.signedInProjectId } returns "projectId"
         captureAttemptTracker = CaptureAttemptTracker()
 
-        viewModel = FaceCaptureViewModel(
-            authStore,
-            configRepository,
-            faceImageUseCase,
-            eventReporter,
-            bitmapToByteArrayUseCase,
-            licenseRepository,
-            mockk {
-                coEvery { this@mockk(any()).initializer } returns faceBioSdkInitializer
-            },
-            saveLicenseCheckEvent,
-            shouldShowInstructionsScreen,
-            "deviceId",
-            captureAttemptTracker,
-        )
+        viewModel = createViewModel(testCoroutineRule.testCoroutineDispatcher)
     }
+
+    private fun createViewModel(bgDispatcher: CoroutineDispatcher) = FaceCaptureViewModel(
+        authStore,
+        configRepository,
+        faceImageUseCase,
+        eventReporter,
+        bitmapToByteArrayUseCase,
+        licenseRepository,
+        mockk {
+            coEvery { this@mockk(any()).initializer } returns faceBioSdkInitializer
+        },
+        saveLicenseCheckEvent,
+        shouldShowInstructionsScreen,
+        "deviceId",
+        captureAttemptTracker,
+        bgDispatcher,
+    )
 
     @Test
     fun `Save face detections should not be called when image saving strategy set to NEVER`() {
@@ -131,6 +137,91 @@ class FaceCaptureViewModelTest {
         viewModel.captureFinished(faceDetections)
         viewModel.flowFinished()
         coVerify(atLeast = 1) { faceImageUseCase.invoke(any(), any()) }
+    }
+
+    @Test
+    fun `Save face detections should not block the calling thread`() {
+        coEvery {
+            configRepository
+                .getProjectConfiguration()
+                .face
+                ?.getSdkConfiguration(any())
+                ?.imageSavingStrategy
+        } returns ImageSavingStrategy.ONLY_GOOD_SCAN
+        // Work sent to this dispatcher waits in its queue until the scheduler is advanced
+        val bgDispatcher = StandardTestDispatcher(testCoroutineRule.testCoroutineDispatcher.scheduler)
+        viewModel = createViewModel(bgDispatcher)
+
+        viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
+        viewModel.captureFinished(faceDetections)
+        viewModel.flowFinished()
+
+        // Neither the bitmap conversion nor the file save may run on the calling (main) thread
+        verify(exactly = 0) { bitmapToByteArrayUseCase.invoke(any()) }
+        coVerify(exactly = 0) { faceImageUseCase.invoke(any(), any()) }
+
+        bgDispatcher.scheduler.advanceUntilIdle()
+
+        verify(exactly = 1) { bitmapToByteArrayUseCase.invoke(any()) }
+        coVerify(exactly = 1) { faceImageUseCase.invoke(any(), any()) }
+        assertThat(viewModel.finishFlowEvent.getOrAwaitValue()).isNotNull()
+    }
+
+    @Test
+    fun `Recapture is ignored while the confirmed capture is being saved`() {
+        coEvery {
+            configRepository
+                .getProjectConfiguration()
+                .face
+                ?.getSdkConfiguration(any())
+                ?.imageSavingStrategy
+        } returns ImageSavingStrategy.ONLY_GOOD_SCAN
+        val saveGate = CompletableDeferred<Unit>()
+        coEvery { faceImageUseCase.invoke(any(), any()) } coAnswers {
+            saveGate.await()
+            null
+        }
+
+        viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
+        viewModel.captureFinished(faceDetections)
+        viewModel.flowFinished()
+        assertThat(viewModel.isFinalizing.value).isTrue()
+
+        viewModel.recapture()
+        viewModel.recaptureEvent.assertEventNotReceived()
+        assertThat(viewModel.getSampleDetection()).isNotNull()
+
+        saveGate.complete(Unit)
+
+        assertThat(viewModel.isFinalizing.value).isFalse()
+        viewModel.recaptureEvent.assertEventNotReceived()
+        val result = viewModel.finishFlowEvent.getOrAwaitValue().peekContent()
+        assertThat(result.templates.map { it.captureEventId }).containsExactly("FAKE_ID")
+    }
+
+    @Test
+    fun `Flow finished is ignored while the capture is already being finalized`() {
+        coEvery {
+            configRepository
+                .getProjectConfiguration()
+                .face
+                ?.getSdkConfiguration(any())
+                ?.imageSavingStrategy
+        } returns ImageSavingStrategy.ONLY_GOOD_SCAN
+        val saveGate = CompletableDeferred<Unit>()
+        coEvery { faceImageUseCase.invoke(any(), any()) } coAnswers {
+            saveGate.await()
+            null
+        }
+
+        viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
+        viewModel.captureFinished(faceDetections)
+        viewModel.flowFinished()
+        viewModel.flowFinished()
+        saveGate.complete(Unit)
+
+        coVerify(exactly = 1) { faceImageUseCase.invoke(any(), any()) }
+        coVerify(exactly = 1) { eventReporter.addBiometricReferenceCreationEvents(any(), any()) }
     }
 
     @Test
@@ -203,6 +294,7 @@ class FaceCaptureViewModelTest {
             shouldShowInstructionsScreen,
             "deviceId",
             captureAttemptTracker,
+            testCoroutineRule.testCoroutineDispatcher,
         )
 
         assertThat(captureAttemptTracker.attemptNumber).isEqualTo(2)
