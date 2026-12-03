@@ -3,6 +3,13 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
+        "reason": "PR #1886 on head branch crashbunny/sync-worker-cancellation-logged-as-error already exists (merged 2026-10-27); a human already decided on this root cause, so it was not redone.",
+        "status": "skipped_existing",
+        "summary": "Existing PR #1886 'Fix sync cancellations being reported as errors' already covers this root cause"
+      },
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -104,9 +111,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
       "root_cause": "Re-check: the last log lines are '[LOGIN] Failed to get access token' / '[Simber] Failed to save the event' while sync/config workers are cancelled; FirebaseAuthManager.getCurrentToken (line 78) and EventRepositoryImpl.reportException (line 204) catch Exception/Throwable including CancellationException and report it via Simber.e. Still present on main; no open PR.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
