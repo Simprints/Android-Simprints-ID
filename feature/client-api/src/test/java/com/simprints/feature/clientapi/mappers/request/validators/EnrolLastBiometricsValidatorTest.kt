@@ -1,8 +1,10 @@
 package com.simprints.feature.clientapi.mappers.request.validators
 
+import com.google.common.truth.Truth.assertThat
 import com.simprints.feature.clientapi.exceptions.InvalidRequestException
 import com.simprints.feature.clientapi.mappers.request.requestFactories.EnrolLastBiometricsActionFactory
 import com.simprints.feature.clientapi.mappers.request.requestFactories.RequestActionFactory
+import com.simprints.feature.clientapi.models.ClientApiError
 import com.simprints.infra.events.EventRepository
 import com.simprints.testtools.common.syntax.assertThrows
 import io.mockk.coEvery
@@ -19,9 +21,10 @@ internal class EnrolLastBiometricsValidatorTest : ActionRequestValidatorTest(Enr
         val mockEventRepository = mockk<EventRepository>()
         coEvery { mockEventRepository.getEventsFromScope(any()) } returns emptyList()
         val validator = EnrolLastBiometricsValidator(mockExtractor, RequestActionFactory.MOCK_SESSION_ID, mockEventRepository)
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             validator.validate()
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_STATE_FOR_INTENT_ACTION)
     }
 
     @Test

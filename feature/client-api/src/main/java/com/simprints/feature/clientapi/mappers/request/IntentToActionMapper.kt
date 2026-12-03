@@ -61,7 +61,7 @@ internal class IntentToActionMapper @Inject constructor(
             LibSimprintsConstants.PACKAGE_NAME -> mapLibSimprintsAction(actionIdentifier, extras, project)
             else -> throw InvalidRequestException(
                 "Unsupported package name",
-                ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
+                ClientApiError.INVALID_INTENT_ACTION,
             )
         }
     }
@@ -104,7 +104,7 @@ internal class IntentToActionMapper @Inject constructor(
 
             else -> throw InvalidRequestException(
                 "Invalid ODK action",
-                ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
+                ClientApiError.INVALID_INTENT_ACTION,
             )
         }.build()
         return build
@@ -146,7 +146,7 @@ internal class IntentToActionMapper @Inject constructor(
 
         else -> throw InvalidRequestException(
             "Invalid CommCare action",
-            ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
+            ClientApiError.INVALID_INTENT_ACTION,
         )
     }.build()
 
@@ -195,7 +195,7 @@ internal class IntentToActionMapper @Inject constructor(
 
         else -> throw InvalidRequestException(
             "Invalid LibSimprints action",
-            ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
+            ClientApiError.INVALID_INTENT_ACTION,
         )
     }.build()
 

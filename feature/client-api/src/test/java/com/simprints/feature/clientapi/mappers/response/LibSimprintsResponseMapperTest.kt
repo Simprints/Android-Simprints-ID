@@ -404,6 +404,15 @@ class LibSimprintsResponseMapperTest {
             AppErrorReason.PROJECT_PAUSED to Constants.SIMPRINTS_PROJECT_PAUSED,
             AppErrorReason.PROJECT_ENDING to Constants.SIMPRINTS_PROJECT_ENDING,
             AppErrorReason.AGE_GROUP_NOT_SUPPORTED to Constants.SIMPRINTS_AGE_GROUP_NOT_SUPPORTED,
+            AppErrorReason.INVALID_INTENT_ACTION to Constants.SIMPRINTS_INVALID_INTENT_ACTION,
+            AppErrorReason.INVALID_STATE_FOR_INTENT_ACTION to Constants.SIMPRINTS_INVALID_STATE_FOR_INTENT_ACTION,
+            AppErrorReason.INVALID_METADATA to Constants.SIMPRINTS_INVALID_METADATA,
+            AppErrorReason.INVALID_MODULE_ID to Constants.SIMPRINTS_INVALID_MODULE_ID,
+            AppErrorReason.INVALID_PROJECT_ID to Constants.SIMPRINTS_INVALID_PROJECT_ID,
+            AppErrorReason.INVALID_SELECTED_ID to Constants.SIMPRINTS_INVALID_SELECTED_ID,
+            AppErrorReason.INVALID_SESSION_ID to Constants.SIMPRINTS_INVALID_SESSION_ID,
+            AppErrorReason.INVALID_USER_ID to Constants.SIMPRINTS_INVALID_USER_ID,
+            AppErrorReason.INVALID_VERIFY_ID to Constants.SIMPRINTS_INVALID_VERIFY_GUID,
         ).forEach { (reason, expectedCode) ->
             val extras = mapper(
                 ActionResponse.ErrorActionResponse(

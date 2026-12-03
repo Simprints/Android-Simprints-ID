@@ -1,8 +1,10 @@
 package com.simprints.feature.clientapi.mappers.request.validators
 
+import com.google.common.truth.Truth.assertThat
 import com.simprints.feature.clientapi.exceptions.InvalidRequestException
 import com.simprints.feature.clientapi.mappers.request.requestFactories.ConfirmIdentityActionFactory
 import com.simprints.feature.clientapi.mappers.request.requestFactories.RequestActionFactory
+import com.simprints.feature.clientapi.models.ClientApiError
 import com.simprints.infra.config.store.ConfigRepository
 import com.simprints.infra.config.store.models.ProjectConfiguration
 import com.simprints.infra.events.EventRepository
@@ -83,9 +85,10 @@ internal class ConfirmIdentityValidatorTest : ActionRequestValidatorTest(Confirm
             mockEventRepository,
             configRepository = mockConfigRepository,
         )
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             validator.validate()
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_STATE_FOR_INTENT_ACTION)
     }
 
     @Test

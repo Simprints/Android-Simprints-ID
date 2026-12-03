@@ -184,6 +184,19 @@ internal class OrchestratorViewModelTest {
     }
 
     @Test
+    fun `Keeps the error reason when error is handled before any action request is set`() = runTest {
+        val expectedResponse = AppErrorResponse(AppErrorReason.INVALID_SELECTED_ID)
+
+        viewModel.handleErrorResponse(expectedResponse)
+
+        verify { addCallbackEvent(expectedResponse) }
+        viewModel.appResponse.test().value().peekContent().let { response ->
+            assertThat(response.request).isNull()
+            assertThat(response.response).isEqualTo(expectedResponse)
+        }
+    }
+
+    @Test
     fun `Appends capture and match steps upon receiving SelectSubjectAgeGroupResult`() = runTest {
         coEvery { stepsBuilder.build(any(), any(), any(), any()) } returns listOf(
             createMockStep(StepId.SELECT_SUBJECT_AGE),
