@@ -27,6 +27,7 @@ import com.simprints.testtools.common.livedata.getOrAwaitValue
 import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
@@ -157,6 +158,63 @@ class FaceCaptureViewModelTest {
 
         // Saving must run in a coroutine dispatcher rather than a nested runBlocking event loop
         assertThat(savingInterceptor).isSameInstanceAs(testCoroutineRule.testCoroutineDispatcher)
+    }
+
+    @Test
+    fun `Recapture is ignored while the confirmed capture is being saved`() {
+        coEvery {
+            configRepository
+                .getProjectConfiguration()
+                .face
+                ?.getSdkConfiguration(any())
+                ?.imageSavingStrategy
+        } returns ImageSavingStrategy.ONLY_GOOD_SCAN
+        val saveGate = CompletableDeferred<Unit>()
+        coEvery { faceImageUseCase.invoke(any(), any()) } coAnswers {
+            saveGate.await()
+            null
+        }
+
+        viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
+        viewModel.captureFinished(faceDetections)
+        viewModel.flowFinished()
+        assertThat(viewModel.isFinalizing.value).isTrue()
+
+        viewModel.recapture()
+        viewModel.recaptureEvent.assertEventNotReceived()
+        assertThat(viewModel.getSampleDetection()).isNotNull()
+
+        saveGate.complete(Unit)
+
+        assertThat(viewModel.isFinalizing.value).isFalse()
+        viewModel.recaptureEvent.assertEventNotReceived()
+        val result = viewModel.finishFlowEvent.getOrAwaitValue().peekContent()
+        assertThat(result.templates.map { it.captureEventId }).containsExactly("FAKE_ID")
+    }
+
+    @Test
+    fun `Flow finished is ignored while the capture is already being finalized`() {
+        coEvery {
+            configRepository
+                .getProjectConfiguration()
+                .face
+                ?.getSdkConfiguration(any())
+                ?.imageSavingStrategy
+        } returns ImageSavingStrategy.ONLY_GOOD_SCAN
+        val saveGate = CompletableDeferred<Unit>()
+        coEvery { faceImageUseCase.invoke(any(), any()) } coAnswers {
+            saveGate.await()
+            null
+        }
+
+        viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
+        viewModel.captureFinished(faceDetections)
+        viewModel.flowFinished()
+        viewModel.flowFinished()
+        saveGate.complete(Unit)
+
+        coVerify(exactly = 1) { faceImageUseCase.invoke(any(), any()) }
+        coVerify(exactly = 1) { eventReporter.addBiometricReferenceCreationEvents(any(), any()) }
     }
 
     @Test

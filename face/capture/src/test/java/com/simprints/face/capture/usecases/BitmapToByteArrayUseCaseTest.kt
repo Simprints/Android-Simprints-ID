@@ -55,7 +55,7 @@ class BitmapToByteArrayUseCaseTest {
         bitmapToByteArray(mockBitmap)
 
         // Then
-        verify { mockBitmap.recycle() }
+        verify(exactly = 0) { mockBitmap.recycle() }
         verify { resizedBitmap.recycle() }
         verify {
             resizedBitmap.compress(
@@ -77,6 +77,8 @@ class BitmapToByteArrayUseCaseTest {
         bitmapToByteArray(mockBitmap)
         // Then
         verify(exactly = 0) { Bitmap.createScaledBitmap(any(), any(), any(), any()) }
+        // The input may still be on screen, so it must not be recycled even when it is the bitmap compressed
+        verify(exactly = 0) { mockBitmap.recycle() }
     }
 
     @Test

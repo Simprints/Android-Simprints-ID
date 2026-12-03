@@ -66,6 +66,14 @@ internal class FaceCaptureViewModel @Inject constructor(
 
     private var faceDetections = listOf<FaceDetection>()
 
+    /**
+     * True while the confirmed capture is being saved and turned into a result.
+     * Recapture is ignored meanwhile, so the confirmed detections cannot be replaced mid-save.
+     */
+    val isFinalizing: LiveData<Boolean>
+        get() = _isFinalizing
+    private val _isFinalizing = MutableLiveData(false)
+
     val recaptureEvent: LiveData<LiveDataEvent>
         get() = _recaptureEvent
     private val _recaptureEvent = MutableLiveData<LiveDataEvent>()
@@ -175,32 +183,47 @@ internal class FaceCaptureViewModel @Inject constructor(
     fun getSampleDetection() = faceDetections.firstOrNull()
 
     fun flowFinished() {
+        if (_isFinalizing.value == true) {
+            Simber.i("Capture flow is already finishing", tag = FACE_CAPTURE)
+            return
+        }
         Simber.i("Finishing capture flow", tag = FACE_CAPTURE)
+        _isFinalizing.value = true
+        // Snapshot, so that the detections that get saved are the same ones that go into the result
+        val detections = faceDetections
         viewModelScope.launch {
-            val faceConfiguration = configRepository.getProjectConfiguration().face?.getSdkConfiguration(bioSDK)
-            if (faceConfiguration?.imageSavingStrategy?.shouldSaveImage() == true) {
-                saveFaceDetections()
+            try {
+                finishFlow(detections)
+            } finally {
+                _isFinalizing.value = false
             }
-            if (faceDetections.isEmpty()) {
-                Simber.i("No face captured", tag = FACE_CAPTURE)
-                recapture()
-                return@launch
-            }
-            val items = faceDetections.map { detection ->
+        }
+    }
+
+    private suspend fun finishFlow(detections: List<FaceDetection>) {
+        if (detections.isEmpty()) {
+            Simber.i("No face captured", tag = FACE_CAPTURE)
+            startRecapture()
+            return
+        }
+        val faceConfiguration = configRepository.getProjectConfiguration().face?.getSdkConfiguration(bioSDK)
+        if (faceConfiguration?.imageSavingStrategy?.shouldSaveImage() == true) {
+            saveFaceDetections(detections)
+        }
+        val items = detections.map { detection ->
                 BiometricTemplateCapture(
                     captureEventId = detection.id,
                     template = detection.face?.template ?: ByteArray(0),
                 )
             }
-            val referenceId = UUID.randomUUID().toString()
-            eventReporter.addBiometricReferenceCreationEvents(referenceId, items.map { it.captureEventId })
-            val format = faceDetections
-                .firstOrNull()
-                ?.face
-                ?.format
-                .orEmpty()
-            _finishFlowEvent.send(BiometricReferenceCapture(referenceId, Modality.FACE, format, items))
-        }
+        val referenceId = UUID.randomUUID().toString()
+        eventReporter.addBiometricReferenceCreationEvents(referenceId, items.map { it.captureEventId })
+        val format = detections
+            .firstOrNull()
+            ?.face
+            ?.format
+            .orEmpty()
+        _finishFlowEvent.send(BiometricReferenceCapture(referenceId, Modality.FACE, format, items))
     }
 
     fun captureFinished(newFaceDetections: List<FaceDetection>) {
@@ -212,6 +235,14 @@ internal class FaceCaptureViewModel @Inject constructor(
     }
 
     fun recapture() {
+        if (_isFinalizing.value == true) {
+            Simber.i("Ignoring recapture while the capture flow is finishing", tag = FACE_CAPTURE)
+            return
+        }
+        startRecapture()
+    }
+
+    private fun startRecapture() {
         Simber.i("Starting face recapture flow", tag = FACE_CAPTURE)
         faceDetections = listOf()
         _recaptureEvent.send()
@@ -227,9 +258,9 @@ internal class FaceCaptureViewModel @Inject constructor(
         faceDetections = emptyList()
     }
 
-    private suspend fun saveFaceDetections() = withContext(bgDispatcher) {
+    private suspend fun saveFaceDetections(detections: List<FaceDetection>) = withContext(bgDispatcher) {
         Simber.i("Saving captures to disk", tag = FACE_CAPTURE)
-        faceDetections.forEach { saveImage(it, it.id) }
+        detections.forEach { saveImage(it, it.id) }
     }
 
     private suspend fun saveImage(

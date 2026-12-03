@@ -52,8 +52,15 @@ internal class ConfirmationFragment : Fragment(R.layout.fragment_confirmation) {
         binding.apply(::setImageBitmapAndButtonClickListener)
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            // Once the capture is confirmed, back must not recapture, and must not fall through to the default handling
+            if (mainVm.isFinalizing.value == true) return@addCallback
             mainVm.addCaptureConfirmationAction(startTime, false)
             mainVm.recapture()
+        }
+
+        mainVm.isFinalizing.observe(viewLifecycleOwner) { isFinalizing ->
+            binding.recaptureBtn.isEnabled = !isFinalizing
+            binding.confirmationBtn.isEnabled = !isFinalizing
         }
     }
 
