@@ -66,6 +66,11 @@ class FaceMatcherUseCase @Inject constructor(
             return@channelFlow
         }
 
+        // Fail with a clear error instead of calling into a native SDK that was never initialised in this process
+        check(bioSdk.initializer.isInitialized) {
+            "Face SDK ${matchParams.bioSdk} is not initialised, call EnsureFaceSdkInitializedUseCase before matching"
+        }
+
         Simber.i("Matching candidates", tag = crashReportTag)
         send(MatcherState.LoadingStarted(expectedCandidates))
 

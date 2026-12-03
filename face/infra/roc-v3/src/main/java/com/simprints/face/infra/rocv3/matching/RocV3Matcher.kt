@@ -7,7 +7,6 @@ import com.simprints.core.ExcludedFromGeneratedTestCoverageReports
 import com.simprints.core.domain.capture.BiometricReferenceCapture
 import com.simprints.core.domain.reference.CandidateRecord
 import com.simprints.face.infra.basebiosdk.matching.FaceMatcher
-import com.simprints.face.infra.rocv3.RocV3NativeLibraries
 
 @ExcludedFromGeneratedTestCoverageReports(
     reason = "This function uses roc class that has native functions and can't be mocked",
@@ -15,11 +14,6 @@ import com.simprints.face.infra.rocv3.RocV3NativeLibraries
 class RocV3Matcher(
     override val probeReference: BiometricReferenceCapture,
 ) : FaceMatcher(probeReference) {
-    init {
-        // Matching can run without face capture initialising the SDK in this process (e.g. after process death restore)
-        if (probeReference.templates.isNotEmpty()) RocV3NativeLibraries.load()
-    }
-
     var nativeProbeTemplates: List<SWIGTYPE_p_unsigned_char> = probeReference.templates
         .map { it.template }
         .map { probe ->

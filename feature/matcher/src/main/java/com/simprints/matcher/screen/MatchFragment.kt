@@ -49,7 +49,7 @@ internal class MatchFragment : Fragment(R.layout.fragment_matcher) {
             ?: PermissionStatus.Granted
 
         when (status) {
-            PermissionStatus.Granted -> viewModel.setupMatch(params)
+            PermissionStatus.Granted -> viewModel.setupMatch(params, requireActivity())
             PermissionStatus.Denied -> viewModel.noPermission(neverAskAgain = false)
             PermissionStatus.DeniedNeverAskAgain -> viewModel.noPermission(neverAskAgain = true)
         }
@@ -96,7 +96,7 @@ internal class MatchFragment : Fragment(R.layout.fragment_matcher) {
             if (requiredPermissionName != null) {
                 permissionCall.launch(requiredPermissionName)
             } else {
-                viewModel.setupMatch(params)
+                viewModel.setupMatch(params, requireActivity())
             }
         } else {
             viewModel.shouldCheckPermission = true
