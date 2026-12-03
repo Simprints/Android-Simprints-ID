@@ -19,6 +19,8 @@ dependencies {
     compileOnly(libs.plugin.hilt)
     // Android X Navigation components
     compileOnly(libs.plugin.navigation)
+    // Screenshot testing
+    compileOnly(libs.plugin.roborazzi)
     // Deployment
     compileOnly(libs.plugin.play.publisher)
 
@@ -89,6 +91,10 @@ gradlePlugin {
         register("testingUnit") {
             id = "simprints.testing.unit"
             implementationClass = "TestingUnitConventionPlugin"
+        }
+        register("testingScreenshot") {
+            id = "simprints.testing.screenshot"
+            implementationClass = "TestingScreenshotConventionPlugin"
         }
         register("testingAndroid") {
             id = "simprints.testing.android"

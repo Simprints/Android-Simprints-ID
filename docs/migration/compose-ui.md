@@ -434,6 +434,24 @@ fun `navigates when login fails`() {
 
 ---
 
+## 11 — Reference screenshots (Roborazzi)
+
+Reference screenshots of the **legacy** screens are captured before a module's Phase 2 planning; the Compose screens are compared against
+them during review.
+
+- Apply `id("simprints.testing.screenshot")` (Roborazzi on Robolectric). References are committed under `<module>/src/test/screenshots/`.
+- Tests: `@GraphicsMode(GraphicsMode.Mode.NATIVE)`, `@Config(qualifiers = RobolectricDeviceQualifiers.Pixel5)`, one image per screen and
+  meaningful state, named `<screen>_<state>.png`. Legacy Fragments use the module's existing Fragment-test setup with
+  `themeResId = Theme_Simprints`; see `feature/dashboard/src/test/.../screenshots/` (`ScreenshotTestExt.kt`, `ScreenshotFixtures.kt`).
+  Compose content uses `captureRoboImage(path) { SimComposeRoot { ... } }`.
+- Commands: `./gradlew :<module>:recordRoborazziDebug` (record), `compareRoborazziDebug` (writes diff images to `build/outputs/roborazzi`),
+  `verifyRoborazziDebug` (fails on diff). Plain `testDebugUnitTest` runs the tests without recording or verifying.
+- CI does not verify screenshots yet: Robolectric renders can differ between macOS and Linux. Reviewers compare locally.
+- Known rendering limits: Muli falls back to the system font, indeterminate spinners draw nothing at capture time, captures show only the
+  visible area (scroll first for content below the fold), toasts are not drawn.
+
+---
+
 **Related references:**
 
 - [viewmodel-udf.md](viewmodel-udf.md) — MVI contract and ViewModel/domain tests.
