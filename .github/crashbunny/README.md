@@ -7,7 +7,8 @@ The nightly workflow `.github/workflows/scheduled-crashbunny.yml` does the routi
    tiers open crashes → open ANRs → open non-fatals → closed crashes → closed ANRs → closed non-fatals, and writes a
    verdict per issue (`triage-prompt.md`).
 2. **Fix** (queue): for each `app_bug`/`regression` root cause, Claude Code writes a failing test, fixes the code,
-   runs the module tests and opens a draft PR (`fix-prompt.md`).
+   runs the module tests, has a fresh subagent do a full code review of the change, addresses what holds up and
+   opens a draft PR (`fix-prompt.md`).
 3. **Report**: when the queue is empty, or on the 05:00 UTC run, the report goes to the Simphony job
    "Nightly CrashBunny report". That job files or updates Jira tickets under MS-268 and posts the summary to
    #clashbunny.

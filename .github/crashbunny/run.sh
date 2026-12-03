@@ -20,7 +20,8 @@ FINAL_HOUR_UTC="${CRASHBUNNY_FINAL_HOUR_UTC:-05}"
 START_HOUR_UTC="$(date -u +%H)"
 # The job is cancelled at 330 minutes; stop starting fixes in time to save state and send the report
 DEADLINE=$(( $(date +%s) + ${CRASHBUNNY_BUDGET_MINUTES:-300} * 60 ))
-FIX_MINUTES=60
+# A fix includes subagent reviews, repeated while they find high-severity issues; this caps the loop
+FIX_MINUTES=90
 mkdir -p "$WORK/patches" "$WORK/logs" "$WORK/setup-files"
 
 out() { sed -n "s/^$1=//p"; }
@@ -74,7 +75,7 @@ run_claude() { # prompt-file log-file timeout-minutes
         --model "${CRASHBUNNY_MODEL:-opus}" \
         --output-format stream-json --verbose \
         --mcp-config "$WORK/mcp.json" \
-        --allowedTools "Bash,Read,Edit,Write,Glob,Grep,mcp__firebase") > "$2" 2>&1 || status=$?
+        --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Agent,mcp__firebase") > "$2" 2>&1 || status=$?
     echo "Claude exited with $status"
 }
 
