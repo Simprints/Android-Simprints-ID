@@ -27,11 +27,12 @@ internal class IsFlowCompletedWithErrorUseCase @Inject constructor() {
         AppErrorReason.INVALID_SESSION_ID,
         AppErrorReason.INVALID_USER_ID,
         AppErrorReason.INVALID_VERIFY_ID,
+        // Callers have received "completed" for an abandoned login since 2023.4.0 and CommCare/ODK forms may rely on it
+        AppErrorReason.LOGIN_NOT_COMPLETE,
         -> true
 
         AppErrorReason.ROOTED_DEVICE,
         AppErrorReason.ENROLMENT_LAST_BIOMETRICS_FAILED,
-        AppErrorReason.LOGIN_NOT_COMPLETE,
         AppErrorReason.FINGERPRINT_CONFIGURATION_ERROR,
         AppErrorReason.LICENSE_MISSING,
         AppErrorReason.LICENSE_INVALID,
