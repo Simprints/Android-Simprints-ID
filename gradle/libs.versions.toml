@@ -24,6 +24,7 @@ androidx_security_version = "1.1.0"
 androidx_annotation_version = "1.11.0"
 androidx_arch_core_version = "2.2.0"
 material_version = "1.14.0"
+roborazzi_version = "1.80.0"
 
 hilt_version = "2.60.1"
 hilt_androidx_version = "1.4.0"
@@ -234,6 +235,10 @@ testing-AndroidX-orchestrator = { module = "androidx.test:orchestrator", version
 testing-AndroidX-runner = { module = "androidx.test:runner", version.ref = "androidx_version" }
 testing-AndroidX-room = { module = "androidx.room:room-testing", version.ref = "androidx_room_version" }
 testing-AndroidX-uiAutomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiAutomator_version" }
+#Testing-Screenshot
+testing-roborazzi-core = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi_version" }
+testing-roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi_version" }
+testing-roborazzi-junit = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi_version" }
 benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark_macro_version" }
 
 # Dependencies of the included build-logic
@@ -248,6 +253,7 @@ plugin-navigation = { group = "androidx.navigation", name = "navigation-safe-arg
 plugin-play-publisher = { group = "com.github.triplet.gradle", name = "play-publisher", version.ref = "play_publisher_version" }
 plugin-sonar = { group = "org.sonarsource.scanner.gradle", name = "sonarqube-gradle-plugin", version.ref = "sonar_plugin_version" }
 plugin-jacoco = { group = "org.jacoco", name = "org.jacoco.core", version.ref = "jacoco_version" }
+plugin-roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi-gradle-plugin", version.ref = "roborazzi_version" }
 plugin-room = { group = "androidx.room", name = "room-gradle-plugin", version.ref = "androidx_room_version" }
 
 [plugins]
@@ -256,6 +262,7 @@ android-application = { id = "com.android.application", version.ref = "android_g
 android-library = { id = "com.android.library", version.ref = "android_gradlePlugin_version" }
 android-test = { id = "com.android.test", version.ref = "android_gradlePlugin_version" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin_version" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi_version" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp_version" }
 gms = { id = "com.google.gms.google-services", version.ref = "gsm_plugin_version" }
 firebase-perf = { id = "com.google.firebase.firebase-perf", version.ref = "firebase_perfPlugin_version" }
