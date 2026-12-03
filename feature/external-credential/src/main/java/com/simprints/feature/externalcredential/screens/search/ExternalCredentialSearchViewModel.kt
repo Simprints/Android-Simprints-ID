@@ -1,11 +1,13 @@
 package com.simprints.feature.externalcredential.screens.search
 
+import android.app.Activity
 import android.text.InputType
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simprints.core.domain.common.FlowType
+import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.externalcredential.ExternalCredentialType
 import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.domain.tokenization.asTokenizableRaw
@@ -24,11 +26,13 @@ import com.simprints.feature.externalcredential.screens.search.usecase.MatchCand
 import com.simprints.feature.externalcredential.usecase.ExternalCredentialEventTrackerUseCase
 import com.simprints.infra.config.store.ConfigRepository
 import com.simprints.infra.config.store.models.Project
+import com.simprints.infra.config.store.models.getSdkListForAgeGroup
 import com.simprints.infra.config.store.models.TokenKeyType
 import com.simprints.infra.config.store.tokenization.TokenizationProcessor
 import com.simprints.infra.enrolment.records.repository.EnrolmentRecordRepository
 import com.simprints.infra.enrolment.records.repository.domain.models.EnrolmentRecordQuery
 import com.simprints.infra.events.event.domain.models.ExternalCredentialConfirmationEvent.ExternalCredentialConfirmationResult
+import com.simprints.infra.matching.usecase.EnsureFaceSdkInitializedUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -44,6 +48,7 @@ internal class ExternalCredentialSearchViewModel @AssistedInject constructor(
     private val tokenizationProcessor: TokenizationProcessor,
     private val enrolmentRecordRepository: EnrolmentRecordRepository,
     private val eventsTracker: ExternalCredentialEventTrackerUseCase,
+    private val ensureFaceSdkInitialized: EnsureFaceSdkInitializedUseCase,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -71,11 +76,34 @@ internal class ExternalCredentialSearchViewModel @AssistedInject constructor(
         this.state = state(this.state)
     }
 
-    init {
+    private var isSearchStarted = false
+
+    /**
+     * Starts the initial search. Needs the [activity] to make sure that face SDKs are initialised before matching,
+     * as the process might have been restored after face capture. The reference is not kept once initialisation is done.
+     */
+    fun startSearch(activity: Activity) {
+        if (isSearchStarted) return
+        isSearchStarted = true
         viewModelScope.launch {
-            configRepository.getProject()?.let {
-                searchSubjectsLinkedToCredential(it, scannedCredentialResult.credential)
-            }
+            initFaceSdksForMatching(activity)
+            // Search runs in a separate coroutine so that the activity reference is released as soon as initialisation is done
+            launchInitialSearch()
+        }
+    }
+
+    private suspend fun initFaceSdksForMatching(activity: Activity) {
+        if (externalCredentialParams.probeReferences.none { it.modality == Modality.FACE }) return
+        val projectConfig = configRepository.getProjectConfiguration()
+        if (Modality.FACE !in projectConfig.general.matchingModalities) return
+        projectConfig
+            .getSdkListForAgeGroup(Modality.FACE, externalCredentialParams.ageGroup)
+            .forEach { ensureFaceSdkInitialized(activity, it) }
+    }
+
+    private fun launchInitialSearch() = viewModelScope.launch {
+        configRepository.getProject()?.let {
+            searchSubjectsLinkedToCredential(it, scannedCredentialResult.credential)
         }
     }
 

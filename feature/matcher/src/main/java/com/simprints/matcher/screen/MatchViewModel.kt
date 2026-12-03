@@ -1,5 +1,6 @@
 package com.simprints.matcher.screen
 
+import android.app.Activity
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -14,6 +15,7 @@ import com.simprints.infra.config.store.models.DecisionPolicy
 import com.simprints.infra.config.store.models.getModalitySdkConfig
 import com.simprints.infra.matching.MatchParams
 import com.simprints.infra.matching.MatchResult
+import com.simprints.infra.matching.usecase.EnsureFaceSdkInitializedUseCase
 import com.simprints.infra.matching.usecase.FaceMatcherUseCase
 import com.simprints.infra.matching.usecase.FingerprintMatcherUseCase
 import com.simprints.infra.matching.usecase.MatcherUseCase
@@ -26,6 +28,7 @@ import javax.inject.Inject
 @HiltViewModel
 internal class MatchViewModel @Inject constructor(
     private val faceMatcher: FaceMatcherUseCase,
+    private val ensureFaceSdkInitialized: EnsureFaceSdkInitializedUseCase,
     private val fingerprintMatcher: FingerprintMatcherUseCase,
     private val saveMatchEvent: SaveMatchEventUseCase,
     private val configRepository: ConfigRepository,
@@ -47,10 +50,23 @@ internal class MatchViewModel @Inject constructor(
         get() = _matchResponse
     private val _matchResponse = MutableLiveData<LiveDataEventWithContent<MatchResult>>()
 
-    fun setupMatch(params: MatchParams) = viewModelScope.launch {
+    fun setupMatch(
+        params: MatchParams,
+        activity: Activity,
+    ) = viewModelScope.launch {
         if (isMatcherRunning) return@launch
         isMatcherRunning = true
         isInitialized = true
+
+        // Face SDK may not be initialised if the process was restored after face capture
+        if (params.bioSdk.modality() == Modality.FACE) {
+            ensureFaceSdkInitialized(activity, params.bioSdk)
+        }
+        // Matching runs in a separate coroutine so that the activity reference is released as soon as initialisation is done
+        runMatch(params)
+    }
+
+    private fun runMatch(params: MatchParams) = viewModelScope.launch {
         val startTime = timeHelper.now()
 
         val matcherUseCase = when (params.bioSdk.modality()) {
