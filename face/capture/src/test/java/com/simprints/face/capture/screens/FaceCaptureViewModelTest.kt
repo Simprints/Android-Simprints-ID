@@ -28,12 +28,12 @@ import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import kotlin.coroutines.ContinuationInterceptor
 
 class FaceCaptureViewModelTest {
     @get:Rule
@@ -87,23 +87,25 @@ class FaceCaptureViewModelTest {
         every { authStore.signedInProjectId } returns "projectId"
         captureAttemptTracker = CaptureAttemptTracker()
 
-        viewModel = FaceCaptureViewModel(
-            authStore,
-            configRepository,
-            faceImageUseCase,
-            eventReporter,
-            bitmapToByteArrayUseCase,
-            licenseRepository,
-            mockk {
-                coEvery { this@mockk(any()).initializer } returns faceBioSdkInitializer
-            },
-            saveLicenseCheckEvent,
-            shouldShowInstructionsScreen,
-            "deviceId",
-            captureAttemptTracker,
-            testCoroutineRule.testCoroutineDispatcher,
-        )
+        viewModel = createViewModel(testCoroutineRule.testCoroutineDispatcher)
     }
+
+    private fun createViewModel(bgDispatcher: CoroutineDispatcher) = FaceCaptureViewModel(
+        authStore,
+        configRepository,
+        faceImageUseCase,
+        eventReporter,
+        bitmapToByteArrayUseCase,
+        licenseRepository,
+        mockk {
+            coEvery { this@mockk(any()).initializer } returns faceBioSdkInitializer
+        },
+        saveLicenseCheckEvent,
+        shouldShowInstructionsScreen,
+        "deviceId",
+        captureAttemptTracker,
+        bgDispatcher,
+    )
 
     @Test
     fun `Save face detections should not be called when image saving strategy set to NEVER`() {
@@ -146,18 +148,23 @@ class FaceCaptureViewModelTest {
                 ?.getSdkConfiguration(any())
                 ?.imageSavingStrategy
         } returns ImageSavingStrategy.ONLY_GOOD_SCAN
-        var savingInterceptor: ContinuationInterceptor? = null
-        coEvery { faceImageUseCase.invoke(any(), any()) } coAnswers {
-            savingInterceptor = currentCoroutineContext()[ContinuationInterceptor]
-            null
-        }
+        // Work sent to this dispatcher waits in its queue until the scheduler is advanced
+        val bgDispatcher = StandardTestDispatcher(testCoroutineRule.testCoroutineDispatcher.scheduler)
+        viewModel = createViewModel(bgDispatcher)
 
         viewModel.initFaceBioSdk(mockk(), ModalitySdkType.SIM_FACE)
         viewModel.captureFinished(faceDetections)
         viewModel.flowFinished()
 
-        // Saving must run in a coroutine dispatcher rather than a nested runBlocking event loop
-        assertThat(savingInterceptor).isSameInstanceAs(testCoroutineRule.testCoroutineDispatcher)
+        // Neither the bitmap conversion nor the file save may run on the calling (main) thread
+        verify(exactly = 0) { bitmapToByteArrayUseCase.invoke(any()) }
+        coVerify(exactly = 0) { faceImageUseCase.invoke(any(), any()) }
+
+        bgDispatcher.scheduler.advanceUntilIdle()
+
+        verify(exactly = 1) { bitmapToByteArrayUseCase.invoke(any()) }
+        coVerify(exactly = 1) { faceImageUseCase.invoke(any(), any()) }
+        assertThat(viewModel.finishFlowEvent.getOrAwaitValue()).isNotNull()
     }
 
     @Test
