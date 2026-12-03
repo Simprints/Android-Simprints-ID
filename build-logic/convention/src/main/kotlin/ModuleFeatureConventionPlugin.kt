@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.LibraryExtension
+import common.configureComposeUiFlag
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -24,6 +25,8 @@ class ModuleFeatureConventionPlugin : Plugin<Project> {
                     animationsDisabled = true
                 }
             }
+
+            configureComposeUiFlag()
 
             dependencies {
                 add("implementation", project(":infra:ui-base"))

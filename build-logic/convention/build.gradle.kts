@@ -19,6 +19,8 @@ dependencies {
     compileOnly(libs.plugin.hilt)
     // Android X Navigation components
     compileOnly(libs.plugin.navigation)
+    // Compose
+    compileOnly(libs.plugin.compose.compiler)
     // Screenshot testing
     compileOnly(libs.plugin.roborazzi)
     // Deployment
@@ -81,6 +83,10 @@ gradlePlugin {
         register("libraryKotlinSerialization") {
             id = "simprints.library.kotlinSerialization"
             implementationClass = "LibraryKotlinSerializationConventionPlugin"
+        }
+        register("libraryCompose") {
+            id = "simprints.library.compose"
+            implementationClass = "LibraryComposeConventionPlugin"
         }
         register("libraryBackendApi") {
             id = "simprints.library.backendApi"
