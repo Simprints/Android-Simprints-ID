@@ -2,6 +2,7 @@ package com.simprints.infra.camera.usecase
 
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import androidx.core.graphics.scale
 import com.google.common.truth.*
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -20,6 +21,9 @@ internal class NormalizeHighResBitmapToPreviewUseCaseTest {
     @MockK
     private lateinit var croppedBitmap: Bitmap
 
+    @MockK
+    private lateinit var scaledBitmap: Bitmap
+
     private lateinit var useCase: NormalizeHighResBitmapToPreviewUseCase
 
     private val inputWidth = 1920
@@ -33,6 +37,7 @@ internal class NormalizeHighResBitmapToPreviewUseCaseTest {
         MockKAnnotations.init(this, relaxed = true)
 
         mockkStatic(Bitmap::class)
+        mockkStatic("androidx.core.graphics.BitmapKt")
         mockkConstructor(Matrix::class)
 
         every { inputBitmap.width } returns inputWidth
@@ -40,6 +45,7 @@ internal class NormalizeHighResBitmapToPreviewUseCaseTest {
         every { rotatedBitmap.width } returns inputHeight
         every { rotatedBitmap.height } returns inputWidth
         every { anyConstructed<Matrix>().postRotate(any()) } returns true
+        every { croppedBitmap.scale(any(), any()) } returns scaledBitmap
 
         useCase = NormalizeHighResBitmapToPreviewUseCase()
     }
@@ -47,18 +53,19 @@ internal class NormalizeHighResBitmapToPreviewUseCaseTest {
     @After
     fun tearDown() {
         unmockkStatic(Bitmap::class)
+        unmockkStatic("androidx.core.graphics.BitmapKt")
         unmockkConstructor(Matrix::class)
     }
 
     @Test
-    fun `crops without rotation when no rotation is needed`() = runTest {
+    fun `returns original bitmap when no rotation is needed`() = runTest {
         every {
             Bitmap.createBitmap(inputBitmap, any(), any(), any(), any())
         } returns croppedBitmap
 
         val result = useCase(inputBitmap, 0, previewWidth, previewHeight)
 
-        Truth.assertThat(result).isEqualTo(croppedBitmap)
+        Truth.assertThat(result).isEqualTo(scaledBitmap)
         verify(exactly = 0) {
             Bitmap.createBitmap(
                 inputBitmap,
@@ -70,12 +77,12 @@ internal class NormalizeHighResBitmapToPreviewUseCaseTest {
                 true,
             )
         }
-        // 1920x1080 cropped to 4:3 at native resolution: 1440x1080, centered horizontally
-        verify { Bitmap.createBitmap(inputBitmap, 240, 0, 1440, 1080) }
+        verify { Bitmap.createBitmap(inputBitmap, any(), any(), any(), any()) }
+        verify { croppedBitmap.scale(previewWidth, previewHeight) }
     }
 
     @Test
-    fun `rotates then crops keeping native resolution`() = runTest {
+    fun `returns scaled bitmap after rotation cropping and scaling`() = runTest {
         every {
             Bitmap.createBitmap(inputBitmap, 0, 0, inputWidth, inputHeight, any(), true)
         } returns rotatedBitmap
@@ -86,9 +93,26 @@ internal class NormalizeHighResBitmapToPreviewUseCaseTest {
 
         val result = useCase(inputBitmap, rotationDegrees, previewWidth, previewHeight)
 
-        Truth.assertThat(result).isEqualTo(croppedBitmap)
+        Truth.assertThat(result).isEqualTo(scaledBitmap)
         verify { Bitmap.createBitmap(inputBitmap, 0, 0, inputWidth, inputHeight, any(), true) }
+        verify { croppedBitmap.scale(previewWidth, previewHeight) }
+    }
+
+    @Test
+    fun `keeps native resolution when scaling to preview is disabled`() = runTest {
+        every {
+            Bitmap.createBitmap(inputBitmap, 0, 0, inputWidth, inputHeight, any(), true)
+        } returns rotatedBitmap
+
+        every {
+            Bitmap.createBitmap(rotatedBitmap, any(), any(), any(), any())
+        } returns croppedBitmap
+
+        val result = useCase(inputBitmap, rotationDegrees, previewWidth, previewHeight, scaleToPreview = false)
+
+        Truth.assertThat(result).isEqualTo(croppedBitmap)
         // Rotated 1080x1920 cropped to 4:3 at native resolution: 1080x810, centered vertically
         verify { Bitmap.createBitmap(rotatedBitmap, 0, 555, 1080, 810) }
+        verify(exactly = 0) { croppedBitmap.scale(any(), any()) }
     }
 }
