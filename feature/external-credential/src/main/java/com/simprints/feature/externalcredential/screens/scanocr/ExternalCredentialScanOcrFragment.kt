@@ -46,6 +46,7 @@ import com.simprints.infra.uibase.view.fadeOut
 import com.simprints.infra.uibase.viewbinding.viewBinding
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -152,7 +153,7 @@ internal class ExternalCredentialScanOcrFragment : Fragment(R.layout.fragment_ex
     }
 
     private fun initializeFragment() = viewLifecycleOwner.lifecycleScope.launch {
-        val ocrConfig = viewModel.awaitOcrConfig()
+        val ocrConfig = viewModel.ocrConfig.first()
         cameraInitLock.withLock {
             if (!cameraFrameProvider.isInitialised()) {
                 initCamera(ocrConfig)
@@ -200,7 +201,6 @@ internal class ExternalCredentialScanOcrFragment : Fragment(R.layout.fragment_ex
             cameraPreviewView = binding.preview,
             target = targetRect,
             highResolution = ocrConfig.useHighRes,
-            keepHighResolutionDetail = ocrConfig.keepHighResDetail,
         ) {
             Simber.e("Camera binding failed in OCR", it, MULTI_FACTOR_ID)
         }

@@ -27,11 +27,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -80,7 +80,6 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
             with(configRepository.getProjectConfiguration().experimental()) {
                 ocrConfigFlow.value = OcrConfig(
                     useHighRes = ocrUseHighRes,
-                    keepHighResDetail = ocrKeepHighResDetail,
                     capturesRequired = ocrCaptures.coerceIn(OCR_CAPTURE_MIN, OCR_CAPTURE_MAX),
                     readFaydaBarcode = ocrReadFaydaBarcode,
                 )
@@ -89,7 +88,8 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
         }
     }
 
-    suspend fun awaitOcrConfig(): OcrConfig = ocrConfigFlow.filterNotNull().first()
+    val ocrConfig: Flow<OcrConfig>
+        get() = ocrConfigFlow.filterNotNull()
 
     fun getDocumentTypeRes(): Int = when (ocrDocumentType) {
         OcrDocumentType.NhisCard -> R.string.mfid_type_nhis_card

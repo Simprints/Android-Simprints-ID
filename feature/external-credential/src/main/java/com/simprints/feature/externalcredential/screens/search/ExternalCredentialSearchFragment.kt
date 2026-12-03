@@ -243,16 +243,15 @@ internal class ExternalCredentialSearchFragment : Fragment(R.layout.fragment_ext
     }
 
     private fun renderImage(credential: ScannedCredentialResult) {
-        val documentImagePath: String? = credential.documentImagePath
-        binding.documentPreview.isVisible = documentImagePath != null
-        if (documentImagePath == null) return
+        val imagePath: String? = credential.zoomedCredentialImagePath ?: credential.documentImagePath
+        binding.documentPreview.isVisible = imagePath != null
+        if (imagePath == null) return
 
         try {
-            val imagePath: String = credential.zoomedCredentialImagePath ?: documentImagePath
             val displayedImage = BitmapFactory.decodeFile(imagePath)
             binding.documentPreview.setImageBitmap(displayedImage)
         } catch (e: Exception) {
-            Simber.e("Unable to get [$documentImagePath] OCR image", e, tag = MULTI_FACTOR_ID)
+            Simber.e("Unable to get [$imagePath] OCR image", e, tag = MULTI_FACTOR_ID)
         }
     }
 
