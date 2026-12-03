@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
+import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.tools.MviStubs
 import com.simprints.feature.dashboard.tools.stubMvi
@@ -27,6 +28,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.mockk
 import org.hamcrest.CoreMatchers.allOf
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +50,7 @@ internal class LogoutSyncFragmentTest {
 
     @Before
     fun setUp() {
+        assumeFalse(BuildConfig.COMPOSE_UI_ENABLED) // legacy views only; flag-on twins in LogoutSyncFragmentComposeTest (P2-D8)
         hiltRule.inject()
         val ctx: Context = getApplicationContext()
         WorkManagerTestInitHelper.initializeTestWorkManager(ctx, Configuration.Builder().build())
