@@ -32,6 +32,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.common.truth.Truth.*
 import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.tools.utils.TimeUtils
+import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncFragment
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiState
@@ -63,6 +64,7 @@ import io.mockk.*
 import kotlinx.coroutines.flow.update
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.not
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -109,6 +111,7 @@ internal class SyncInfoFragmentTest {
 
     @Before
     fun setUp() {
+        assumeFalse(BuildConfig.COMPOSE_UI_ENABLED) // the sync info renders in Compose with the flag on (P2-D8)
         hiltRule.inject()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
         mainViewModel.stubMvi(MainUiState())
