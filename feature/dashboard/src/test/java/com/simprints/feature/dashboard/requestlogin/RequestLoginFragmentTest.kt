@@ -19,6 +19,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.tools.di.FakeCoreModule
 import com.simprints.infra.authstore.AuthStore
@@ -32,6 +33,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.every
 import org.hamcrest.core.StringContains.containsString
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +60,8 @@ class RequestLoginFragmentTest {
 
     @Before
     fun setup() {
+        // Legacy layout only (handoff P2-D8); RequestLoginFragmentComposeTest covers the flag-on path.
+        assumeFalse(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
     }
 
