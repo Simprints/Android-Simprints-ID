@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
@@ -164,11 +162,11 @@ internal fun SyncInfoContent(
             )
         }
         if (!areSectionHeadersVisible) {
-            // sectionFooter: 3dp white strip closing the card
+            // sectionFooter: white strip closing the card
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(DashboardDimens.sectionFooter)
+                    .height(SimTheme.spacing.extraSmall)
                     .background(SimTheme.colors.surface)
                     .testTag(SyncInfoTags.SECTION_FOOTER),
             )
@@ -204,7 +202,7 @@ private fun ConfigurationProgress(
 
 // syncStatusHeader: bold title with the "Details" link drawn over it. The link view spans the whole row (match_parent, text at
 // the end), so the whole header row opens the standalone screen, as in the legacy layout. The header overlaps the next section
-// by 8dp (negative bottom margin), which is drawn over it.
+// (negative bottom margin), which is drawn over it.
 @Composable
 private fun StatusHeader(
     isDetailsVisible: Boolean,
@@ -214,16 +212,16 @@ private fun StatusHeader(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .overlapNext(DashboardDimens.statusHeaderOverlap)
+            .overlapNext(SimTheme.spacing.small)
             .background(SimTheme.colors.surface)
-            .padding(horizontal = DashboardDimens.syncPaddingXSmall)
+            .padding(horizontal = SimTheme.spacing.extraSmall)
             .testTag(SyncInfoTags.STATUS_HEADER),
     ) {
         Text(
             text = stringResource(IDR.string.sync_info_header_title),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(DashboardDimens.syncPaddingMedium),
+                .padding(SimTheme.spacing.small),
             color = SimTheme.extendedColors.textPrimary,
             style = SimTheme.typography.titleLarge.bold(),
         )
@@ -234,7 +232,7 @@ private fun StatusHeader(
                     .fillMaxWidth()
                     // A clickable TextView without a background: no ripple.
                     .clickable(interactionSource = null, indication = null, onClick = onDetailsClick)
-                    .padding(DashboardDimens.syncPaddingMedium)
+                    .padding(SimTheme.spacing.small)
                     .testTag(SyncInfoTags.DETAILS_BUTTON),
                 color = SimTheme.extendedColors.interactive,
                 textAlign = TextAlign.End,
@@ -253,9 +251,9 @@ private fun ReLoginSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = DashboardDimens.syncReloginBottomMargin)
+            .padding(bottom = SimTheme.spacing.extraSmall)
             .background(SimTheme.colors.surface)
-            .padding(horizontal = DashboardDimens.syncPaddingMedium, vertical = SimTheme.spacing.small)
+            .padding(horizontal = SimTheme.spacing.small, vertical = SimTheme.spacing.small)
             .testTag(SyncInfoTags.RELOGIN_SECTION),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -345,7 +343,6 @@ private fun RecordsSection(
                     hidden = !records.isProgressVisible,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = DashboardDimens.syncPaddingTiny)
                         .fillMaxWidth()
                         .testTag(SyncInfoTags.RECORDS_PROGRESS),
                 ) {
@@ -367,7 +364,7 @@ private fun RecordsSection(
                     enabled = records.isSyncButtonEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DashboardDimens.syncPaddingXSmall)
+                        .padding(horizontal = SimTheme.spacing.extraSmall)
                         .testTag(SyncInfoTags.SYNC_RECORDS_BUTTON),
                 )
             }
@@ -475,7 +472,7 @@ private fun RecordsFooter(
                     style = SimTheme.typography.bodyMedium,
                 )
                 SimCircularProgress(
-                    modifier = Modifier.size(DashboardDimens.syncFooterSpinnerSize),
+                    modifier = Modifier.size(DashboardDimens.syncSpinnerSize),
                     color = SimTheme.extendedColors.successStrong,
                 )
             }
@@ -526,21 +523,18 @@ private fun ImagesSection(
                     modifier = Modifier.align(Alignment.BottomStart),
                 )
             }
-            // layoutImageSyncProgress: fixed 55dp, INVISIBLE keeps the space
+            // layoutImageSyncProgress: INVISIBLE keeps the space
             InvisibleBox(
                 hidden = !images.isProgressVisible,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(horizontal = DashboardDimens.syncPaddingTiny)
                     .fillMaxWidth()
-                    .height(DashboardDimens.imageProgressBlockHeight)
                     .testTag(SyncInfoTags.IMAGES_PROGRESS),
             ) {
                 SyncProgressBlock(
                     text = syncProgressText(images.progress, IDR.string.sync_info_item_image),
                     percentage = images.progress.progressBarPercentage,
                     isPulsing = images.isProgressVisible,
-                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -554,7 +548,7 @@ private fun ImagesSection(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DashboardDimens.syncPaddingXSmall)
+                .padding(horizontal = SimTheme.spacing.extraSmall)
                 .testTag(SyncInfoTags.SYNC_IMAGES_BUTTON),
         )
         InvisibleBox(
@@ -600,8 +594,8 @@ private fun ModulesSection(
             onClick = onSelectModules,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DashboardDimens.syncPaddingXSmall)
-                .padding(top = DashboardDimens.syncPaddingSmall)
+                .padding(horizontal = SimTheme.spacing.extraSmall)
+                .padding(top = SimTheme.spacing.small)
                 .testTag(SyncInfoTags.SELECT_MODULES_BUTTON),
         )
     }
@@ -618,7 +612,7 @@ private fun ModuleList(
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
-            .height(DashboardDimens.moduleItemHeight * min(items.size, DashboardDimens.maxVisibleModules))
+            .height(DashboardDimens.moduleItemHeight * min(items.size, MAX_VISIBLE_MODULES))
             .testTag(SyncInfoTags.MODULE_LIST),
     ) {
         itemsIndexed(
@@ -674,21 +668,18 @@ private fun CounterRow(
         if (value.isNotBlank()) {
             CounterValue(value = value, color = SimTheme.extendedColors.textSecondary)
         } else {
-            // Platform ProgressBar (48dp wide, 32dp tall) at the end, light grey (PG-3: `textTertiary`)
-            Box(
-                modifier = Modifier.size(width = DashboardDimens.syncCounterSpinnerWidth, height = DashboardDimens.syncRowIcon),
-                contentAlignment = Alignment.Center,
-            ) {
-                SimCircularProgress(
-                    modifier = Modifier.size(DashboardDimens.syncCounterSpinnerSize),
-                    color = SimTheme.extendedColors.textTertiary,
-                )
-            }
+            // Spinner at the end, aligned with the values, light grey (PG-3: `textTertiary`)
+            SimCircularProgress(
+                modifier = Modifier
+                    .padding(end = SimTheme.spacing.small)
+                    .size(DashboardDimens.syncSpinnerSize),
+                color = SimTheme.extendedColors.textTertiary,
+            )
         }
     }
 }
 
-// The row layout shared by counters and module rows: 8dp vertical padding, 32dp icon with 4dp padding, one-line name with 4dp
+// The row layout shared by counters and module rows: 8dp vertical padding, 24dp icon with 4dp padding, one-line name with 4dp
 // padding, value at the end. One merged accessibility node.
 @Composable
 private fun SyncRow(
@@ -708,9 +699,8 @@ private fun SyncRow(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = iconDescription,
-            modifier = Modifier
-                .size(DashboardDimens.syncRowIcon)
-                .padding(DashboardDimens.syncRowIconPadding),
+            // Drawn at the drawable's intrinsic 24dp
+            modifier = Modifier.padding(SimTheme.spacing.extraSmall),
             tint = SimTheme.extendedColors.textSecondary,
         )
         Text(
@@ -727,7 +717,7 @@ private fun SyncRow(
     }
 }
 
-// 32dp tall, end and vertically centred, 7dp from the end (`layout_marginEnd`).
+// At the end, vertically centred in the row (`layout_marginEnd`).
 @Composable
 private fun CounterValue(
     value: String,
@@ -736,10 +726,7 @@ private fun CounterValue(
 ) {
     Text(
         text = value,
-        modifier = modifier
-            .padding(end = DashboardDimens.syncCountEndMargin)
-            .height(DashboardDimens.syncRowIcon)
-            .wrapContentHeight(Alignment.CenterVertically),
+        modifier = modifier.padding(end = SimTheme.spacing.small),
         color = color,
         textAlign = TextAlign.End,
         style = SimTheme.typography.bodyLarge,
@@ -762,7 +749,7 @@ private fun SyncProgressBlock(
             text = text,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DashboardDimens.syncPaddingSmall),
+                .padding(horizontal = SimTheme.spacing.small),
             color = SimTheme.extendedColors.textSecondary,
             style = SimTheme.typography.bodyMedium,
         )
@@ -835,7 +822,7 @@ private fun SectionHeader(
     )
 }
 
-// sectionDivider*: a 2dp gap showing the off-white background (standalone only, CP-S14).
+// sectionDivider*: a gap showing the off-white background (standalone only, CP-S14).
 @Composable
 private fun SectionDivider(
     tag: String,
@@ -844,7 +831,7 @@ private fun SectionDivider(
     Spacer(
         modifier = modifier
             .fillMaxWidth()
-            .height(DashboardDimens.sectionDivider)
+            .height(SimTheme.spacing.extraSmall)
             .testTag(tag),
     )
 }
@@ -878,3 +865,6 @@ private fun popupMessage(popup: SyncInfoPopup): String = when (popup) {
 }
 
 private const val PERCENT = 100f
+
+// The legacy module list shows at most five rows before scrolling
+private const val MAX_VISIBLE_MODULES = 5

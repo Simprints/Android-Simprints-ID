@@ -18,6 +18,9 @@ internal data class SettingsUiState(
     val isConfigUpdateScheduled: Boolean = false,
     // Shows languageOptions with languageCode selected. State, not an effect, so the dialog comes back after view re-creation.
     val isLanguageDialogVisible: Boolean = false,
+    // Stored switch values. Read from storage when the ViewModel is created, then kept equal to storage. Defaults = XML defaults.
+    val isAudioAlertEnabled: Boolean = false,
+    val isFaceAutoCaptureEnabled: Boolean = true,
 ) {
     val updateConfigSummary: UpdateConfigSummary
         get() = when {
@@ -69,6 +72,16 @@ internal sealed interface SettingsUiAction {
     data object LanguageDialogDismissed : SettingsUiAction
 
     data object UpdateConfigClicked : SettingsUiAction
+
+    // The new switch value, stored before the state changes. Not sent by the legacy SettingsFragment, whose switch rows AndroidX
+    // Preference persists itself (SA-DV1); the state follows those writes through storage observation.
+    data class AudioAlertToggled(
+        val isEnabled: Boolean,
+    ) : SettingsUiAction
+
+    data class FaceAutoCaptureToggled(
+        val isEnabled: Boolean,
+    ) : SettingsUiAction
 }
 
 internal sealed interface SettingsUiEffect {

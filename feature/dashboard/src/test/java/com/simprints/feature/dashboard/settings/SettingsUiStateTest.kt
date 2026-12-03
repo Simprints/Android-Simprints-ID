@@ -5,6 +5,13 @@ import com.simprints.feature.dashboard.settings.SettingsUiState.UpdateConfigSumm
 import org.junit.Test
 
 class SettingsUiStateTest {
+    // SW-U1 (PA-3): same defaults as the xml rows, the store and the capture modules.
+    @Test
+    fun `switch values default to audio alert off and face auto capture on`() {
+        assertThat(SettingsUiState().isAudioAlertEnabled).isFalse()
+        assertThat(SettingsUiState().isFaceAutoCaptureEnabled).isTrue()
+    }
+
     @Test
     fun `update config summary keeps the xml default while the last updated value is unknown`() {
         assertThat(SettingsUiState().updateConfigSummary).isEqualTo(UpdateConfigSummary.Empty)

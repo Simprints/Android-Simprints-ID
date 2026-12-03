@@ -1,12 +1,16 @@
 package com.simprints.feature.dashboard.settings
 
+import android.content.SharedPreferences
 import android.os.Looper
 import android.view.View
 import android.widget.ImageButton
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceManager
+import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.*
 import androidx.test.espresso.action.ViewActions.*
 import androidx.test.espresso.assertion.ViewAssertions.*
@@ -50,6 +54,10 @@ class SettingsFragmentTest {
         private const val LAST_UPDATED = "5 minutes ago"
         private const val OTHER_LAST_UPDATED = "0 minutes ago"
         private const val LATER_LAST_UPDATED = "7 minutes ago"
+
+        // Cross-module contract: read by :fingerprint:capture and :face:capture from the default SharedPreferences.
+        private const val AUDIO_ALERT_KEY = "preference_enable_audio_on_scan_complete_key"
+        private const val FACE_AUTO_CAPTURE_KEY = "preference_enable_face_auto_capture"
     }
 
     @get:Rule
@@ -61,8 +69,13 @@ class SettingsFragmentTest {
 
     private lateinit var mvi: MviStubs<SettingsUiState, SettingsUiEffect>
 
+    // The file AndroidX Preference persists the switch rows to.
+    private val defaultPrefs: SharedPreferences
+        get() = PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
+
     @Before
     fun setUp() {
+        defaultPrefs.edit().clear().commit()
         mvi = viewModel.stubMvi(SettingsUiState())
     }
 
@@ -471,6 +484,86 @@ class SettingsFragmentTest {
         assertThat(ShadowToast.shownToastCount()).isEqualTo(0)
     }
 
+    // SW-F1 (PA-1, PA-2): AndroidX reads and writes the switch; the ViewModel gets no action for it (SA-DV1).
+    @Test
+    fun `audio alert switch shows the stored value and a tap stores the new value without a ViewModel action`() {
+        defaultPrefs.edit().putBoolean(AUDIO_ALERT_KEY, true).commit()
+        givenLoaded(isFingerprint = true)
+        lateinit var fragment: SettingsFragment
+        launchFragmentInHiltContainer<SettingsFragment> { fragment = this as SettingsFragment }
+        assertThat(fragment.switch(R.string.preference_enable_audio_on_scan_complete_key).isChecked).isTrue()
+
+        scrollToPreference(IDR.string.dashboard_preference_enable_audio_on_scan_complete)
+        onView(withText(IDR.string.dashboard_preference_enable_audio_on_scan_complete)).perform(click())
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertThat(fragment.switch(R.string.preference_enable_audio_on_scan_complete_key).isChecked).isFalse()
+        assertThat(defaultPrefs.getBoolean(AUDIO_ALERT_KEY, true)).isFalse()
+        verify(exactly = 1) { viewModel.onAction(SettingsUiAction.ScreenStarted) }
+        verify(exactly = 1) { viewModel.onAction(any()) }
+    }
+
+    // SW-F2 (PA-1, PA-2)
+    @Test
+    fun `face auto capture switch shows the xml default when unset and a tap stores the new value without a ViewModel action`() {
+        givenLoaded(isFingerprint = false)
+        mvi.state.update { it.copy(isFaceAutoCaptureVisible = true) }
+        lateinit var fragment: SettingsFragment
+        launchFragmentInHiltContainer<SettingsFragment> { fragment = this as SettingsFragment }
+        assertThat(fragment.switch(R.string.preference_enable_face_auto_capture).isChecked).isTrue()
+
+        scrollToPreference(IDR.string.dashboard_preference_enable_auto_capture)
+        onView(withText(IDR.string.dashboard_preference_enable_auto_capture)).perform(click())
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertThat(fragment.switch(R.string.preference_enable_face_auto_capture).isChecked).isFalse()
+        assertThat(defaultPrefs.getBoolean(FACE_AUTO_CAPTURE_KEY, true)).isFalse()
+        verify(exactly = 1) { viewModel.onAction(SettingsUiAction.ScreenStarted) }
+        verify(exactly = 1) { viewModel.onAction(any()) }
+    }
+
+    // SW-F3 (PA-1, PA-3): the first display stores the xml defaults, also for the hidden face row (F-2).
+    @Test
+    fun `first display stores the xml defaults of both switches, also when the face row is hidden`() {
+        assertThat(defaultPrefs.contains(AUDIO_ALERT_KEY)).isFalse()
+        assertThat(defaultPrefs.contains(FACE_AUTO_CAPTURE_KEY)).isFalse()
+        givenLoaded(isFingerprint = true)
+        lateinit var fragment: SettingsFragment
+        launchFragmentInHiltContainer<SettingsFragment> { fragment = this as SettingsFragment }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertThat(fragment.preference(R.string.preference_enable_face_auto_capture).isVisible).isFalse()
+        assertThat(fragment.switch(R.string.preference_enable_audio_on_scan_complete_key).isChecked).isFalse()
+        assertThat(fragment.switch(R.string.preference_enable_face_auto_capture).isChecked).isTrue()
+        assertThat(defaultPrefs.all).containsEntry(AUDIO_ALERT_KEY, false)
+        assertThat(defaultPrefs.all).containsEntry(FACE_AUTO_CAPTURE_KEY, true)
+    }
+
+    // SW-F4 (PA-4)
+    @Test
+    fun `a toggled switch value is shown again after the activity is re-created`() {
+        givenLoaded(isFingerprint = true)
+        val scenario = launchRecreatableSettings()
+        val first = scenario.hostedFragment<SettingsFragment>()
+        assertThat(first.switch(R.string.preference_enable_audio_on_scan_complete_key).isChecked).isFalse()
+
+        scrollToPreference(IDR.string.dashboard_preference_enable_audio_on_scan_complete)
+        onView(withText(IDR.string.dashboard_preference_enable_audio_on_scan_complete)).perform(click())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(defaultPrefs.getBoolean(AUDIO_ALERT_KEY, false)).isTrue()
+
+        scenario.recreate()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val recreated = scenario.hostedFragment<SettingsFragment>()
+        assertThat(recreated).isNotSameInstanceAs(first)
+        assertThat(recreated.switch(R.string.preference_enable_audio_on_scan_complete_key).isChecked).isTrue()
+        // One ScreenStarted per view; the tap sent nothing (SA-DV1).
+        verify(exactly = 2) { viewModel.onAction(SettingsUiAction.ScreenStarted) }
+        verify(exactly = 2) { viewModel.onAction(any()) }
+        scenario.close()
+    }
+
     private fun givenLoaded(isFingerprint: Boolean) {
         mvi.state.value = SettingsUiState(
             isFingerprintSettingsVisible = isFingerprint,
@@ -493,6 +586,8 @@ class SettingsFragmentTest {
     }
 
     private fun launchRecreatableSettings() = launchRecreatableInHiltContainer { SettingsFragment() }
+
+    private fun PreferenceFragmentCompat.switch(keyRes: Int): SwitchPreferenceCompat = preference(keyRes) as SwitchPreferenceCompat
 
     private fun PreferenceFragmentCompat.updateConfigSummary(): String =
         preference(R.string.preference_update_config_key).summary.toString()
