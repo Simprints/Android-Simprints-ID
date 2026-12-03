@@ -10,6 +10,26 @@ in [module-contracts.md](module-contracts.md).
 
 **Prerequisite:** the screen's ViewModel already exposes `StateFlow<UiState>` and `Flow<UiEffect>`.
 
+### Foundation quick reference
+
+Set up once by `compose-preparation.md`; module PRs only use it.
+
+| Need                                                     | Use                                                                                                                                                                                                                                                          |
+|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Enable Compose in a module                               | `id("simprints.library.compose")` in the module's `plugins {}` (adds the Compose compiler, BOM, `ui`, `foundation`, `material3`, `lifecycle-runtime-compose`, tooling, `ui-test-junit4` and the Compose lint checks). `simprints.feature` does not apply it. |
+| Shared theme, shell and components                       | `implementation(project(":infra:compose-common"))`                                                                                                                                                                                                           |
+| Navigation 3, adaptive, Hilt ViewModels in Compose       | Add per module from the catalog: `libs.androidX.navigation3.runtime`/`.ui`, `libs.androidX.lifecycle.viewmodel.navigation3`, `libs.androidX.compose.adaptive` (+ `.navigation3`), `libs.androidX.hilt.lifecycle.viewmodel.compose`                           |
+| Flag                                                     | `BuildConfig.COMPOSE_UI_ENABLED`; enable with `-Psimprints.compose.<module-with-dashes>=true` (section 1)                                                                                                                                                    |
+| Fragment shell                                           | `simComposeView { }` (`SimComposeView.kt`)                                                                                                                                                                                                                   |
+| Effects                                                  | `ObserveEffects(viewModel.uiEffect) { }` (section 4)                                                                                                                                                                                                         |
+| Insets                                                   | `SimScaffold` + `SimTopAppBar`; host Activity calls `enableSimEdgeToEdge(BuildConfig.COMPOSE_UI_ENABLED)` (`compose-theme.md`)                                                                                                                               |
+| Orientation-locked host Activity                         | `unlockOrientationForCompose(BuildConfig.COMPOSE_UI_ENABLED)` in `onCreate` (section 3)                                                                                                                                                                      |
+| Test tags                                                | `internal object <Screen>Tags : TestTagScope("<screen>")` (section 3)                                                                                                                                                                                        |
+| Window-size previews                                     | `@SimWindowSizePreviews` (phone portrait, phone landscape, expanded)                                                                                                                                                                                         |
+| Styled string resources (`<u>`, `<b>`, `<font fgcolor>`) | `annotatedStringResource(R.string.x)`; `stringResource` drops the styling                                                                                                                                                                                    |
+| Lint                                                     | `./gradlew :<module>:lintDebug` runs the Slack Compose lint checks                                                                                                                                                                                           |
+| Screenshots                                              | `id("simprints.testing.screenshot")`; see section 11                                                                                                                                                                                                         |
+
 ---
 
 ## 1 — Compose UI feature flag
@@ -24,8 +44,12 @@ and `UiEffect` contract.
 
 - `ModuleFeatureConventionPlugin` generates `BuildConfig.COMPOSE_UI_ENABLED` for every feature module.
 - `release`: always `false`.
-- `debug` and `staging`: `true` only when the Gradle property `simprints.compose.<module>` is `true`, where `<module>` is the module path
-  without the leading colon and with colons as dashes. Example: `-Psimprints.compose.feature-dashboard=true`.
+- `debug`, `staging` and `benchmark`: `true` only when the Gradle property `simprints.compose.<module>` is `true`, where `<module>` is the
+  module path without the leading colon and with colons as dashes. Example: `-Psimprints.compose.feature-dashboard=true`.
+- Generated by `configureComposeUiFlag()` (`build-logic/convention/src/main/kotlin/common/BuildTypeConfigurations.kt`), read through
+  Gradle providers so it is configuration-cache safe.
+- Library modules have a `benchmark` build type that copies `release` (fields, manifest placeholders, `src/release` sources), so the
+  minified benchmark app can measure Compose screens with the flag on before cleanup (`p2-flag:<module>` metrics).
 - **Off by default.** CI and regular builds exercise the legacy UI that release ships. Enable the flag locally (`-P...` or
   `~/.gradle/gradle.properties`) or in the QA/staging build job used for validation.
 - The value is a compile-time constant, so in release the Compose branch is folded away and R8 strips the unreferenced Compose code. Compose
@@ -36,8 +60,8 @@ The flag, the Compose convention plugin and `:infra:compose-common` are shared s
 
 ### Fragment shell with both variants
 
-Compose screens are hosted by the existing Fragment destination so nav graph IDs, orchestrator dispatch, and result passing stay unchanged (
-see `module-contracts.md`, Guardrails 5–7).
+Compose screens are hosted by the existing Fragment destination so nav graph IDs, orchestrator dispatch, and result passing stay unchanged
+(see `module-contracts.md`, Guardrails 5–7).
 
 ```kotlin
 @AndroidEntryPoint
@@ -137,6 +161,7 @@ Navigation **between** modules is untouched in Phase 2. Navigation **within** a 
 ```kotlin
 @Serializable
 internal data object ScanKey : NavKey
+
 @Serializable
 internal data class ConfirmKey(val credentialId: String) : NavKey
 
@@ -213,6 +238,26 @@ Every actionable element and every label that tests or Appium rely on gets a tes
 Keep the tags of each screen in one `internal object <Screen>Tags`, so tests and Appium share one contract. `simComposeView` exposes them as
 resource IDs.
 
+```kotlin
+internal object LoginTags : TestTagScope("login") {
+    val LOGIN_BUTTON = button("login")        // login_btn_login
+    val PASSWORD_INPUT = input("password")    // login_input_password
+    fun moduleItem(id: String) = item(id)     // login_item_<id>
+}
+
+SimButton(text, onClick, modifier = Modifier.testTag(LoginTags.LOGIN_BUTTON))
+```
+
+`TestTagScope` (`:infra:compose-common`, `testtag/`) rejects screen prefixes and static names that are not `lower_snake_case`.
+
+Dialogs open in their own window, so `simComposeView`'s resource-ID setting does not reach them. `SimAlertDialog` and
+`SimSingleChoiceDialog` expose their tags themselves: tag the dialog through `modifier` with `label("<name>_dialog")`, and its buttons and
+options with `confirmTestTag`, `dismissTestTag` and `optionTestTag`. Don't put raw Material 3 dialogs in screens.
+
+`SimTopAppBar` tags its up button through `navigationIconTestTag` (`button("up")`, `<screen>_btn_up`), its overflow button through
+`overflowIconTestTag` (`button("menu")`, `<screen>_btn_menu`) and its overflow entries through `SimMenuAction.testTag` (the menu exposes
+them as resource IDs itself); tag the bar itself through `modifier`.
+
 ### Adaptive layout (required)
 
 Every migrated screen must work in portrait and landscape and across compact, medium, and expanded window widths, even if the legacy XML
@@ -226,7 +271,9 @@ screen did not.
 - Add at least one UI test per screen for a non-default size (for example with `DeviceConfigurationOverride.ForcedSize`) asserting that key
   content and actions are visible and reachable.
 - Orientation locks (e.g. `android:screenOrientation="portrait"` on `DashboardActivity`) stay for the legacy path. With the flag on, the
-  host Activity requests `SCREEN_ORIENTATION_UNSPECIFIED` at runtime; the cleanup PR removes the manifest lock.
+  host Activity calls `unlockOrientationForCompose(BuildConfig.COMPOSE_UI_ENABLED)` in `onCreate`, which requests
+  `SCREEN_ORIENTATION_UNSPECIFIED`; the cleanup PR removes the manifest lock and the call. While a module is partially migrated, its legacy
+  screens also rotate in flag-on (debug/staging) builds.
 
 ---
 
@@ -330,6 +377,10 @@ internal fun CaptureRoute(
 
 ViewModel-level unit tests (state transitions, effects, domain rules) stay as defined in
 `viewmodel-udf.md` §9. This section covers rendering and interaction tests.
+
+Compose UI tests run on Robolectric in the regular unit-test job (`testDebugUnitTest`, so CI runs them without an emulator). Use
+`androidx.compose.ui.test.junit4.v2.createComposeRule` (the v1 rule is deprecated; v2 uses `StandardTestDispatcher`, so wait for idle
+instead of relying on immediate execution).
 
 ---
 

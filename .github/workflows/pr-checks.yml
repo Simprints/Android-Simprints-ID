@@ -51,6 +51,7 @@ jobs:
                         core:
                             - 'infra/core/**'
                             - 'infra/ui-base/**'
+                            - 'infra/compose-common/**'
                             - 'infra/network/**'
                             - 'infra/logging/**'
                             - 'infra/logging-persistent/**'
@@ -114,6 +115,7 @@ jobs:
             modules: |
                 infra:core
                 infra:ui-base
+                infra:compose-common
                 infra:network
                 infra:logging
                 infra:logging-persistent

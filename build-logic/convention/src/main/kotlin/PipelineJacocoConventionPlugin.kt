@@ -56,6 +56,9 @@ class PipelineJacocoConventionPlugin : Plugin<Project> {
         "**/*\$Icepick.*",
         "**/*\$StateSaver.*",
         "**/*AutoValue_*.*",
+        // Compose compiler generated singletons and preview-only files
+        "**/ComposableSingletons*.*",
+        "**/*PreviewKt*.*",
     )
 
     private fun Project.createJacocoTask() {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Theme token locals are the documented way to expose custom design tokens (docs/migration/compose-theme.md). -->
+    <issue id="ComposeCompositionLocalUsage">
+        <option name="allowed-composition-locals" value="LocalSimExtendedColors,LocalSimSpacing" />
+    </issue>
+</lint>

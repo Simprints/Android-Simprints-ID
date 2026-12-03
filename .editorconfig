@@ -38,3 +38,7 @@ ktlint_ignore_back_ticked_identifier=true
 
 # Unused import deletion is disabled by default due to a issue with
 ktlint_standard_no-unused-imports = enabled
+
+# TODO: add compose extension to KtLint
+# Temporarily disable to avoid marking composable functions
+ktlint_standard_function-naming = disabled

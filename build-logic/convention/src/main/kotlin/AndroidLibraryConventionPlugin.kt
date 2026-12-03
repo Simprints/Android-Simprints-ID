@@ -1,4 +1,7 @@
 import com.android.build.api.dsl.LibraryExtension
+import com.android.build.api.variant.HasHostTestsBuilder
+import com.android.build.api.variant.HostTestBuilder
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import common.BuildTypes
 import common.configureAndroidLibrary
 import common.configureDebugModeBuildTypes
@@ -42,7 +45,37 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
                     getByName(BuildTypes.DEBUG) {
                     }
+
+                    // Mirrors the app `benchmark` build type, so library code (e.g. the Compose UI flag) can be
+                    // measured in the minified benchmark app. It is filled from `release` in finalizeDsl below.
+                    create(BuildTypes.BENCHMARK) {
+                        matchingFallbacks += BuildTypes.RELEASE
+                    }
                     configureDebugModeBuildTypes()
+                }
+            }
+
+            extensions.configure<LibraryAndroidComponentsExtension> {
+                // Copy `release` only after module build scripts have added their own release fields and placeholders.
+                finalizeDsl { extension ->
+                    extension.buildTypes.getByName(BuildTypes.BENCHMARK).initWith(
+                        extension.buildTypes.getByName(BuildTypes.RELEASE),
+                    )
+                }
+                // Benchmark builds release code, so it also compiles release-only sources (e.g. infra/camera).
+                onVariants(selector().withBuildType(BuildTypes.BENCHMARK)) { variant ->
+                    val release = "src/${BuildTypes.RELEASE}"
+                    if (file("$release/java").exists()) variant.sources.java?.addStaticSourceDirectory("$release/java")
+                    if (file("$release/kotlin").exists()) variant.sources.kotlin?.addStaticSourceDirectory("$release/kotlin")
+                    if (file("$release/res").exists()) variant.sources.res?.addStaticSourceDirectory("$release/res")
+                    if (file("$release/assets").exists()) variant.sources.assets?.addStaticSourceDirectory("$release/assets")
+                }
+                // Benchmark variants are only consumed by the :benchmark app build; no host tests needed.
+                beforeVariants(selector().withBuildType(BuildTypes.BENCHMARK)) { variantBuilder ->
+                    (variantBuilder as? HasHostTestsBuilder)
+                        ?.hostTests
+                        ?.get(HostTestBuilder.UNIT_TEST_TYPE)
+                        ?.enable = false
                 }
             }
 
