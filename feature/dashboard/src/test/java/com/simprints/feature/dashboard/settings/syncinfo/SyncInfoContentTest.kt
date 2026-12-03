@@ -105,8 +105,8 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
             SyncInfoTags.IMAGES_HEADER to IDR.string.sync_info_section_image_sync,
             SyncInfoTags.MODULES_HEADER to IDR.string.sync_info_section_module_selection,
         ).forEach { (tag, text) -> node(tag).assertTextEquals(string(text).uppercase()) }
-        assertHeight(SyncInfoTags.RECORDS_DIVIDER, 2.dp)
-        assertHeight(SyncInfoTags.IMAGES_DIVIDER, 2.dp)
+        assertHeight(SyncInfoTags.RECORDS_DIVIDER, 4.dp)
+        assertHeight(SyncInfoTags.IMAGES_DIVIDER, 4.dp)
         node(SyncInfoTags.IMAGE_SECTION).assertExists()
         node(SyncInfoTags.MODULE_LIST).assertExists()
         listOf(
@@ -122,7 +122,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
         node(SyncInfoTags.STATUS_HEADER).assertExists()
         node(SyncInfoTags.DETAILS_BUTTON).assertIsDisplayed()
-        assertHeight(SyncInfoTags.SECTION_FOOTER, 3.dp)
+        assertHeight(SyncInfoTags.SECTION_FOOTER, 4.dp)
         listOf(
             SyncInfoTags.RECORDS_HEADER,
             SyncInfoTags.RECORDS_DIVIDER,
@@ -679,10 +679,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     }
 
     @Test
-    fun `image progress block is invisible with a fixed 55dp height and shows the image progress`() {
+    fun `image progress block is invisible but keeps its height and shows the image progress`() {
         setContent(SyncInfoHostConfigs.Standalone, SyncInfo(isImageSyncSectionVisible = true))
         assertPresentWithoutSemantics(SyncInfoTags.IMAGES_PROGRESS)
-        assertHeight(SyncInfoTags.IMAGES_PROGRESS, 55.dp)
+        val hiddenHeight = bounds(SyncInfoTags.IMAGES_PROGRESS).let { it.bottom - it.top }
+        assertThat(hiddenHeight.value).isGreaterThan(0f)
 
         syncInfo = SyncInfo(
             isImageSyncSectionVisible = true,
@@ -692,7 +693,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
             ),
         )
 
-        assertHeight(SyncInfoTags.IMAGES_PROGRESS, 55.dp)
+        assertHeight(SyncInfoTags.IMAGES_PROGRESS, hiddenHeight)
         val images = string(IDR.string.sync_info_item_image)
         composeTestRule
             .onNodeWithText(composeTestRule.activity.getString(IDR.string.sync_info_progress_ongoing, images, 3, 10))

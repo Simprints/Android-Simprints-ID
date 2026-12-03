@@ -11,6 +11,7 @@ import com.simprints.infra.sync.SyncOrchestrator
 import com.simprints.infra.uibase.viewmodel.BaseMviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 @HiltViewModel
@@ -19,7 +20,14 @@ internal class SettingsViewModel @Inject constructor(
     private val syncOrchestrator: SyncOrchestrator,
     private val configSyncCache: ConfigSyncCache,
     private val deviceEventTracker: DeviceEventTracker,
-) : BaseMviViewModel<SettingsUiState, SettingsUiAction, SettingsUiEffect>(SettingsUiState()) {
+    private val settingsSwitchesStore: SettingsSwitchesStore,
+) : BaseMviViewModel<SettingsUiState, SettingsUiAction, SettingsUiEffect>(
+        // Read synchronously, so the first state already carries the stored switch values.
+        SettingsUiState(
+            isAudioAlertEnabled = settingsSwitchesStore.isAudioAlertEnabled(),
+            isFaceAutoCaptureEnabled = settingsSwitchesStore.isFaceAutoCaptureEnabled(),
+        ),
+    ) {
     // Only touched from the action queue, so a plain field is enough.
     private var configRefreshJob: Job? = null
 
@@ -32,10 +40,13 @@ internal class SettingsViewModel @Inject constructor(
             is SettingsUiAction.LanguageSelected -> updateLanguage(action.code)
             SettingsUiAction.LanguageDialogDismissed -> reduce { it.copy(isLanguageDialogVisible = false) }
             SettingsUiAction.UpdateConfigClicked -> scheduleConfigUpdate()
+            is SettingsUiAction.AudioAlertToggled -> setAudioAlertEnabled(action.isEnabled)
+            is SettingsUiAction.FaceAutoCaptureToggled -> setFaceAutoCaptureEnabled(action.isEnabled)
         }
     }
 
     private suspend fun load() {
+        observeSwitches()
         val configuration = configRepository.getProjectConfiguration()
         val configLastUpdated = configSyncCache.sinceLastUpdateTime()
         val languageCode = configRepository.getDeviceConfiguration().language
@@ -49,6 +60,35 @@ internal class SettingsViewModel @Inject constructor(
                 configLastUpdated = configLastUpdated,
             )
         }
+    }
+
+    // Keeps the switch values equal to storage, whoever writes it: the legacy switch rows write through AndroidX Preference.
+    private fun observeSwitches() {
+        launchWork {
+            combine(
+                settingsSwitchesStore.observeAudioAlertEnabled(),
+                settingsSwitchesStore.observeFaceAutoCaptureEnabled(),
+            ) { isAudioAlertEnabled, isFaceAutoCaptureEnabled -> isAudioAlertEnabled to isFaceAutoCaptureEnabled }
+                .collect { (isAudioAlertEnabled, isFaceAutoCaptureEnabled) ->
+                    reduce {
+                        it.copy(
+                            isAudioAlertEnabled = isAudioAlertEnabled,
+                            isFaceAutoCaptureEnabled = isFaceAutoCaptureEnabled,
+                        )
+                    }
+                }
+        }
+    }
+
+    // Stored first, as the legacy switch row does, then shown.
+    private fun setAudioAlertEnabled(isEnabled: Boolean) {
+        settingsSwitchesStore.setAudioAlertEnabled(isEnabled)
+        reduce { it.copy(isAudioAlertEnabled = isEnabled) }
+    }
+
+    private fun setFaceAutoCaptureEnabled(isEnabled: Boolean) {
+        settingsSwitchesStore.setFaceAutoCaptureEnabled(isEnabled)
+        reduce { it.copy(isFaceAutoCaptureEnabled = isEnabled) }
     }
 
     // The cache only offers text relative to "now", so it is re-read whenever the screen starts.
