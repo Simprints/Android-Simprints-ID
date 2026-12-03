@@ -18,6 +18,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -132,6 +133,17 @@ internal class BuildScannedCredentialResultUseCaseTest {
 
         assertThat(result.documentImagePath).isEqualTo(documentImagePath)
         assertThat(result.zoomedCredentialImagePath).isNull()
+    }
+
+    @Test
+    fun `result document image path is null when the save fails`() = runTest {
+        coEvery { credentialImageRepository.saveCredentialScan(any(), any()) } throws IOException("disk full")
+        val documents = listOf(nhisScannedDocument())
+
+        val result = useCase(documents, bitmap, OcrDocumentType.NhisCard, startTime)
+
+        assertThat(result.documentImagePath).isNull()
+        assertThat(result.zoomedCredentialImagePath).isEqualTo(zoomedImagePath)
     }
 
     @Test

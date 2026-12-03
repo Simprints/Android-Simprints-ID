@@ -9,6 +9,8 @@ import com.simprints.feature.externalcredential.screens.scanocr.model.ScannedMfi
 import com.simprints.feature.externalcredential.screens.search.model.ScannedCredentialResult
 import com.simprints.infra.credential.store.CredentialImageRepository
 import com.simprints.infra.credential.store.model.CredentialScanImageType.FullDocument
+import com.simprints.infra.logging.LoggingConstants.CrashReportTag.MULTI_FACTOR_ID
+import com.simprints.infra.logging.Simber
 import javax.inject.Inject
 
 internal class BuildScannedCredentialResultUseCase @Inject constructor(
@@ -32,7 +34,7 @@ internal class BuildScannedCredentialResultUseCase @Inject constructor(
         // transitioning to the next screen, as the image looks closest to the last frame the user saw
         val latestScanResult = scannedDocuments.last().ocrScanResult
         val isBarcode = (latestScanResult as? OcrScanResult.FaydaCard)?.isFromBarcode == true
-        val documentImagePath = latestBitmap?.let { credentialImageRepository.saveCredentialScan(it, imageType = FullDocument) }
+        val documentImagePath = latestBitmap?.let { saveFullDocument(it) }
         val zoomedCredentialImagePath = latestBitmap?.let { createAndSaveZoomedImageUseCase(latestScanResult.credential, it, isBarcode) }
 
         return ScannedCredentialResult(
@@ -43,5 +45,12 @@ internal class BuildScannedCredentialResultUseCase @Inject constructor(
             scanStartTime = startTime,
             scanEndTime = timeHelper.now(),
         )
+    }
+
+    private suspend fun saveFullDocument(bitmap: Bitmap): String? = try {
+        credentialImageRepository.saveCredentialScan(bitmap, imageType = FullDocument)
+    } catch (e: Exception) {
+        Simber.e("Unable to save the full document image", e, MULTI_FACTOR_ID)
+        null
     }
 }
