@@ -6,6 +6,7 @@ import com.simprints.face.capture.models.FaceDetection
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.LightingCheckMode
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.LightingStats
+import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.RejectionMetric
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.RejectionStats
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.RunStatus
@@ -30,7 +31,18 @@ internal class AutoCaptureAttemptStats private constructor(
         startTime: Timestamp,
         random: Random = Random.Default,
         lightingMode: LightingCheckMode? = null,
-    ) : this(State(attemptNb = attemptNb, bioSdk = bioSdk, startTime = startTime, lightingMode = lightingMode), random)
+        qualityRelaxation: QualityRelaxation? = null,
+    ) : this(
+        State(
+            attemptNb = attemptNb,
+            bioSdk = bioSdk,
+            startTime = startTime,
+            lightingMode = lightingMode,
+            relaxationMode = qualityRelaxation?.mode,
+            effectiveQualityThreshold = qualityRelaxation?.qualityThreshold,
+        ),
+        random,
+    )
 
     val attemptNb: Int get() = state.attemptNb
     val startTime: Timestamp get() = state.startTime
@@ -47,6 +59,17 @@ internal class AutoCaptureAttemptStats private constructor(
         state.lightingMode = mode
     }
 
+    /** For an attempt started before the configuration was loaded. */
+    @Synchronized
+    fun setQualityRelaxation(relaxation: QualityRelaxation?) {
+        // Set again whenever the screen is recreated: keep what the frames have recorded so far
+        if (relaxation?.mode == state.relaxationMode) return
+        state.relaxationMode = relaxation?.mode
+        // No step applies until a frame says so
+        state.effectiveQualityThreshold = relaxation?.qualityThreshold
+    }
+
+    /** @param relaxation what quality relaxation made of the frame, when it runs */
     @Synchronized
     fun recordFrame(
         detection: FaceDetection,
@@ -56,6 +79,7 @@ internal class AutoCaptureAttemptStats private constructor(
         frameHeight: Int,
         lighting: FaceLightingCheck.Measurement? = null,
         isLightingHintShown: Boolean = false,
+        relaxation: QualityRelaxationTracker.Decision? = null,
     ) {
         val offsetMs = (frameTime.ms - state.startTime.ms).coerceAtLeast(0L)
         val runStatus = detection.status.toRunStatus()
@@ -80,6 +104,10 @@ internal class AutoCaptureAttemptStats private constructor(
 
         advanceRuns(runStatus, offsetMs)
         if (state.lightingMode != null) recordLighting(lighting, runStatus, isLightingHintShown, offsetMs)
+        if (state.relaxationMode != null && relaxation != null) {
+            state.effectiveQualityThreshold = relaxation.threshold
+            if (relaxation.isTrigger) state.timeToFirstRelaxedValidMs = offsetMs
+        }
         hasFramesSinceSnapshot = true
     }
 
@@ -111,6 +139,9 @@ internal class AutoCaptureAttemptStats private constructor(
             statusRuns = state.closedRuns.map { StatusRun(it.status, it.frameCount, it.durationMs) },
             statusRunsTruncated = state.statusRunsTruncated,
             lightingStats = toLightingStats(),
+            qualityRelaxationMode = state.relaxationMode,
+            effectiveQualityThreshold = state.effectiveQualityThreshold,
+            timeToFirstRelaxedValidMs = state.timeToFirstRelaxedValidMs,
             id = state.eventId,
         )
     }
@@ -242,6 +273,12 @@ internal class AutoCaptureAttemptStats private constructor(
         )
     }
 
+    /** @param qualityThreshold the configured quality threshold, in force until a step applies */
+    data class QualityRelaxation(
+        val mode: QualityRelaxationMode,
+        val qualityThreshold: Float,
+    )
+
     @Serializable
     private class State(
         // Persisted so an attempt recovered after process death keeps its event id
@@ -269,6 +306,10 @@ internal class AutoCaptureAttemptStats private constructor(
         val contrast: BoundedSamples = BoundedSamples(),
         var hintShownMs: Long = 0L,
         var hintShownSinceMs: Long? = null,
+        // Quality relaxation, only when it runs
+        var relaxationMode: QualityRelaxationMode? = null,
+        var effectiveQualityThreshold: Float? = null,
+        var timeToFirstRelaxedValidMs: Long? = null,
     )
 
     @Serializable

@@ -6,9 +6,11 @@ import com.simprints.core.tools.time.TimeHelper
 import com.simprints.core.tools.time.Timestamp
 import com.simprints.face.capture.models.FaceDetection
 import com.simprints.face.capture.usecases.SimpleCaptureEventReporter
+import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation
 import com.simprints.infra.config.store.models.FaceLightingConditionsAssessmentMode
 import com.simprints.infra.config.store.models.ModalitySdkType
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.LightingCheckMode
+import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -24,6 +26,7 @@ internal class AutoCaptureAttemptRecorder(
 ) {
     private var bioSdk: String? = null
     private var lightingMode: LightingCheckMode? = null
+    private var qualityRelaxation: AutoCaptureAttemptStats.QualityRelaxation? = null
 
     @Volatile
     var activeAttempt: AutoCaptureAttemptStats? = null
@@ -47,6 +50,23 @@ internal class AutoCaptureAttemptRecorder(
         activeAttempt?.setLightingMode(lightingMode)
     }
 
+    /**
+     * @param mode null when quality relaxation does not run
+     * @param qualityThreshold the configured quality threshold
+     */
+    fun setQualityRelaxation(
+        mode: FaceAutoCaptureQualityRelaxation.Mode?,
+        qualityThreshold: Float,
+    ) {
+        qualityRelaxation = when (mode) {
+            null -> null
+            FaceAutoCaptureQualityRelaxation.Mode.LOG -> QualityRelaxationMode.LOG
+            FaceAutoCaptureQualityRelaxation.Mode.ON -> QualityRelaxationMode.ON
+        }?.let { AutoCaptureAttemptStats.QualityRelaxation(it, qualityThreshold) }
+        // The attempt may have started before the configuration was loaded
+        activeAttempt?.setQualityRelaxation(qualityRelaxation)
+    }
+
     fun start(attemptNb: Int) {
         // Report any unfinished previous attempt as abandoned
         finish()
@@ -57,6 +77,7 @@ internal class AutoCaptureAttemptRecorder(
                     bioSdk = it,
                     startTime = timeHelper.now(),
                     lightingMode = lightingMode,
+                    qualityRelaxation = qualityRelaxation,
                 )
             }
             .also { savedStateHandle[KEY_ATTEMPT_STATS] = it?.snapshot() }
@@ -70,6 +91,7 @@ internal class AutoCaptureAttemptRecorder(
         frameHeight: Int,
         lighting: FaceLightingCheck.Measurement? = null,
         isLightingHintShown: Boolean = false,
+        relaxation: QualityRelaxationTracker.Decision? = null,
     ) {
         attempt.recordFrame(
             detection = faceDetection,
@@ -79,6 +101,7 @@ internal class AutoCaptureAttemptRecorder(
             frameHeight = frameHeight,
             lighting = lighting,
             isLightingHintShown = isLightingHintShown,
+            relaxation = relaxation,
         )
         attempt.snapshotIfDue()?.let { snapshot ->
             scope.launch {
