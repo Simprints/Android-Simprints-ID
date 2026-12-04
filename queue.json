@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -104,7 +104,7 @@
       ],
       "root_cause": "Re-check: last log line '[EventDownSyncDownloader] Down-sync completed with unexpected issue'. Down-/up-sync workers in released builds catch CancellationException as a generic failure and log it with Simber.e (e.g. SimprintsEventDownSyncDownloaderWorker.handleSyncException 'Down-sync completed with unexpected issue', EventUpSyncTask 'Failed to upload event scopes'), so every WorkManager stop/timeout becomes a non-fatal. Fixed on main by 116d453996 and 4bea4f29d9 (not yet released); FirebaseAuthManager.getCurrentToken still catches Exception and logs cancellations as errors on main.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
