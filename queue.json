@@ -115,7 +115,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "178de8246c0eb6f255cd914c2c962763"
@@ -147,7 +147,7 @@
       ],
       "root_cause": "Two EventSyncMasterWorker runs start within ~300 ms; both pass the non-atomic isSyncRunning() check, and the second's closeAllOpenScopes(DOWN_SYNC) deletes the first chain's freshly created, still-empty down-sync scope (EventRepositoryImpl.closeEventScope deletes empty scopes). The first downloader then finds no scope and getEventScope throws 'input required'. The race is still on main; from 2026.3.0 the IllegalArgumentException is only logged with Simber.i, so it is hidden rather than fixed. Impact is limited because the other chain completes the down-sync.",
       "root_cause_id": "down-sync-scope-deleted-by-concurrent-master-sync",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
