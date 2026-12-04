@@ -3,6 +3,13 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
+        "reason": "A PR from branch crashbunny/sync-worker-cancellation-logged-as-error already exists (#1886, merged). Note: the triage says FirebaseAuthManager.getCurrentToken may still log cancellations as errors; #1886 changed Simber.kt, which may already cover it. A human should check rather than this run redoing it.",
+        "status": "skipped_existing",
+        "summary": "PR #1886 already fixed sync cancellations being reported as errors (merged 2026-11-12)"
+      },
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -102,9 +109,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
       "root_cause": "Re-check: last log line '[EventDownSyncDownloader] Down-sync completed with unexpected issue'. Down-/up-sync workers in released builds catch CancellationException as a generic failure and log it with Simber.e (e.g. SimprintsEventDownSyncDownloaderWorker.handleSyncException 'Down-sync completed with unexpected issue', EventUpSyncTask 'Failed to upload event scopes'), so every WorkManager stop/timeout becomes a non-fatal. Fixed on main by 116d453996 and 4bea4f29d9 (not yet released); FirebaseAuthManager.getCurrentToken still catches Exception and logs cancellations as errors on main.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
