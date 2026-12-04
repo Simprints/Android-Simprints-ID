@@ -57,6 +57,9 @@
       "brightnessMax": 141,
       "contrastMedian": 88,
       "hintShownMs": 600
-    }
+    },
+    "qualityRelaxationMode": "LOG",
+    "effectiveQualityThreshold": 0.5,
+    "timeToFirstRelaxedValidMs": 950
   }
 }

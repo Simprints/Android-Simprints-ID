@@ -7,6 +7,7 @@ import com.simprints.infra.events.event.domain.models.EventType.FACE_CAPTURE_ATT
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.Companion.EVENT_VERSION
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.LightingCheckMode
+import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.RunStatus
 import com.simprints.infra.events.sampledata.SampleDefaults.CREATED_AT
 import com.simprints.infra.events.sampledata.SampleDefaults.ENDED_AT
@@ -37,6 +38,9 @@ class FaceCaptureAttemptEventTest {
             assertThat(statusRunsTruncated).isFalse()
             assertThat(lightingStats?.mode).isEqualTo(LightingCheckMode.HINT)
             assertThat(lightingStats?.tooDarkFrameCount).isEqualTo(3)
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.5f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(950L)
         }
     }
 
@@ -47,6 +51,27 @@ class FaceCaptureAttemptEventTest {
         val decoded: Event = SimJson.decodeFromString(original.toJson())
 
         assertThat((decoded as FaceCaptureAttemptEvent).payload.lightingStats).isNull()
+    }
+
+    @Test
+    fun `quality relaxation fields are absent from the JSON when the relaxation is off`() {
+        val original = createFaceCaptureAttemptEvent().let {
+            it.copy(
+                payload = it.payload.copy(
+                    qualityRelaxationMode = null,
+                    effectiveQualityThreshold = null,
+                    timeToFirstRelaxedValidMs = null,
+                ),
+            )
+        }
+
+        val json = original.toJson()
+        val decoded: Event = SimJson.decodeFromString(json)
+
+        assertThat(json).doesNotContain("qualityRelaxationMode")
+        assertThat(json).doesNotContain("effectiveQualityThreshold")
+        assertThat(json).doesNotContain("timeToFirstRelaxedValidMs")
+        assertThat((decoded as FaceCaptureAttemptEvent).payload).isEqualTo(original.payload)
     }
 
     @Test
@@ -65,7 +90,8 @@ class FaceCaptureAttemptEventTest {
         val safe = createFaceCaptureAttemptEvent().payload.toSafeString()
 
         assertThat(safe).isEqualTo(
-            "attempt nr: 0, sdk: RANK_ONE, frames: 47, valid: 15, first valid ms: 950, runs: 3, truncated: false, lighting: HINT",
+            "attempt nr: 0, sdk: RANK_ONE, frames: 47, valid: 15, first valid ms: 950, runs: 3, truncated: false, lighting: HINT, " +
+                "quality relaxation: LOG",
         )
     }
 }
