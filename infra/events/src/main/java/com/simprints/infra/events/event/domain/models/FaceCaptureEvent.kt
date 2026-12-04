@@ -28,6 +28,7 @@ data class FaceCaptureEvent(
         isAutoCapture: Boolean,
         isFallback: Boolean,
         face: Face?,
+        effectiveQualityThreshold: Float? = null,
         id: String = randomUUID(),
         payloadId: String = randomUUID(),
     ) : this(
@@ -42,6 +43,7 @@ data class FaceCaptureEvent(
             isAutoCapture = isAutoCapture,
             isFallback = isFallback,
             face = face,
+            effectiveQualityThreshold = effectiveQualityThreshold,
             id = payloadId,
         ),
         FACE_CAPTURE,
@@ -60,6 +62,11 @@ data class FaceCaptureEvent(
         val isAutoCapture: Boolean = false,
         val isFallback: Boolean,
         val face: Face?,
+        /**
+         * Present only when auto-capture quality relaxation runs: the quality threshold in force when imaging was triggered.
+         * Equals [qualityThreshold] when no relaxation step applied, and always in log mode.
+         */
+        val effectiveQualityThreshold: Float? = null,
         override val type: EventType = FACE_CAPTURE,
     ) : EventPayload() {
         override fun toSafeString(): String =

@@ -2,10 +2,13 @@ package com.simprints.infra.events.event.domain.models.face
 
 import androidx.annotation.Keep
 import com.google.common.truth.Truth.*
+import com.simprints.infra.events.event.domain.models.Event
 import com.simprints.infra.events.event.domain.models.EventType
 import com.simprints.infra.events.event.domain.models.FaceCaptureEvent
 import com.simprints.infra.events.sampledata.FACE_TEMPLATE_FORMAT
 import com.simprints.infra.events.sampledata.SampleDefaults
+import com.simprints.infra.events.sampledata.createFaceCaptureEvent
+import com.simprints.infra.serialization.SimJson
 import org.junit.Test
 
 @Keep
@@ -51,6 +54,21 @@ class FaceCaptureEventTest {
             assertThat(face).isEqualTo(faceArg)
             assertThat(face?.age).isEqualTo(25F)
             assertThat(face?.gender).isEqualTo(genderArg)
+            assertThat(effectiveQualityThreshold).isNull()
         }
+    }
+
+    @Test
+    fun `effective quality threshold is absent from the JSON unless it is set`() {
+        val event = createFaceCaptureEvent()
+        val relaxedEvent = event.copy(payload = event.payload.copy(effectiveQualityThreshold = 0.45f))
+
+        val decoded: Event = SimJson.decodeFromString(event.toJson())
+        val decodedRelaxed: Event = SimJson.decodeFromString(relaxedEvent.toJson())
+
+        assertThat(event.toJson()).doesNotContain("effectiveQualityThreshold")
+        assertThat((decoded as FaceCaptureEvent).payload.effectiveQualityThreshold).isNull()
+        assertThat((decodedRelaxed as FaceCaptureEvent).payload.effectiveQualityThreshold).isEqualTo(0.45f)
+        assertThat(decodedRelaxed.payload.qualityThreshold).isEqualTo(1F)
     }
 }

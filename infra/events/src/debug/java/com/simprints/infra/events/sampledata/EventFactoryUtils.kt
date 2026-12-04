@@ -391,6 +391,10 @@ fun createFaceCaptureAttemptEvent() = FaceCaptureAttemptEvent(
         contrastMedian = 88,
         hintShownMs = 600L,
     ),
+    // No bad quality frames, so no relaxation step applied
+    qualityRelaxationMode = FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode.LOG,
+    effectiveQualityThreshold = 0.5f,
+    timeToFirstRelaxedValidMs = 950L,
 )
 
 fun createFaceOnboardingCompleteEvent() = FaceOnboardingCompleteEvent(

@@ -28,6 +28,7 @@ internal data class ApiFaceCapturePayload(
     val result: ApiResult,
     val isFallback: Boolean,
     val face: ApiFace?,
+    val effectiveQualityThreshold: Float? = null,
 ) : ApiEventPayload() {
     constructor(domainPayload: FaceCapturePayload) : this(
         domainPayload.id,
@@ -38,6 +39,7 @@ internal data class ApiFaceCapturePayload(
         domainPayload.result.fromDomainToApi(),
         domainPayload.isFallback,
         domainPayload.face?.fromDomainToApi(),
+        domainPayload.effectiveQualityThreshold,
     )
 
     @Keep
