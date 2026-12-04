@@ -1,18 +1,21 @@
 package com.simprints.face.capture.screens.livefeedback
 
+import com.simprints.face.capture.models.FaceDetection
 import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation
+import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation.Mode
 
 /**
  * Staged relaxation of the auto-capture quality threshold.
  *
  * In poor light or on a weak camera a well positioned face can stay below the quality threshold for a
  * whole attempt, so imaging never starts. While that lasts, dwell time builds up and the threshold
- * drops through the configured steps, down to the last one. Imaging would then start at the step reached.
+ * drops through the configured steps, down to the last one. Imaging then starts at the step reached,
+ * which stays in force for the whole imaging window.
  *
  * Dwell time only counts frames that are well positioned, below the configured threshold and not too dark.
  * Other frames pause it, and losing the face for [NO_FACE_RESET_MS] resets it.
  *
- * The tracker only reports what would happen: it changes nothing for capture.
+ * In log mode nothing changes for capture: the tracker only reports what would have happened.
  */
 internal class QualityRelaxationTracker {
     private var settings: Settings? = null
@@ -24,10 +27,11 @@ internal class QualityRelaxationTracker {
     private var noFaceSinceMs: Long? = null
     private var step = 0
 
-    // Best quality of the wait so far
+    // Best frame of the wait so far. The frame itself is only kept when the relaxation is applied, where it can start imaging.
     private var bestQuality: Float? = null
+    private var bestFrame: FaceDetection? = null
 
-    // Set on the frame that would start imaging
+    // Set on the frame that starts imaging, or would have in log mode
     private var isFrozen = false
 
     /** @param config null when the relaxation is off */
@@ -48,7 +52,7 @@ internal class QualityRelaxationTracker {
         resetDwell()
     }
 
-    /** Frames are ignored until the next attempt. */
+    /** Frames are ignored until the next attempt, and the kept frame is released. */
     @Synchronized
     fun stopAttempt() {
         attemptNb = null
@@ -101,11 +105,17 @@ internal class QualityRelaxationTracker {
         val threshold = settings.thresholdOf(step)
 
         // The threshold only drops when a step applies, so that is the only time the best frame of the wait can clear it
-        val hasBestFrameCleared = step > previousStep && bestQuality?.let { it >= threshold } == true
-        if (hasBestFrameCleared || frame.quality >= threshold) return settings.trigger()
+        val isBestFrameUsable = !settings.isApplied || bestFrame != null
+        val hasBestFrameCleared = step > previousStep && isBestFrameUsable && bestQuality?.let { it >= threshold } == true
+        if (hasBestFrameCleared || frame.quality >= threshold) {
+            return settings.trigger(promotedFrame = bestFrame?.takeIf { hasBestFrameCleared })
+        }
 
         val best = bestQuality
-        if (!frame.isTooDark && (best == null || frame.quality > best)) bestQuality = frame.quality
+        if (!frame.isTooDark && (best == null || frame.quality > best)) {
+            bestQuality = frame.quality
+            bestFrame = frame.detection?.takeIf { settings.isApplied }
+        }
         return settings.decision()
     }
 
@@ -115,15 +125,28 @@ internal class QualityRelaxationTracker {
         lastCountedMs = null
         step = 0
         bestQuality = null
+        bestFrame = null
     }
 
-    private fun Settings.trigger(): Decision {
+    private fun Settings.trigger(promotedFrame: FaceDetection? = null): Decision {
         isFrozen = true
         bestQuality = null
-        return decision(isTrigger = true)
+        bestFrame = null
+        return decision(isTrigger = true, promotedFrame = promotedFrame?.copy(status = FaceDetection.Status.VALID))
     }
 
-    private fun Settings.decision(isTrigger: Boolean = false) = Decision(threshold = thresholdOf(step), isTrigger = isTrigger)
+    private fun Settings.decision(
+        isTrigger: Boolean = false,
+        promotedFrame: FaceDetection? = null,
+    ): Decision {
+        val threshold = thresholdOf(step)
+        return Decision(
+            threshold = threshold,
+            enforcedThreshold = if (isApplied) threshold else qualityThreshold,
+            isTrigger = isTrigger,
+            promotedFrame = promotedFrame,
+        )
+    }
 
     sealed interface Frame {
         data object NoFace : Frame
@@ -131,26 +154,36 @@ internal class QualityRelaxationTracker {
         /** A face that fails the distance, yaw or roll check. */
         data object OffTarget : Frame
 
+        /** @param detection the frame itself, so that the best one of the wait can be kept to start imaging with */
         data class OnTarget(
             val quality: Float,
             val isTooDark: Boolean,
+            val detection: FaceDetection? = null,
         ) : Frame
     }
 
     /**
      * @param threshold threshold of the step reached: the configured one until the first step applies.
      *        It no longer changes once a frame has passed it.
-     * @param isTrigger imaging would start on this frame under [threshold]. At most one frame per attempt.
+     * @param enforcedThreshold threshold to judge this frame against: [threshold], or the configured one in log mode
+     * @param isTrigger imaging starts on this frame under [threshold], or would have in log mode. At most one frame per attempt.
+     * @param promotedFrame the best frame of the wait, when it clears the step that has just applied: imaging starts
+     *        with it as the first candidate, whatever the status of the current frame. Never set in log mode.
      */
     data class Decision(
         val threshold: Float,
+        val enforcedThreshold: Float,
         val isTrigger: Boolean,
+        val promotedFrame: FaceDetection?,
     )
 
     private class Settings(
         val config: FaceAutoCaptureQualityRelaxation,
         val qualityThreshold: Float,
     ) {
+        /** Whether the relaxed threshold is used for capture, rather than only reported. */
+        val isApplied = config.mode == Mode.ON
+
         fun stepAt(
             dwellMs: Long,
             badQualityFrames: Int,

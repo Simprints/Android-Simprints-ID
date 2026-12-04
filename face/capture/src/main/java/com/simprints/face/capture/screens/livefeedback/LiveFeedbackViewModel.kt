@@ -111,8 +111,8 @@ internal class LiveFeedbackViewModel @Inject constructor(
     private val attemptRecorder = AutoCaptureAttemptRecorder(savedStateHandle, eventReporter, timeHelper, viewModelScope)
     private val qualityRelaxation = QualityRelaxationTracker()
 
-    // Quality threshold the captures of the attempt are judged against, set when imaging starts.
-    // Null when quality relaxation does not run for the attempt.
+    // Quality threshold the captures of the attempt are judged against, set when imaging starts and in force
+    // for the whole imaging window. Null when quality relaxation does not run for the attempt.
     @Volatile
     private var imagingQualityThreshold: Float? = null
 
@@ -217,10 +217,7 @@ internal class LiveFeedbackViewModel @Inject constructor(
             null
         }
 
-        is FaceAutoCaptureQualityRelaxation.ParseResult.Valid -> result.config.takeIf {
-            // Only log mode is supported so far: any other mode is off
-            it.mode == FaceAutoCaptureQualityRelaxation.Mode.LOG && it.appliesTo(flowType)
-        }
+        is FaceAutoCaptureQualityRelaxation.ParseResult.Valid -> result.config.takeIf { it.appliesTo(flowType) }
     }
 
     fun holdOffAutoCapture() {
@@ -299,20 +296,22 @@ internal class LiveFeedbackViewModel @Inject constructor(
         // Measure before getFaceDetectionFromPotentialFace, which recycles the frame when there is no face
         val lighting = measureLightingIfDue(croppedBitmap, potentialFace, frameNowMs)
 
-        val faceDetection = getFaceDetectionFromPotentialFace(originalBitmap, croppedBitmap, potentialFace)
-        faceDetection.detectionStartTime = captureStartTime
-        faceDetection.detectionEndTime = timeHelper.now()
+        // Judged against the configured quality threshold
+        val detection = getFaceDetectionFromPotentialFace(originalBitmap, croppedBitmap, potentialFace)
+        detection.detectionStartTime = captureStartTime
+        detection.detectionEndTime = timeHelper.now()
 
         // Read once so frame recording and the imaging-start decision agree
         val isHeldOff = isAutoCaptureHeldOff
         val isCurrentAttempt = attempt === attemptRecorder.activeAttempt
-        val isLightingHintShown = updateLightingHint(faceDetection, isHeldOff, frameNowMs)
+        val isLightingHintShown = updateLightingHint(detection, isHeldOff, frameNowMs)
         var relaxation: QualityRelaxationTracker.Decision? = null
         if (isAutoCapture && !isHeldOff && isCurrentAttempt && attempt != null) {
-            relaxation = qualityRelaxation.onFrame(attempt.attemptNb, faceDetection.toRelaxationFrame(), frameNowMs)
+            relaxation = qualityRelaxation.onFrame(attempt.attemptNb, detection.toRelaxationFrame(), frameNowMs)
+            // The attempt is reported against the configured threshold whatever threshold is in force
             attemptRecorder.record(
                 attempt = attempt,
-                faceDetection = faceDetection,
+                faceDetection = detection,
                 frameTime = captureStartTime,
                 frameWidth = targetFrameWidth,
                 frameHeight = targetFrameHeight,
@@ -321,6 +320,8 @@ internal class LiveFeedbackViewModel @Inject constructor(
                 relaxation = relaxation,
             )
         }
+        // What capture makes of the frame: only frames of the attempt are judged against a relaxed threshold
+        val faceDetection = relaxation?.let { detection.judgedAgainst(it.enforcedThreshold) } ?: detection
 
         var newPhase = phase
         var feedback = state.value.feedback
@@ -329,14 +330,13 @@ internal class LiveFeedbackViewModel @Inject constructor(
             if (!isHeldOff) {
                 feedback = faceDetection.status.toFeedback(isLightingHintShown)
                 if (
-                    faceDetection.status == FaceDetection.Status.VALID &&
+                    (faceDetection.status == FaceDetection.Status.VALID || relaxation?.promotedFrame != null) &&
                     phase == LiveFeedbackState.Phase.NOT_STARTED &&
                     isCurrentAttempt
                 ) {
                     newPhase = LiveFeedbackState.Phase.CAPTURING
                     captureImagingStartTime = captureStartTime.ms
-                    // Log mode changes nothing for capture, so the configured threshold stays in force
-                    imagingQualityThreshold = qualityThreshold.takeIf { relaxation != null }
+                    imagingQualityThreshold = relaxation?.enforcedThreshold
                     autoCaptureImagingTimeoutJob = viewModelScope.launch {
                         delay(autoCaptureImagingDurationMillis)
                         finishCapture(captureAttemptTracker.attemptNumber)
@@ -358,9 +358,12 @@ internal class LiveFeedbackViewModel @Inject constructor(
             // Capture finished while this frame was analysed
             if (isFinishing.get()) return
             when (newPhase) {
-                LiveFeedbackState.Phase.NOT_STARTED -> updateFallbackCaptureIfValid(faceDetection)
+                // The fallback capture is never taken at a relaxed threshold
+                LiveFeedbackState.Phase.NOT_STARTED -> updateFallbackCaptureIfValid(detection)
                 LiveFeedbackState.Phase.CAPTURING -> {
                     if (isAutoCapture) {
+                        // The best frame of the wait is the first candidate, then frames are ranked by quality as usual
+                        relaxation?.promotedFrame?.let { updateUserCapturesWith(it) }
                         if (isQualifying(faceDetection)) {
                             updateUserCapturesWith(faceDetection)
                         }
@@ -406,7 +409,19 @@ internal class LiveFeedbackViewModel @Inject constructor(
         FaceDetection.Status.BAD_QUALITY,
         FaceDetection.Status.VALID,
         FaceDetection.Status.VALID_CAPTURING,
-        -> QualityRelaxationTracker.Frame.OnTarget(quality = face?.quality ?: 0f, isTooDark = faceLightingCheck.isTooDark)
+        -> QualityRelaxationTracker.Frame.OnTarget(
+            quality = face?.quality ?: 0f,
+            isTooDark = faceLightingCheck.isTooDark,
+            detection = this,
+        )
+    }
+
+    /** A well positioned frame that only its quality holds back passes once it clears [threshold]. */
+    private fun FaceDetection.judgedAgainst(threshold: Float): FaceDetection {
+        val quality = face?.quality ?: return this
+        if (status != FaceDetection.Status.BAD_QUALITY || quality < threshold) return this
+        val isCapturing = phase == LiveFeedbackState.Phase.CAPTURING
+        return copy(status = if (isCapturing) FaceDetection.Status.VALID_CAPTURING else FaceDetection.Status.VALID)
     }
 
     private fun updateLightingHint(
@@ -674,7 +689,8 @@ internal class LiveFeedbackViewModel @Inject constructor(
             qualityThreshold,
             spoofCheckConfig,
             isAutoCapture = isAutoCapture,
-            effectiveQualityThreshold = imagingQualityThreshold,
+            // The fallback capture is taken before the attempt, at the configured threshold
+            effectiveQualityThreshold = imagingQualityThreshold?.let { if (faceDetection.isFallback) qualityThreshold else it },
         )
     }
 

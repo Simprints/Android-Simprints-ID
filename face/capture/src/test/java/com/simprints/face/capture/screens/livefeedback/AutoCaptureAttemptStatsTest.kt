@@ -440,7 +440,7 @@ class AutoCaptureAttemptStatsTest {
     private fun decision(
         threshold: Float,
         isTrigger: Boolean,
-    ) = Decision(threshold = threshold, isTrigger = isTrigger)
+    ) = Decision(threshold = threshold, enforcedThreshold = threshold, isTrigger = isTrigger, promotedFrame = null)
 
     private fun relaxationStats() = AutoCaptureAttemptStats(
         attemptNb = 2,
