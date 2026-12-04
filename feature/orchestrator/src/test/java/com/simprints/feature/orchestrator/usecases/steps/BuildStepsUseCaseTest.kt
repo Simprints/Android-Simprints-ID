@@ -2,9 +2,11 @@ package com.simprints.feature.orchestrator.usecases.steps
 
 import com.google.common.truth.Truth.*
 import com.simprints.core.domain.common.AgeGroup
+import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.common.TemplateIdentifier
 import com.simprints.core.domain.externalcredential.ExternalCredentialType
+import com.simprints.face.capture.FaceCaptureParams
 import com.simprints.feature.externalcredential.ExternalCredentialSearchResult
 import com.simprints.feature.orchestrator.cache.OrchestratorCache
 import com.simprints.feature.orchestrator.exceptions.SubjectAgeNotSupportedException
@@ -382,6 +384,39 @@ class BuildStepsUseCaseTest {
             StepId.FINGERPRINT_CAPTURE,
             StepId.ENROL_LAST_BIOMETRIC,
         )
+    }
+
+    @Test
+    fun `build - face capture step carries the flow type of the action`() = runTest {
+        val projectConfiguration = mockCommonProjectConfiguration()
+        listOf(
+            mockk<ActionRequest.EnrolActionRequest>(relaxed = true) to FlowType.ENROL,
+            mockk<ActionRequest.IdentifyActionRequest>(relaxed = true) to FlowType.IDENTIFY,
+            mockk<ActionRequest.VerifyActionRequest>(relaxed = true) to FlowType.VERIFY,
+        ).forEach { (action, expectedFlowType) ->
+            every { action.getSubjectAgeIfAvailable() } returns null
+
+            val steps = useCase.build(action, projectConfiguration, enrolmentSubjectId, cachedScannedCredentialResult)
+
+            val params = steps.first { it.id == StepId.FACE_CAPTURE }.params as FaceCaptureParams
+            assertThat(params.flowType).isEqualTo(expectedFlowType)
+        }
+    }
+
+    @Test
+    fun `build - enrol last biometric action - missing face capture is an enrolment capture`() = runTest {
+        val projectConfiguration = mockCommonProjectConfiguration()
+
+        val action = mockk<ActionRequest.EnrolLastBiometricActionRequest>(relaxed = true)
+        every { action.getSubjectAgeIfAvailable() } returns null
+        every { cache.steps } returns listOf(
+            Step(StepId.FINGERPRINT_CAPTURE, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        )
+
+        val steps = useCase.build(action, projectConfiguration, enrolmentSubjectId, cachedScannedCredentialResult)
+
+        val params = steps.first { it.id == StepId.FACE_CAPTURE }.params as FaceCaptureParams
+        assertThat(params.flowType).isEqualTo(FlowType.ENROL)
     }
 
     @Test

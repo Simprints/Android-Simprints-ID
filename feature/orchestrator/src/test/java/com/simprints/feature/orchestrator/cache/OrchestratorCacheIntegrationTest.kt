@@ -139,6 +139,20 @@ class OrchestratorCacheIntegrationTest {
     }
 
     @Test
+    fun `Restores a face capture step cached before the flow type was recorded`() {
+        val flowTypeJson = ",\"flowType\":\"IDENTIFY\""
+        cache.steps = createFaceTestSteps().take(1)
+        val cachedJson = prefs.getString(KEY_STEPS, null)!!
+        // The step must have been cached with its flow type for its removal to mean anything
+        assertThat(cachedJson).contains(flowTypeJson)
+        prefs.edit().putString(KEY_STEPS, cachedJson.replace(flowTypeJson, ""))
+
+        val actual = cache.steps
+
+        assertThat(actual.single().params).isEqualTo(FaceCaptureParams(3, ModalitySdkType.RANK_ONE, flowType = null))
+    }
+
+    @Test
     fun `Steps are fully java serializable for Android state saving`() {
         val allSteps = createCommonTestSteps() +
             createFingerprintTestSteps() +
@@ -453,7 +467,7 @@ class OrchestratorCacheIntegrationTest {
             id = StepId.FACE_CAPTURE,
             navigationActionId = 5,
             destinationId = 6,
-            params = FaceCaptureParams(3, ModalitySdkType.RANK_ONE),
+            params = FaceCaptureParams(3, ModalitySdkType.RANK_ONE, FlowType.IDENTIFY),
             status = StepStatus.COMPLETED,
             result = BiometricReferenceCapture(
                 "",
@@ -520,4 +534,9 @@ class OrchestratorCacheIntegrationTest {
             result = ExitFormResult(true, ExitFormOption.DataConcerns),
         ),
     )
+
+    private companion object {
+        // The key OrchestratorCache stores the steps under
+        const val KEY_STEPS = "steps"
+    }
 }

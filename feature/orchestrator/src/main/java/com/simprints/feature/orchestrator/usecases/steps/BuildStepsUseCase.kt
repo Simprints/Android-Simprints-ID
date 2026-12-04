@@ -446,7 +446,7 @@ internal class BuildStepsUseCase @Inject constructor(
                     id = StepId.FACE_CAPTURE,
                     navigationActionId = R.id.action_orchestratorFragment_to_faceCapture,
                     destinationId = FaceCaptureContract.DESTINATION,
-                    params = FaceCaptureContract.getParams(samplesToCapture, bioSDK),
+                    params = FaceCaptureContract.getParams(flowType, samplesToCapture, bioSDK),
                 )
             }
         }
