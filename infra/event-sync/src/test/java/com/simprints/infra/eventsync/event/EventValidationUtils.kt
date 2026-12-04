@@ -690,7 +690,11 @@ fun validateFaceCaptureAttemptEventApiModel(json: JSONObject) {
             assertThat(getLong("hintShownMs")).isEqualTo(600L)
             assertThat(length()).isEqualTo(9)
         }
-        assertThat(length()).isEqualTo(13)
+
+        assertThat(getString("qualityRelaxationMode")).isEqualTo("LOG")
+        assertThat(getDouble("effectiveQualityThreshold")).isWithin(0.001).of(0.5)
+        assertThat(getLong("timeToFirstRelaxedValidMs")).isEqualTo(950L)
+        assertThat(length()).isEqualTo(16)
     }
 }
 

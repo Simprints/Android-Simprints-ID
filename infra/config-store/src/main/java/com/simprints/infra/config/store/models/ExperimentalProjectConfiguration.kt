@@ -32,6 +32,14 @@ data class ExperimentalProjectConfiguration(
             ?: FACE_AUTO_CAPTURE_IMAGING_DURATION_MILLIS_DEFAULT
 
     /**
+     * Staged relaxation of the face auto-capture quality threshold. Off unless a valid value is set.
+     *
+     * @param qualityThreshold configured quality threshold of the project's face SDK, which every step must be below
+     */
+    fun faceAutoCaptureQualityRelaxation(qualityThreshold: Float): FaceAutoCaptureQualityRelaxation.ParseResult =
+        FaceAutoCaptureQualityRelaxation.parse(customConfig?.get(FACE_AUTO_CAPTURE_QUALITY_RELAXATION), qualityThreshold)
+
+    /**
      * Maximum absolute face yaw (in degrees) accepted during face capture. Applies to all face SDKs.
      */
     val faceCaptureMaxYawDegrees: Float
@@ -373,6 +381,8 @@ data class ExperimentalProjectConfiguration(
         internal const val FACE_AUTO_CAPTURE_IMAGING_DURATION_MILLIS_MIN = 1L
         const val FACE_AUTO_CAPTURE_IMAGING_DURATION_MILLIS_DEFAULT = 3_000L
         internal const val FACE_AUTO_CAPTURE_IMAGING_DURATION_MILLIS_MAX = 60_000L
+
+        const val FACE_AUTO_CAPTURE_QUALITY_RELAXATION = "faceAutoCaptureQualityRelaxation"
 
         const val FACE_CAPTURE_MAX_YAW_DEGREES = "faceCaptureMaxYawDegrees"
         const val FACE_CAPTURE_MAX_YAW_DEGREES_DEFAULT = 30f
