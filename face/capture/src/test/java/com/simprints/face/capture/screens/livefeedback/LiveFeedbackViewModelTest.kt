@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.*
 import com.google.common.truth.Truth.*
+import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.permission.PermissionStatus
 import com.simprints.core.tools.time.TimeHelper
 import com.simprints.core.tools.time.Timestamp
@@ -26,6 +27,7 @@ import com.simprints.infra.config.store.models.FaceConfiguration.SpoofCheckConfi
 import com.simprints.infra.config.store.models.FaceLightingConditionsAssessmentMode
 import com.simprints.infra.config.store.models.ModalitySdkType
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent
+import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -37,6 +39,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Before
 import org.junit.Rule
@@ -93,6 +96,9 @@ internal class LiveFeedbackViewModelTest {
     private val testCaptureAttemptTracker = CaptureAttemptTracker()
 
     private lateinit var savedStateHandle: SavedStateHandle
+
+    // Clock of the quality relaxation tests
+    private var clockMs = 0L
 
     @Before
     fun setUp() {
@@ -1348,6 +1354,247 @@ internal class LiveFeedbackViewModelTest {
         val slot = slot<FaceCaptureAttemptEvent>()
         verify(exactly = 1) { eventReporter.addCaptureAttemptEvent(capture(slot)) }
         assertThat(slot.captured.payload.lightingStats).isNull()
+    }
+
+    @Test
+    fun `quality relaxation - log mode reports the step reached and leaves capture unchanged`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 5_000)
+
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+        assertThat(viewModel.state.value.feedback).isEqualTo(LiveFeedbackState.Feedback.BAD_QUALITY)
+        viewModel.holdOffAutoCapture()
+        with(attemptEvent().payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.45f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(4_000L)
+            assertThat(validFrameCount).isEqualTo(0)
+            assertThat(timeToFirstValidMs).isNull()
+            assertThat(rejectionStats.badQuality?.count).isEqualTo(51)
+        }
+        coVerify(exactly = 0) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `quality relaxation - log mode captures at the configured threshold and reports it on the captures`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 5_000)
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.6f)
+        processFrames(fromMs = 5_100, untilMs = 5_100)
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.CAPTURING)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), QUALITY_THRESHOLD, any(), true, QUALITY_THRESHOLD) }
+        with(attemptEvent().payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.45f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(4_000L)
+            assertThat(timeToFirstValidMs).isEqualTo(5_100L)
+            assertThat(validFrameCount).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `quality relaxation - nothing is reported when it is not configured`() = runTest {
+        every { faceDetector.analyze(frame) } returns getFace()
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 0)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), isNull()) }
+        with(attemptEvent().payload) {
+            assertThat(qualityRelaxationMode).isNull()
+            assertThat(effectiveQualityThreshold).isNull()
+            assertThat(timeToFirstRelaxedValidMs).isNull()
+        }
+    }
+
+    @Test
+    fun `quality relaxation - off for a flow that is not listed`() = runTest {
+        enableQualityRelaxation(flows = """["ENROL", "VERIFY"]""")
+
+        assertThat(attemptReachingFirstStep(FlowType.IDENTIFY).payload.qualityRelaxationMode).isNull()
+    }
+
+    @Test
+    fun `quality relaxation - runs for a listed flow`() = runTest {
+        enableQualityRelaxation(flows = """["ENROL", "VERIFY"]""")
+
+        assertThat(attemptReachingFirstStep(FlowType.VERIFY).payload.effectiveQualityThreshold).isEqualTo(0.45f)
+    }
+
+    @Test
+    fun `quality relaxation - off for an unknown flow when flows are listed`() = runTest {
+        enableQualityRelaxation(flows = """["ENROL", "IDENTIFY", "VERIFY"]""")
+
+        assertThat(attemptReachingFirstStep(flowType = null).payload.qualityRelaxationMode).isNull()
+    }
+
+    @Test
+    fun `quality relaxation - runs for an unknown flow when no flows are listed`() = runTest {
+        enableQualityRelaxation()
+
+        assertThat(attemptReachingFirstStep(flowType = null).payload.effectiveQualityThreshold).isEqualTo(0.45f)
+    }
+
+    @Test
+    fun `quality relaxation - off when its configuration is not valid`() = runTest {
+        // A step must be below the configured threshold
+        enableQualityRelaxation(steps = """[{"afterMs": 4000, "threshold": 0.6}]""")
+
+        with(attemptReachingFirstStep().payload) {
+            assertThat(qualityRelaxationMode).isNull()
+            assertThat(effectiveQualityThreshold).isNull()
+        }
+    }
+
+    @Test
+    fun `quality relaxation - off in a mode that is not supported yet`() = runTest {
+        enableQualityRelaxation(mode = "ON")
+
+        assertThat(attemptReachingFirstStep().payload.qualityRelaxationMode).isNull()
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+    }
+
+    @Test
+    fun `quality relaxation - manual capture is not affected`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace()
+
+        viewModel.initAutoCapture()
+        viewModel.initCapture(ModalitySdkType.SIM_FACE, 1, FlowType.IDENTIFY)
+        viewModel.startCapture()
+        viewModel.process(frame, frame)
+        advanceUntilIdle()
+
+        coVerify(atLeast = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), false, isNull()) }
+        coVerify(exactly = 0) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), isNull(inverse = true)) }
+    }
+
+    @Test
+    fun `quality relaxation - frames that are too dark add no dwell time`() = runTest {
+        enableQualityRelaxation()
+        every { faceLightingCheck.isTooDark } returns true
+
+        with(attemptReachingFirstStep().payload) {
+            assertThat(effectiveQualityThreshold).isEqualTo(QUALITY_THRESHOLD)
+            assertThat(timeToFirstRelaxedValidMs).isNull()
+        }
+    }
+
+    @Test
+    fun `quality relaxation - frames that fail geometry add no dwell time`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace(Rect(0, 0, 30, 30), quality = 0.46f) // too far
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 5_000)
+        viewModel.holdOffAutoCapture()
+
+        assertThat(attemptEvent().payload.effectiveQualityThreshold).isEqualTo(QUALITY_THRESHOLD)
+    }
+
+    @Test
+    fun `quality relaxation - losing the face for long enough resets the dwell time`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.1f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 3_000)
+        every { faceDetector.analyze(frame) } returns null
+        processFrames(fromMs = 3_100, untilMs = 3_100 + QualityRelaxationTracker.NO_FACE_RESET_MS)
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.1f)
+        processFrames(fromMs = 5_200, untilMs = 7_200)
+        viewModel.holdOffAutoCapture()
+
+        // Would be at the first step if the gap had only paused the dwell time
+        assertThat(attemptEvent().payload.effectiveQualityThreshold).isEqualTo(QUALITY_THRESHOLD)
+    }
+
+    @Test
+    fun `quality relaxation - dwell time restarts with each attempt`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.1f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 3_000)
+        viewModel.holdOffAutoCapture()
+        viewModel.startCapture()
+        processFrames(fromMs = 3_100, untilMs = 6_100)
+        viewModel.holdOffAutoCapture()
+
+        val events = mutableListOf<FaceCaptureAttemptEvent>()
+        verify(exactly = 2) { eventReporter.addCaptureAttemptEvent(capture(events)) }
+        assertThat(events.map { it.payload.effectiveQualityThreshold }).containsExactly(QUALITY_THRESHOLD, QUALITY_THRESHOLD)
+    }
+
+    @Test
+    fun `quality relaxation - dwell time is measured on the time since boot`() = runTest {
+        enableQualityRelaxation()
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.1f)
+
+        startAutoCapture()
+        // The wall clock does not move
+        (0L..5_000L step 100).forEach { bootMs ->
+            every { timeHelper.now() } returns Timestamp(ms = 0L, msSinceBoot = bootMs)
+            viewModel.process(frame, frame)
+        }
+        viewModel.holdOffAutoCapture()
+
+        assertThat(attemptEvent().payload.effectiveQualityThreshold).isEqualTo(0.45f)
+    }
+
+    private fun enableQualityRelaxation(
+        mode: String = "LOG",
+        steps: String = """[{"afterMs": 4000, "threshold": 0.45}, {"afterMs": 8000, "threshold": 0.4}]""",
+        flows: String? = null,
+    ) {
+        val flowsJson = flows?.let { ", \"flows\": $it" }.orEmpty()
+        coEvery { configRepository.getProjectConfiguration().custom } returns mapOf(
+            ExperimentalProjectConfiguration.FACE_AUTO_CAPTURE_QUALITY_RELAXATION to
+                Json.parseToJsonElement("""{"mode": "$mode", "steps": $steps, "minFrames": 3$flowsJson}"""),
+        )
+    }
+
+    /** Starts an auto-capture attempt at time 0, on a clock that only [processFrames] moves. */
+    private suspend fun startAutoCapture(flowType: FlowType? = FlowType.IDENTIFY) {
+        every { isUsingAutoCapture.invoke(any()) } returns true
+        every { timeHelper.now() } answers { Timestamp(clockMs) }
+        viewModel.initAutoCapture()
+        viewModel.initCapture(ModalitySdkType.SIM_FACE, 1, flowType)
+        viewModel.startCapture()
+    }
+
+    /** Analyses a frame every 100 ms. */
+    private fun processFrames(
+        fromMs: Long,
+        untilMs: Long,
+    ) = (fromMs..untilMs step 100).forEach {
+        clockMs = it
+        viewModel.process(frame, frame)
+    }
+
+    /** An attempt whose frames stay just below the configured threshold for long enough to reach the first step. */
+    private suspend fun attemptReachingFirstStep(flowType: FlowType? = FlowType.IDENTIFY): FaceCaptureAttemptEvent {
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+        startAutoCapture(flowType)
+        processFrames(fromMs = 0, untilMs = 5_000)
+        viewModel.holdOffAutoCapture()
+        return attemptEvent()
+    }
+
+    private fun attemptEvent(): FaceCaptureAttemptEvent {
+        val slot = slot<FaceCaptureAttemptEvent>()
+        verify(exactly = 1) { eventReporter.addCaptureAttemptEvent(capture(slot)) }
+        return slot.captured
     }
 
     private fun TestScope.collectStates(): List<LiveFeedbackState> {

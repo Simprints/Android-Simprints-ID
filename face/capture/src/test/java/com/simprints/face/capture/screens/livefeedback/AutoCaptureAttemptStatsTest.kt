@@ -5,10 +5,12 @@ import android.graphics.Rect
 import com.google.common.truth.Truth.*
 import com.simprints.core.tools.time.Timestamp
 import com.simprints.face.capture.models.FaceDetection
+import com.simprints.face.capture.screens.livefeedback.QualityRelaxationTracker.Decision
 import com.simprints.face.infra.basebiosdk.detection.Face
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent
 import com.simprints.infra.camera.lighting.LightingStats
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.LightingCheckMode
+import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.RunStatus
 import io.mockk.mockk
 import org.junit.Before
@@ -334,6 +336,120 @@ class AutoCaptureAttemptStatsTest {
         }
     }
 
+    @Test
+    fun `no quality relaxation fields when it does not run`() {
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 0, relaxation = decision(0.45f, isTrigger = true))
+
+        with(stats.toEvent(Timestamp(START_MS + 100)).payload) {
+            assertThat(qualityRelaxationMode).isNull()
+            assertThat(effectiveQualityThreshold).isNull()
+            assertThat(timeToFirstRelaxedValidMs).isNull()
+        }
+    }
+
+    @Test
+    fun `quality relaxation reports the configured threshold until a step applies`() {
+        stats = relaxationStats()
+        val beforeAnyFrame = stats.toEvent(Timestamp(START_MS)).payload
+
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.3f, atMs = 0, relaxation = decision(0.5f, isTrigger = false))
+
+        assertThat(beforeAnyFrame.qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+        assertThat(beforeAnyFrame.effectiveQualityThreshold).isEqualTo(0.5f)
+        with(stats.toEvent(Timestamp(START_MS + 100)).payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.5f)
+            assertThat(timeToFirstRelaxedValidMs).isNull()
+        }
+    }
+
+    @Test
+    fun `quality relaxation reports the step reached and when imaging would have started, next to the unchanged counts`() {
+        stats = relaxationStats()
+
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 0, relaxation = decision(0.5f, isTrigger = false))
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 4_000, relaxation = decision(0.45f, isTrigger = true))
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 4_100, relaxation = decision(0.45f, isTrigger = false))
+        record(FaceDetection.Status.VALID, quality = 0.6f, atMs = 4_200, relaxation = decision(0.45f, isTrigger = false))
+
+        with(stats.toEvent(Timestamp(START_MS + 4_300)).payload) {
+            assertThat(effectiveQualityThreshold).isEqualTo(0.45f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(4_000L)
+            assertThat(timeToFirstValidMs).isEqualTo(4_200L)
+            assertThat(validFrameCount).isEqualTo(1)
+            assertThat(rejectionStats.badQuality?.count).isEqualTo(3)
+        }
+    }
+
+    @Test
+    fun `time to the first relaxed valid frame equals the time to the first valid frame when no step applied`() {
+        stats = relaxationStats()
+
+        record(FaceDetection.Status.TOOFAR, area = 0.1f, atMs = 0, relaxation = decision(0.5f, isTrigger = false))
+        record(FaceDetection.Status.VALID, atMs = 300, relaxation = decision(0.5f, isTrigger = true))
+        record(FaceDetection.Status.VALID_CAPTURING, atMs = 400, relaxation = decision(0.5f, isTrigger = false))
+
+        with(stats.toEvent(Timestamp(START_MS + 500)).payload) {
+            assertThat(effectiveQualityThreshold).isEqualTo(0.5f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(300L)
+            assertThat(timeToFirstValidMs).isEqualTo(300L)
+        }
+    }
+
+    @Test
+    fun `quality relaxation survives a snapshot`() {
+        stats = relaxationStats()
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 4_000, relaxation = decision(0.45f, isTrigger = true))
+
+        val restored = AutoCaptureAttemptStats.restore(stats.snapshot())!!
+
+        with(restored.toEvent(Timestamp(START_MS + 4_100)).payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.45f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(4_000L)
+        }
+    }
+
+    @Test
+    fun `quality relaxation set after the attempt started is used for later frames`() {
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 0, relaxation = decision(0.45f, isTrigger = true))
+        stats.setQualityRelaxation(AutoCaptureAttemptStats.QualityRelaxation(QualityRelaxationMode.LOG, 0.5f))
+        val beforeNextFrame = stats.toEvent(Timestamp(START_MS + 100)).payload
+
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 200, relaxation = decision(0.45f, isTrigger = true))
+
+        assertThat(beforeNextFrame.effectiveQualityThreshold).isEqualTo(0.5f)
+        assertThat(beforeNextFrame.timeToFirstRelaxedValidMs).isNull()
+        with(stats.toEvent(Timestamp(START_MS + 300)).payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.LOG)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.45f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(200L)
+        }
+    }
+
+    @Test
+    fun `setting the same quality relaxation again keeps what the frames recorded`() {
+        stats = relaxationStats()
+        record(FaceDetection.Status.BAD_QUALITY, quality = 0.46f, atMs = 4_000, relaxation = decision(0.45f, isTrigger = true))
+
+        stats.setQualityRelaxation(AutoCaptureAttemptStats.QualityRelaxation(QualityRelaxationMode.LOG, 0.5f))
+
+        assertThat(stats.toEvent(Timestamp(START_MS + 4_100)).payload.effectiveQualityThreshold).isEqualTo(0.45f)
+    }
+
+    private fun decision(
+        threshold: Float,
+        isTrigger: Boolean,
+    ) = Decision(threshold = threshold, isTrigger = isTrigger)
+
+    private fun relaxationStats() = AutoCaptureAttemptStats(
+        attemptNb = 2,
+        bioSdk = "RANK_ONE",
+        startTime = Timestamp(START_MS),
+        random = Random(SEED),
+        qualityRelaxation = AutoCaptureAttemptStats.QualityRelaxation(QualityRelaxationMode.LOG, 0.5f),
+    )
+
     private fun lightingStats(mode: LightingCheckMode) = AutoCaptureAttemptStats(
         attemptNb = 2,
         bioSdk = "RANK_ONE",
@@ -361,6 +477,7 @@ class AutoCaptureAttemptStatsTest {
         atMs: Long,
         lighting: FaceLightingCheck.Measurement? = null,
         isLightingHintShown: Boolean = false,
+        relaxation: Decision? = null,
     ) {
         val face = if (status == FaceDetection.Status.NOFACE) {
             null
@@ -383,6 +500,7 @@ class AutoCaptureAttemptStatsTest {
             frameHeight = FRAME_H,
             lighting = lighting,
             isLightingHintShown = isLightingHintShown,
+            relaxation = relaxation,
         )
     }
 
