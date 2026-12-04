@@ -40,6 +40,10 @@ import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -408,6 +412,45 @@ internal class EventSyncMasterWorkerTest {
     }
 
     @Test
+    fun `concurrent doWork should start only one sync and not close the other sync's down-sync scope`() = runTest {
+        var isSyncEnqueued = false
+        every { workManager.getWorkInfosByTag(TAG_SUBJECTS_SYNC_ALL_WORKERS) } answers {
+            mockk {
+                every { get() } returns listOf(
+                    mockk {
+                        every { state } returns if (isSyncEnqueued) WorkInfo.State.ENQUEUED else WorkInfo.State.SUCCEEDED
+                        every { tags } returns setOf("$TAG_MASTER_SYNC_ID$UNIQUE_SYNC_ID")
+                    },
+                )
+            }
+        }
+        every { continuationAfterEnd.enqueue() } answers {
+            isSyncEnqueued = true
+            mockk(relaxed = true)
+        }
+        canDownSyncFromSimprints(true)
+        canUpSync(false)
+        val downSyncScopeCreated = CompletableDeferred<Unit>()
+        coEvery { eventRepository.createEventScope(EventScopeType.DOWN_SYNC, any()) } coAnswers {
+            downSyncScopeCreated.await()
+            mockk(relaxed = true)
+        }
+        val secondMasterWorker = buildMasterWorker(isDownSyncAllowed = true)
+
+        val jobs = listOf(
+            launch { masterWorker.doWork() },
+            launch { secondMasterWorker.doWork() },
+        )
+        runCurrent()
+        downSyncScopeCreated.complete(Unit)
+        jobs.joinAll()
+
+        coVerify(exactly = 1) { eventRepository.closeAllOpenScopes(EventScopeType.DOWN_SYNC, null) }
+        coVerify(exactly = 1) { eventRepository.createEventScope(EventScopeType.DOWN_SYNC, any()) }
+        coVerify(exactly = 1) { simprintsDownSyncWorkerBuilder.buildDownSyncWorkerChain(any(), any()) }
+    }
+
+    @Test
     fun `doWork should fail if there is an exception`() = runTest {
         coEvery { configRepository.getProjectConfiguration() } throws Throwable()
         val result = masterWorker.doWork()
@@ -519,12 +562,12 @@ internal class EventSyncMasterWorkerTest {
         coVerify(exactly = times) { commCareDownSyncWorkerBuilder.buildDownSyncWorkerChain(uniqueSyncId, any()) }
     }
 
-    private fun buildMasterWorker(): EventSyncMasterWorker = spyk(
+    private fun buildMasterWorker(isDownSyncAllowed: Boolean = false): EventSyncMasterWorker = spyk(
         EventSyncMasterWorker(
             appContext = ctx,
             params = mockk(relaxed = true) {
                 every { tags } returns setOf(MASTER_SYNC_SCHEDULER_PERIODIC_TIME)
-                every { inputData.getBoolean(EventSyncMasterWorker.IS_DOWN_SYNC_ALLOWED, true) } returns false
+                every { inputData.getBoolean(EventSyncMasterWorker.IS_DOWN_SYNC_ALLOWED, true) } returns isDownSyncAllowed
             },
             simprintsDownSyncWorkerBuilder = simprintsDownSyncWorkerBuilder,
             commCareDownSyncWorkerBuilder = commCareDownSyncWorkerBuilder,
