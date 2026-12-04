@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simprints.core.DispatcherBG
+import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.permission.PermissionStatus
 import com.simprints.core.tools.extensions.area
 import com.simprints.core.tools.time.TimeHelper
@@ -19,11 +20,13 @@ import com.simprints.face.infra.basebiosdk.detection.Face
 import com.simprints.face.infra.basebiosdk.detection.FaceDetector
 import com.simprints.face.infra.biosdkresolver.ResolveFaceBioSdkUseCase
 import com.simprints.infra.config.store.ConfigRepository
+import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.FACE_AUTO_CAPTURE_IMAGING_DURATION_MILLIS_DEFAULT
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.FACE_CAPTURE_MAX_AREA_DEFAULT
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.FACE_CAPTURE_MAX_ROLL_DEGREES_DEFAULT
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.FACE_CAPTURE_MAX_YAW_DEGREES_DEFAULT
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.FACE_CAPTURE_MIN_AREA_DEFAULT
+import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation
 import com.simprints.infra.config.store.models.FaceConfiguration.SpoofCheckConfiguration
 import com.simprints.infra.config.store.models.FaceConfiguration.SpoofCheckMode
 import com.simprints.infra.config.store.models.FaceLightingConditionsAssessmentMode
@@ -106,6 +109,12 @@ internal class LiveFeedbackViewModel @Inject constructor(
     private var hasAutoRequestedPermission = false
 
     private val attemptRecorder = AutoCaptureAttemptRecorder(savedStateHandle, eventReporter, timeHelper, viewModelScope)
+    private val qualityRelaxation = QualityRelaxationTracker()
+
+    // Quality threshold the captures of the attempt are judged against, set when imaging starts.
+    // Null when quality relaxation does not run for the attempt.
+    @Volatile
+    private var imagingQualityThreshold: Float? = null
 
     private val phase: LiveFeedbackState.Phase
         get() = state.value.phase
@@ -166,9 +175,11 @@ internal class LiveFeedbackViewModel @Inject constructor(
         }
     }
 
+    /** @param flowType null when the flow is not known */
     fun initCapture(
         bioSdk: ModalitySdkType,
         samplesToCapture: Int,
+        flowType: FlowType? = null,
     ) {
         Simber.i("Initialise face detection", tag = FACE_CAPTURE)
         this.samplesToCapture = samplesToCapture
@@ -188,6 +199,27 @@ internal class LiveFeedbackViewModel @Inject constructor(
             )
             faceLightingCheck.configure(experimentalConfig)
             attemptRecorder.setLightingMode(faceLightingCheck.mode)
+            val relaxation = getQualityRelaxation(experimentalConfig, flowType)
+            qualityRelaxation.configure(relaxation, qualityThreshold)
+            attemptRecorder.setQualityRelaxation(relaxation?.mode, qualityThreshold)
+        }
+    }
+
+    /** Null when quality relaxation is off, not valid or does not cover the flow. */
+    private fun getQualityRelaxation(
+        experimentalConfig: ExperimentalProjectConfiguration,
+        flowType: FlowType?,
+    ): FaceAutoCaptureQualityRelaxation? = when (val result = experimentalConfig.faceAutoCaptureQualityRelaxation(qualityThreshold)) {
+        FaceAutoCaptureQualityRelaxation.ParseResult.Off -> null
+
+        is FaceAutoCaptureQualityRelaxation.ParseResult.Invalid -> {
+            Simber.i("Quality relaxation is off, its configuration is not valid: ${result.reason}", tag = FACE_CAPTURE)
+            null
+        }
+
+        is FaceAutoCaptureQualityRelaxation.ParseResult.Valid -> result.config.takeIf {
+            // Only log mode is supported so far: any other mode is off
+            it.mode == FaceAutoCaptureQualityRelaxation.Mode.LOG && it.appliesTo(flowType)
         }
     }
 
@@ -199,6 +231,7 @@ internal class LiveFeedbackViewModel @Inject constructor(
             isAutoCaptureHeldOff = true
             // End the attempt at the pause so paused time is not counted as a rejection
             attemptRecorder.finish()
+            qualityRelaxation.stopAttempt()
             emit(phase = LiveFeedbackState.Phase.NOT_STARTED, feedback = LiveFeedbackState.Feedback.NONE) // reset view
         }
     }
@@ -207,6 +240,8 @@ internal class LiveFeedbackViewModel @Inject constructor(
         // Single path for every new capture attempt
         captureAttemptTracker.onNewCaptureAttemptStarted()
         if (isAutoCapture) {
+            // Before the attempt, so that every frame of the attempt finds the relaxation started
+            qualityRelaxation.startAttempt(captureAttemptTracker.attemptNumber)
             attemptRecorder.start(captureAttemptTracker.attemptNumber)
             isAutoCaptureHeldOff = false
         } else {
@@ -259,10 +294,10 @@ internal class LiveFeedbackViewModel @Inject constructor(
         val targetFrameWidth = croppedBitmap.width
         val targetFrameHeight = croppedBitmap.height
         val potentialFace = faceDetector.analyze(croppedBitmap)
+        // Monotonic time, so a wall clock correction cannot stall the lighting check or the quality relaxation
+        val frameNowMs = captureStartTime.msSinceBoot ?: captureStartTime.ms
         // Measure before getFaceDetectionFromPotentialFace, which recycles the frame when there is no face
-        // Monotonic time, so a wall clock correction cannot stall the sampling interval or the hint debounce
-        val lightingNowMs = captureStartTime.msSinceBoot ?: captureStartTime.ms
-        val lighting = measureLightingIfDue(croppedBitmap, potentialFace, lightingNowMs)
+        val lighting = measureLightingIfDue(croppedBitmap, potentialFace, frameNowMs)
 
         val faceDetection = getFaceDetectionFromPotentialFace(originalBitmap, croppedBitmap, potentialFace)
         faceDetection.detectionStartTime = captureStartTime
@@ -271,8 +306,10 @@ internal class LiveFeedbackViewModel @Inject constructor(
         // Read once so frame recording and the imaging-start decision agree
         val isHeldOff = isAutoCaptureHeldOff
         val isCurrentAttempt = attempt === attemptRecorder.activeAttempt
-        val isLightingHintShown = updateLightingHint(faceDetection, isHeldOff, lightingNowMs)
+        val isLightingHintShown = updateLightingHint(faceDetection, isHeldOff, frameNowMs)
+        var relaxation: QualityRelaxationTracker.Decision? = null
         if (isAutoCapture && !isHeldOff && isCurrentAttempt && attempt != null) {
+            relaxation = qualityRelaxation.onFrame(attempt.attemptNb, faceDetection.toRelaxationFrame(), frameNowMs)
             attemptRecorder.record(
                 attempt = attempt,
                 faceDetection = faceDetection,
@@ -281,6 +318,7 @@ internal class LiveFeedbackViewModel @Inject constructor(
                 frameHeight = targetFrameHeight,
                 lighting = lighting,
                 isLightingHintShown = isLightingHintShown,
+                relaxation = relaxation,
             )
         }
 
@@ -297,6 +335,8 @@ internal class LiveFeedbackViewModel @Inject constructor(
                 ) {
                     newPhase = LiveFeedbackState.Phase.CAPTURING
                     captureImagingStartTime = captureStartTime.ms
+                    // Log mode changes nothing for capture, so the configured threshold stays in force
+                    imagingQualityThreshold = qualityThreshold.takeIf { relaxation != null }
                     autoCaptureImagingTimeoutJob = viewModelScope.launch {
                         delay(autoCaptureImagingDurationMillis)
                         finishCapture(captureAttemptTracker.attemptNumber)
@@ -352,6 +392,21 @@ internal class LiveFeedbackViewModel @Inject constructor(
         // Lighting stats are only recorded for auto-capture attempts, so log mode has nothing to do in manual capture
         if (!isAutoCapture && faceLightingCheck.mode == FaceLightingConditionsAssessmentMode.LOG) return null
         return faceLightingCheck.measureIfDue(croppedBitmap, potentialFace?.relativeBoundingBox, nowMs)
+    }
+
+    private fun FaceDetection.toRelaxationFrame(): QualityRelaxationTracker.Frame = when (status) {
+        FaceDetection.Status.NOFACE -> QualityRelaxationTracker.Frame.NoFace
+
+        FaceDetection.Status.TOOFAR,
+        FaceDetection.Status.TOOCLOSE,
+        FaceDetection.Status.OFFYAW,
+        FaceDetection.Status.OFFROLL,
+        -> QualityRelaxationTracker.Frame.OffTarget
+
+        FaceDetection.Status.BAD_QUALITY,
+        FaceDetection.Status.VALID,
+        FaceDetection.Status.VALID_CAPTURING,
+        -> QualityRelaxationTracker.Frame.OnTarget(quality = face?.quality ?: 0f, isTooDark = faceLightingCheck.isTooDark)
     }
 
     private fun updateLightingHint(
@@ -613,7 +668,14 @@ internal class LiveFeedbackViewModel @Inject constructor(
         attemptNumber: Int,
     ) {
         if (faceDetection == null) return
-        eventReporter.addCaptureEvents(faceDetection, attemptNumber, qualityThreshold, spoofCheckConfig, isAutoCapture = isAutoCapture)
+        eventReporter.addCaptureEvents(
+            faceDetection,
+            attemptNumber,
+            qualityThreshold,
+            spoofCheckConfig,
+            isAutoCapture = isAutoCapture,
+            effectiveQualityThreshold = imagingQualityThreshold,
+        )
     }
 
     override fun onCleared() {

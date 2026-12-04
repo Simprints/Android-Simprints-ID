@@ -123,6 +123,7 @@ internal class LiveFeedbackFragment : Fragment(R.layout.fragment_live_feedback) 
                 vm.initCapture(
                     bioSdk = mainVm.bioSDK,
                     samplesToCapture = mainVm.samplesToCapture,
+                    flowType = mainVm.flowType,
                 )
             }
         }
