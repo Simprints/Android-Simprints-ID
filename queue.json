@@ -3,6 +3,13 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
+        "reason": "PR #1886 'Fix sync cancellations being reported as errors' on branch crashbunny/sync-worker-cancellation-logged-as-error was already merged on 2026-11-12. Per the process, an existing PR means a human already decided, so nothing was redone. Any events still showing on 2026.2.x/2026.3.x builds probably come from releases cut before the merge; if they continue on later builds, that needs a fresh triage.",
+        "status": "skipped_existing",
+        "summary": "Existing PR for this root cause already found"
+      },
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -125,9 +132,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
       "root_cause": "Re-check: same versions (2026.3.0 builds) and similar volume as previous runs. Obfuscated JobCancellationException logged at error level when sync workers are cancelled by WorkManager (cancellation caught by generic catch and reported via Simber.e); main still logs these cancellations. No open PR.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
