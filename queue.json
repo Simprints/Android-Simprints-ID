@@ -139,6 +139,13 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/firebase-core-app-deleted-race",
+        "pr_url": null,
+        "reason": "Root cause already fixed on main by 60b994e4c6, e77e04ca53 and 0da9f42831 (all ancestors of origin/main): FirebaseAuthManager is now a @Singleton and getCurrentToken creates the getIdToken task inside synchronized(this) shared with tryToDeleteCoreApp/getCoreAuth (infra/auth-store/src/main/java/com/simprints/infra/authstore/db/FirebaseAuthManager.kt:26-27,72-76,158-160). Window events come only from 2024.1.x/2024.2.2 builds that predate the fix; it will reach users in the next release.",
+        "status": "failed",
+        "summary": "No change needed: getCurrentToken/tryToDeleteCoreApp race already fixed on main"
+      },
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -169,9 +176,10 @@
           "warning": null
         }
       ],
+      "pr_url": null,
       "root_cause": "Re-check: 'FirebaseApp was deleted' when getCurrentToken races tryToDeleteCoreApp; window events only on 2024.1.x/2024.2.2 builds. Fix merged on main (commits 60b994e4c6, e77e04ca53, 0da9f42831 create the token task under the core-app lock) but not yet in a release tag. No open PR.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "in_progress"
+      "status": "failed"
     }
   ],
   "night_id": "2026-12-06",
