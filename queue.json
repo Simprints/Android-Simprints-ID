@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -127,7 +127,7 @@
       ],
       "root_cause": "Re-check: same versions (2026.3.0 builds) and similar volume as previous runs. Obfuscated JobCancellationException logged at error level when sync workers are cancelled by WorkManager (cancellation caught by generic catch and reported via Simber.e); main still logs these cancellations. No open PR.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
