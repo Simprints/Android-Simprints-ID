@@ -3,6 +3,13 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
+        "reason": "PR #1886 from branch crashbunny/sync-worker-cancellation-logged-as-error is already merged (commit 17815420, an ancestor of origin/main). Simber.isSkippableException now filters CancellationException. The remaining events come from released builds (2026.2.0, 2026.3.0, 2026.3.2) that predate the fix and will stop once the next release ships.",
+        "status": "skipped_existing",
+        "summary": "Already fixed on main by PR #1886: Simber skips CancellationException (incl. TimeoutCancellationException) and EventUpSyncTask rethrows it."
+      },
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -102,9 +109,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
       "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds and similar volume (223 vs 182). Sync workers cancelled by WorkManager have their JobCancellationException caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12, commit 17815420) makes Simber skip CancellationException and rethrows it in EventUpSyncTask, so main no longer reports these; no release tag contains it yet (v2026.3.2 was cut without it), so events will continue until the next release ships.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "night_id": "2026-12-07",
