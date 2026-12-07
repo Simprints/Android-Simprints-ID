@@ -1502,6 +1502,7 @@ internal class LiveFeedbackViewModelTest {
         processFrames(fromMs = 4_000, untilMs = 4_000)
 
         assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.CAPTURING)
+        assertThat(viewModel.state.value.feedback).isEqualTo(LiveFeedbackState.Feedback.VALID)
         advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
         with(viewModel.sortedQualifyingCaptures.single()) {
             assertThat(face?.quality).isEqualTo(0.47f)

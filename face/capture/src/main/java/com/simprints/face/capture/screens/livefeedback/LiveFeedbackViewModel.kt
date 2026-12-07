@@ -338,6 +338,8 @@ internal class LiveFeedbackViewModel @Inject constructor(
                     newPhase = LiveFeedbackState.Phase.CAPTURING
                     captureImagingStartTime = captureStartTime.ms
                     imagingQualityThreshold = relaxation?.enforcedThreshold
+                    // Imaging starts with the kept frame, so show it as valid even though this frame is not
+                    if (relaxation?.promotedFrame != null) feedback = LiveFeedbackState.Feedback.VALID
                     autoCaptureImagingTimeoutJob = viewModelScope.launch {
                         delay(autoCaptureImagingDurationMillis)
                         finishCapture(captureAttemptTracker.attemptNumber)
