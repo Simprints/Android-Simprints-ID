@@ -200,8 +200,9 @@ internal class LiveFeedbackViewModel @Inject constructor(
             faceLightingCheck.configure(experimentalConfig)
             attemptRecorder.setLightingMode(faceLightingCheck.mode)
             val relaxation = getQualityRelaxation(experimentalConfig, flowType)
-            qualityRelaxation.configure(relaxation, qualityThreshold)
+            // Recorder first: a frame analysed in between could otherwise trigger the tracker while the recorder drops it
             attemptRecorder.setQualityRelaxation(relaxation?.mode, qualityThreshold)
+            qualityRelaxation.configure(relaxation, qualityThreshold)
         }
     }
 
