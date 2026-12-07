@@ -1,6 +1,5 @@
 package com.simprints.feature.logincheck.usecases
 
-import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.domain.tokenization.asTokenizableRaw
 import com.simprints.infra.authstore.AuthStore
 import io.mockk.MockKAnnotations
@@ -29,7 +28,7 @@ class UpdateStoredUserIdUseCaseTest {
 
         useCase("userId".asTokenizableRaw())
 
-        verify(exactly = 0) { authStore.setProperty("signedInUserId").value(any<TokenizableString.Raw>()) }
+        verify(exactly = 0) { authStore.signedInUserId = any() }
     }
 
     @Test
@@ -38,6 +37,6 @@ class UpdateStoredUserIdUseCaseTest {
 
         useCase("userId".asTokenizableRaw())
 
-        verify { authStore.setProperty("signedInUserId").value(any<TokenizableString.Raw>()) }
+        verify { authStore.signedInUserId = "userId".asTokenizableRaw() }
     }
 }
