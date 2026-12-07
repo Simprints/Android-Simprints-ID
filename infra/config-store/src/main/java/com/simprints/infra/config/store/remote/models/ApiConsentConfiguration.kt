@@ -14,6 +14,7 @@ internal data class ApiConsentConfiguration(
     val allowParentalConsent: Boolean,
     val generalPrompt: ConsentPromptConfiguration? = null,
     val parentalPrompt: ConsentPromptConfiguration? = null,
+    val texts: Map<String, ApiConsentLanguageTexts>? = null,
 ) {
     fun toDomain(): ConsentConfiguration = ConsentConfiguration(
         programName,
@@ -23,7 +24,20 @@ internal data class ApiConsentConfiguration(
         allowParentalConsent,
         generalPrompt?.toDomain(),
         parentalPrompt?.toDomain(),
+        texts?.mapValues { (_, value) -> value.toDomain() }.orEmpty(),
     )
+
+    @Keep
+    @Serializable
+    data class ApiConsentLanguageTexts(
+        val general: String,
+        val parental: String? = null,
+    ) {
+        fun toDomain(): ConsentConfiguration.ConsentLanguageTexts = ConsentConfiguration.ConsentLanguageTexts(
+            general = general,
+            parental = parental,
+        )
+    }
 
     @Keep
     @Serializable

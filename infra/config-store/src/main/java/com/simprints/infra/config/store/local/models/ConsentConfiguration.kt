@@ -13,7 +13,15 @@ internal fun ConsentConfiguration.toProto(): ProtoConsentConfiguration = ProtoCo
     .also {
         if (generalPrompt != null) it.generalPrompt = generalPrompt.toProto()
         if (parentalPrompt != null) it.parentalPrompt = parentalPrompt.toProto()
-    }.build()
+    }.putAllTexts(texts.mapValues { (_, value) -> value.toProto() })
+    .build()
+
+internal fun ConsentConfiguration.ConsentLanguageTexts.toProto(): ProtoConsentConfiguration.ProtoConsentLanguageTexts =
+    ProtoConsentConfiguration.ProtoConsentLanguageTexts
+        .newBuilder()
+        .setGeneral(general)
+        .also { if (parental != null) it.parental = parental }
+        .build()
 
 internal fun ConsentConfiguration.ConsentPromptConfiguration.toProto(): ProtoConsentConfiguration.ConsentPromptConfiguration =
     ProtoConsentConfiguration.ConsentPromptConfiguration
@@ -38,7 +46,14 @@ internal fun ProtoConsentConfiguration.toDomain(): ConsentConfiguration = Consen
     allowParentalConsent,
     hasGeneralPrompt().let { if (it) generalPrompt.toDomain() else null },
     hasParentalPrompt().let { if (it) parentalPrompt.toDomain() else null },
+    textsMap.mapValues { (_, value) -> value.toDomain() },
 )
+
+internal fun ProtoConsentConfiguration.ProtoConsentLanguageTexts.toDomain(): ConsentConfiguration.ConsentLanguageTexts =
+    ConsentConfiguration.ConsentLanguageTexts(
+        general = general,
+        parental = if (hasParental()) parental else null,
+    )
 
 internal fun ProtoConsentConfiguration.ConsentPromptConfiguration.toDomain(): ConsentConfiguration.ConsentPromptConfiguration =
     ConsentConfiguration.ConsentPromptConfiguration(

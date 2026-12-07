@@ -197,6 +197,12 @@ message ProtoConsentConfiguration {
     bool allow_parental_consent = 5;
     optional ConsentPromptConfiguration general_prompt = 6;
     optional ConsentPromptConfiguration parental_prompt = 7;
+    map<string, ProtoConsentLanguageTexts> texts = 8;
+
+    message ProtoConsentLanguageTexts {
+        string general = 1;
+        optional string parental = 2;
+    }
 
     message ConsentPromptConfiguration {
         ConsentEnrolmentVariant enrolment_variant = 1;

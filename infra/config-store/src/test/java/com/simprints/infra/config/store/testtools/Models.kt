@@ -91,6 +91,10 @@ internal val apiConsentConfiguration = ApiConsentConfiguration(
         privacyRights = false,
         confirmation = true,
     ),
+    texts = mapOf(
+        "en" to ApiConsentConfiguration.ApiConsentLanguageTexts(general = "general en", parental = "parental en"),
+        "fr" to ApiConsentConfiguration.ApiConsentLanguageTexts(general = "general fr", parental = null),
+    ),
 )
 
 internal val consentConfiguration = ConsentConfiguration(
@@ -112,6 +116,10 @@ internal val consentConfiguration = ConsentConfiguration(
         dataUsedForRAndD = false,
         privacyRights = false,
         confirmation = true,
+    ),
+    texts = mapOf(
+        "en" to ConsentConfiguration.ConsentLanguageTexts(general = "general en", parental = "parental en"),
+        "fr" to ConsentConfiguration.ConsentLanguageTexts(general = "general fr", parental = null),
     ),
 )
 internal val protoConsentConfiguration = ProtoConsentConfiguration
@@ -138,6 +146,19 @@ internal val protoConsentConfiguration = ProtoConsentConfiguration
             .setDataUsedForRAndD(false)
             .setPrivacyRights(false)
             .setConfirmation(true)
+            .build(),
+    ).putTexts(
+        "en",
+        ProtoConsentConfiguration.ProtoConsentLanguageTexts
+            .newBuilder()
+            .setGeneral("general en")
+            .setParental("parental en")
+            .build(),
+    ).putTexts(
+        "fr",
+        ProtoConsentConfiguration.ProtoConsentLanguageTexts
+            .newBuilder()
+            .setGeneral("general fr")
             .build(),
     ).build()
 

@@ -8,7 +8,13 @@ data class ConsentConfiguration(
     val allowParentalConsent: Boolean,
     val generalPrompt: ConsentPromptConfiguration?,
     val parentalPrompt: ConsentPromptConfiguration?,
+    val texts: Map<String, ConsentLanguageTexts> = emptyMap(),
 ) {
+    data class ConsentLanguageTexts(
+        val general: String,
+        val parental: String?,
+    )
+
     data class ConsentPromptConfiguration(
         val enrolmentVariant: ConsentEnrolmentVariant,
         val dataSharedWithPartner: Boolean,
