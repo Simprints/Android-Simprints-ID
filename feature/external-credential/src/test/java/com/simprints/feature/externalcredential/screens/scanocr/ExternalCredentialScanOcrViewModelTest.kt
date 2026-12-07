@@ -28,6 +28,7 @@ import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -97,6 +98,20 @@ internal class ExternalCredentialScanOcrViewModelTest {
             configRepository = configRepository,
             bgDispatcher = testCoroutineRule.testCoroutineDispatcher,
         )
+    }
+
+    @Test
+    fun `ocrConfig emits the loaded project configuration`() = runTest {
+        viewModel = initViewModel(
+            documentType = documentType,
+            customConfig = mapOf("ocrHighRes" to JsonPrimitive(true), "ocrCaptures" to JsonPrimitive(2)),
+        )
+
+        val config = viewModel.ocrConfig.first()
+
+        assertThat(config.useHighRes).isTrue()
+        assertThat(config.capturesRequired).isEqualTo(2)
+        assertThat(config.readFaydaBarcode).isFalse()
     }
 
     @Test
