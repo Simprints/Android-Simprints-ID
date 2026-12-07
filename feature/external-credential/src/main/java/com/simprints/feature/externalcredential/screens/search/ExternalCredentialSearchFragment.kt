@@ -20,6 +20,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.externalcredential.ExternalCredentialType
+import com.simprints.core.livedata.LiveDataEventObserver
 import com.simprints.core.livedata.LiveDataEventWithContentObserver
 import com.simprints.core.tools.extensions.hideKeyboard
 import com.simprints.feature.externalcredential.R
@@ -109,6 +110,10 @@ internal class ExternalCredentialSearchFragment : Fragment(R.layout.fragment_ext
             LiveDataEventWithContentObserver { result ->
                 mainViewModel.finish(result)
             },
+        )
+        viewModel.faceSdkInitFailed.observe(
+            viewLifecycleOwner,
+            LiveDataEventObserver { mainViewModel.faceSdkInitFailed() },
         )
     }
 

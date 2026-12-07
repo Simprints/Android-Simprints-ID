@@ -28,5 +28,11 @@ interface MatcherUseCase {
             val totalCandidates: Int,
             val matcherName: String,
         ) : MatcherState()
+
+        /**
+         * The face SDK was not initialised in this process, so matching did not run.
+         * Callers should not treat this as "no matches" and show an error instead.
+         */
+        data object SdkNotInitialized : MatcherState()
     }
 }

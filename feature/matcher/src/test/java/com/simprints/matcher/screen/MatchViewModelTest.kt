@@ -77,6 +77,7 @@ internal class MatchViewModelTest {
         cb1 = slot()
 
         every { timeHelper.now() } returns Timestamp(0L)
+        coEvery { ensureFaceSdkInitialized(any(), any()) } returns true
 
         viewModel = MatchViewModel(
             faceMatcherUseCase,
@@ -435,6 +436,35 @@ internal class MatchViewModelTest {
             ensureFaceSdkInitialized.invoke(activity, ModalitySdkType.RANK_ONE)
             faceMatcherUseCase.invoke(any(), any())
         }
+    }
+
+    @Test
+    fun `reports face SDK init failure and does not match when face SDK cannot be initialised`() = runTest {
+        coEvery { ensureFaceSdkInitialized(any(), any()) } returns false
+        val initFailed = viewModel.faceSdkInitFailed.test()
+
+        viewModel.setupMatch(createMatchParams(Modality.FACE, ModalitySdkType.RANK_ONE), activity)
+        advanceUntilIdle()
+
+        assertThat(initFailed.valueHistory()).hasSize(1)
+        verify(exactly = 0) { faceMatcherUseCase.invoke(any(), any()) }
+        assertThat(viewModel.isMatcherRunning).isTrue()
+    }
+
+    @Test
+    fun `reports face SDK init failure when matcher reports SDK not initialised`() = runTest {
+        every { faceMatcherUseCase.invoke(any(), any()) } returns flow {
+            emit(MatcherUseCase.MatcherState.SdkNotInitialized)
+        }
+        val initFailed = viewModel.faceSdkInitFailed.test()
+        val responses = viewModel.matchResponse.test()
+
+        viewModel.setupMatch(createMatchParams(Modality.FACE, ModalitySdkType.RANK_ONE), activity)
+        advanceUntilIdle()
+
+        assertThat(initFailed.valueHistory()).hasSize(1)
+        assertThat(responses.valueHistory()).isEmpty()
+        coVerify(exactly = 0) { saveMatchEvent.invoke(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test

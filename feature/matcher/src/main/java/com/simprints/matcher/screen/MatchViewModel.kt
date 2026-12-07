@@ -5,6 +5,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.simprints.core.livedata.LiveDataEvent
+import com.simprints.core.livedata.send
 import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.comparison.ComparisonResult
 import com.simprints.core.livedata.LiveDataEventWithContent
@@ -50,6 +52,10 @@ internal class MatchViewModel @Inject constructor(
         get() = _matchResponse
     private val _matchResponse = MutableLiveData<LiveDataEventWithContent<MatchResult>>()
 
+    val faceSdkInitFailed: LiveData<LiveDataEvent>
+        get() = _faceSdkInitFailed
+    private val _faceSdkInitFailed = MutableLiveData<LiveDataEvent>()
+
     fun setupMatch(
         params: MatchParams,
         activity: Activity,
@@ -59,8 +65,10 @@ internal class MatchViewModel @Inject constructor(
         isInitialized = true
 
         // Face SDK may not be initialised if the process was restored after face capture
-        if (params.bioSdk.modality() == Modality.FACE) {
-            ensureFaceSdkInitialized(activity, params.bioSdk)
+        if (params.bioSdk.modality() == Modality.FACE && !ensureFaceSdkInitialized(activity, params.bioSdk)) {
+            // Matching is not started, isMatcherRunning stays true so it is not retried before the error is shown
+            _faceSdkInitFailed.send()
+            return@launch
         }
         // Matching runs in a separate coroutine so that the activity reference is released as soon as initialisation is done
         runMatch(params)
@@ -88,6 +96,10 @@ internal class MatchViewModel @Inject constructor(
 
                 is MatcherUseCase.MatcherState.LoadingStarted -> {
                     _matchState.postValue(MatchState.LoadingCandidates(matcherState.totalCandidates, loaded = 0))
+                }
+
+                MatcherUseCase.MatcherState.SdkNotInitialized -> {
+                    _faceSdkInitFailed.send()
                 }
 
                 is MatcherUseCase.MatcherState.Success -> {

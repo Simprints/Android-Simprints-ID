@@ -42,10 +42,10 @@ internal class EnsureFaceSdkInitializedUseCaseTest {
     }
 
     @Test
-    fun `does nothing when SDK is already initialised`() = runTest {
+    fun `returns true without initialising when SDK is already initialised`() = runTest {
         every { initializer.isInitialized } returns true
 
-        useCase(activity, ModalitySdkType.RANK_ONE)
+        assertThat(useCase(activity, ModalitySdkType.RANK_ONE)).isTrue()
 
         coVerify(exactly = 0) { licenseRepository.getCachedLicense(any()) }
         verify(exactly = 0) { initializer.tryInitWithLicense(any(), any()) }
@@ -57,7 +57,7 @@ internal class EnsureFaceSdkInitializedUseCaseTest {
         coEvery { licenseRepository.getCachedLicense(Vendor.RankOne) } returns License(null, LICENSE, LicenseVersion.UNLIMITED)
         every { initializer.tryInitWithLicense(activity, LICENSE) } returns true
 
-        useCase(activity, ModalitySdkType.RANK_ONE)
+        assertThat(useCase(activity, ModalitySdkType.RANK_ONE)).isTrue()
 
         verify { initializer.tryInitWithLicense(activity, LICENSE) }
     }
@@ -67,32 +67,50 @@ internal class EnsureFaceSdkInitializedUseCaseTest {
         every { initializer.isInitialized } returns false
         every { initializer.tryInitWithLicense(activity, "") } returns true
 
-        useCase(activity, ModalitySdkType.SIM_FACE)
+        assertThat(useCase(activity, ModalitySdkType.SIM_FACE)).isTrue()
 
         coVerify(exactly = 0) { licenseRepository.getCachedLicense(any()) }
         verify { initializer.tryInitWithLicense(activity, "") }
     }
 
     @Test
-    fun `throws when RANK_ONE license is not cached`() = runTest {
+    fun `returns false when RANK_ONE license is not cached`() = runTest {
         every { initializer.isInitialized } returns false
         coEvery { licenseRepository.getCachedLicense(Vendor.RankOne) } returns null
 
-        val error = runCatching { useCase(activity, ModalitySdkType.RANK_ONE) }.exceptionOrNull()
+        assertThat(useCase(activity, ModalitySdkType.RANK_ONE)).isFalse()
 
-        assertThat(error).isInstanceOf(IllegalStateException::class.java)
         verify(exactly = 0) { initializer.tryInitWithLicense(any(), any()) }
     }
 
     @Test
-    fun `throws when SDK fails to initialise`() = runTest {
+    fun `returns false without initialising when RANK_ONE license has expired`() = runTest {
+        every { initializer.isInitialized } returns false
+        coEvery { licenseRepository.getCachedLicense(Vendor.RankOne) } returns
+            License("2000-01-01T00:00:00Z", LICENSE, LicenseVersion.UNLIMITED)
+
+        assertThat(useCase(activity, ModalitySdkType.RANK_ONE)).isFalse()
+
+        verify(exactly = 0) { initializer.tryInitWithLicense(any(), any()) }
+    }
+
+    @Test
+    fun `returns false without initialising when RANK_ONE license is empty`() = runTest {
+        every { initializer.isInitialized } returns false
+        coEvery { licenseRepository.getCachedLicense(Vendor.RankOne) } returns License(null, "", LicenseVersion.UNLIMITED)
+
+        assertThat(useCase(activity, ModalitySdkType.RANK_ONE)).isFalse()
+
+        verify(exactly = 0) { initializer.tryInitWithLicense(any(), any()) }
+    }
+
+    @Test
+    fun `returns false when SDK fails to initialise`() = runTest {
         every { initializer.isInitialized } returns false
         coEvery { licenseRepository.getCachedLicense(Vendor.RankOne) } returns License(null, LICENSE, LicenseVersion.UNLIMITED)
         every { initializer.tryInitWithLicense(any(), any()) } returns false
 
-        val error = runCatching { useCase(activity, ModalitySdkType.RANK_ONE) }.exceptionOrNull()
-
-        assertThat(error).isInstanceOf(IllegalStateException::class.java)
+        assertThat(useCase(activity, ModalitySdkType.RANK_ONE)).isFalse()
     }
 
     private companion object {

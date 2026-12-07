@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.simprints.core.domain.permission.PermissionStatus
+import com.simprints.core.livedata.LiveDataEventObserver
 import com.simprints.core.livedata.LiveDataEventWithContentObserver
 import com.simprints.core.tools.extensions.applicationSettingsIntent
 import com.simprints.core.tools.extensions.hasPermission
@@ -126,6 +127,16 @@ internal class MatchFragment : Fragment(R.layout.fragment_matcher) {
                 if (findNavController().currentDestination?.id == R.id.matcherFragment) {
                     findNavController().finishWithResult(this, it)
                 }
+            },
+        )
+        viewModel.faceSdkInitFailed.observe(
+            viewLifecycleOwner,
+            LiveDataEventObserver {
+                findNavController().navigateSafely(
+                    this,
+                    R.id.action_global_errorFragment,
+                    InvalidFaceLicenseAlert.toAlertArgs(),
+                )
             },
         )
         viewModel.matchState.observe(viewLifecycleOwner) { matchState ->

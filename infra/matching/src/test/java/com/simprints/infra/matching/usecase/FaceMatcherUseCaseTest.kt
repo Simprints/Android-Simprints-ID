@@ -191,30 +191,28 @@ internal class FaceMatcherUseCaseTest {
     }
 
     @Test
-    fun `Fails without matching when face SDK is not initialised`() = runTest {
+    fun `Reports SdkNotInitialized without matching when face SDK is not initialised`() = runTest {
         coEvery { resolveFaceBioSdk(any()).initializer.isInitialized } returns false
         coEvery { enrolmentRecordRepository.count(any(), any()) } returns 1
 
-        val error = runCatching {
-            useCase
-                .invoke(
-                    MatchParams(
-                        probeReference = BiometricReferenceCapture(
-                            referenceId = "referenceId",
-                            modality = Modality.FACE,
-                            format = "format",
-                            templates = listOf(BiometricTemplateCapture(captureEventId = "faceId", template = byteArrayOf(1, 2, 3))),
-                        ),
-                        bioSdk = ModalitySdkType.RANK_ONE,
-                        flowType = FlowType.VERIFY,
-                        queryForCandidates = EnrolmentRecordQuery(),
-                        biometricDataSource = BiometricDataSource.Simprints,
+        val results = useCase
+            .invoke(
+                MatchParams(
+                    probeReference = BiometricReferenceCapture(
+                        referenceId = "referenceId",
+                        modality = Modality.FACE,
+                        format = "format",
+                        templates = listOf(BiometricTemplateCapture(captureEventId = "faceId", template = byteArrayOf(1, 2, 3))),
                     ),
-                    project,
-                ).toList()
-        }.exceptionOrNull()
+                    bioSdk = ModalitySdkType.RANK_ONE,
+                    flowType = FlowType.VERIFY,
+                    queryForCandidates = EnrolmentRecordQuery(),
+                    biometricDataSource = BiometricDataSource.Simprints,
+                ),
+                project,
+            ).toList()
 
-        assertThat(error).isInstanceOf(IllegalStateException::class.java)
+        assertThat(results).containsExactly(MatcherUseCase.MatcherState.SdkNotInitialized)
         coVerify(exactly = 0) { faceMatcher.getHighestComparisonScoreForCandidate(any()) }
         coVerify(exactly = 0) { enrolmentRecordRepository.loadCandidateRecords(any(), any(), any(), any(), any(), any()) }
     }

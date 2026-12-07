@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simprints.core.domain.externalcredential.ExternalCredentialType
 import com.simprints.core.domain.tokenization.TokenizableString
+import com.simprints.core.livedata.LiveDataEvent
 import com.simprints.core.livedata.LiveDataEventWithContent
 import com.simprints.core.livedata.send
 import com.simprints.core.tools.time.TimeHelper
@@ -40,6 +41,10 @@ internal class ExternalCredentialViewModel @Inject internal constructor(
     val finishEvent: LiveData<LiveDataEventWithContent<ExternalCredentialSearchResult>>
         get() = _finishEvent
     private val _finishEvent = MutableLiveData<LiveDataEventWithContent<ExternalCredentialSearchResult>>()
+
+    val faceSdkInitFailedEvent: LiveData<LiveDataEvent>
+        get() = _faceSdkInitFailedEvent
+    private val _faceSdkInitFailedEvent = MutableLiveData<LiveDataEvent>()
     private var state: ExternalCredentialState = ExternalCredentialState.EMPTY
         set(value) {
             field = value
@@ -141,6 +146,10 @@ internal class ExternalCredentialViewModel @Inject internal constructor(
                 selectionEventId = selectionEventId,
             )
         }
+    }
+
+    fun faceSdkInitFailed() {
+        _faceSdkInitFailedEvent.send()
     }
 
     fun finish(result: ExternalCredentialSearchResult) {

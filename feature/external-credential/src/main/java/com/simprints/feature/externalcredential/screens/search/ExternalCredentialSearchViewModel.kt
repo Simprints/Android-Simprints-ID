@@ -11,6 +11,7 @@ import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.externalcredential.ExternalCredentialType
 import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.domain.tokenization.asTokenizableRaw
+import com.simprints.core.livedata.LiveDataEvent
 import com.simprints.core.livedata.LiveDataEventWithContent
 import com.simprints.core.livedata.send
 import com.simprints.core.tools.time.TimeHelper
@@ -36,6 +37,7 @@ import com.simprints.infra.matching.usecase.EnsureFaceSdkInitializedUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import com.simprints.infra.resources.R as IDR
 
@@ -61,6 +63,10 @@ internal class ExternalCredentialSearchViewModel @AssistedInject constructor(
     val finishEvent: LiveData<LiveDataEventWithContent<ExternalCredentialSearchResult>>
         get() = _finishEvent
     private val _finishEvent = MutableLiveData<LiveDataEventWithContent<ExternalCredentialSearchResult>>()
+
+    val faceSdkInitFailed: LiveData<LiveDataEvent>
+        get() = _faceSdkInitFailed
+    private val _faceSdkInitFailed = MutableLiveData<LiveDataEvent>()
     private var state: SearchCredentialState =
         SearchCredentialState.buildInitial(scannedCredentialResult, externalCredentialParams.flowType)
         set(value) {
@@ -78,6 +84,10 @@ internal class ExternalCredentialSearchViewModel @AssistedInject constructor(
 
     private var isSearchStarted = false
 
+    // Completed with true once the face SDKs needed for matching are initialised (or none are needed).
+    // Every search waits for it, as face matching fails if the SDK is not initialised yet.
+    private val faceSdksReady = CompletableDeferred<Boolean>()
+
     /**
      * Starts the initial search. Needs the [activity] to make sure that face SDKs are initialised before matching,
      * as the process might have been restored after face capture. The reference is not kept once initialisation is done.
@@ -86,19 +96,24 @@ internal class ExternalCredentialSearchViewModel @AssistedInject constructor(
         if (isSearchStarted) return
         isSearchStarted = true
         viewModelScope.launch {
-            initFaceSdksForMatching(activity)
+            val isReady = initFaceSdksForMatching(activity)
+            faceSdksReady.complete(isReady)
+            if (!isReady) {
+                _faceSdkInitFailed.send()
+                return@launch
+            }
             // Search runs in a separate coroutine so that the activity reference is released as soon as initialisation is done
             launchInitialSearch()
         }
     }
 
-    private suspend fun initFaceSdksForMatching(activity: Activity) {
-        if (externalCredentialParams.probeReferences.none { it.modality == Modality.FACE }) return
+    private suspend fun initFaceSdksForMatching(activity: Activity): Boolean {
+        if (externalCredentialParams.probeReferences.none { it.modality == Modality.FACE }) return true
         val projectConfig = configRepository.getProjectConfiguration()
-        if (Modality.FACE !in projectConfig.general.matchingModalities) return
-        projectConfig
+        if (Modality.FACE !in projectConfig.general.matchingModalities) return true
+        return projectConfig
             .getSdkListForAgeGroup(Modality.FACE, externalCredentialParams.ageGroup)
-            .forEach { ensureFaceSdkInitialized(activity, it) }
+            .all { ensureFaceSdkInitialized(activity, it) }
     }
 
     private fun launchInitialSearch() = viewModelScope.launch {
@@ -125,6 +140,8 @@ internal class ExternalCredentialSearchViewModel @AssistedInject constructor(
                         displayedCredential = credential,
                     )
                 }
+                // The update can be confirmed while face SDKs are still being initialised by the initial search
+                if (!faceSdksReady.await()) return@launch
                 searchSubjectsLinkedToCredential(project, credential)
             }
         }

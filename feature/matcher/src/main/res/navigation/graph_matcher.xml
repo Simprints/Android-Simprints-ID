@@ -13,6 +13,13 @@
             app:argType="com.simprints.core.domain.step.StepParams" />
     </fragment>
 
+    <include app:graph="@navigation/graph_alert" />
+    <action
+        android:id="@+id/action_global_errorFragment"
+        app:destination="@id/graph_alert"
+        app:popUpTo="@id/matcherFragment"
+        app:popUpToInclusive="true" />
+
     <include app:graph="@navigation/graph_exit_form" />
     <action
         android:id="@+id/action_global_refusalFragment"

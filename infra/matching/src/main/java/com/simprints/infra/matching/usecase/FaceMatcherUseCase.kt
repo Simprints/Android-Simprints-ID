@@ -66,9 +66,15 @@ class FaceMatcherUseCase @Inject constructor(
             return@channelFlow
         }
 
-        // Fail with a clear error instead of calling into a native SDK that was never initialised in this process
-        check(bioSdk.initializer.isInitialized) {
-            "Face SDK ${matchParams.bioSdk} is not initialised, call EnsureFaceSdkInitializedUseCase before matching"
+        // Do not call into a native SDK that was never initialised in this process, report it to the caller instead
+        if (!bioSdk.initializer.isInitialized) {
+            Simber.e(
+                "Face SDK ${matchParams.bioSdk} is not initialised",
+                IllegalStateException("Face SDK ${matchParams.bioSdk} is not initialised, call EnsureFaceSdkInitializedUseCase first"),
+                tag = crashReportTag,
+            )
+            send(MatcherState.SdkNotInitialized)
+            return@channelFlow
         }
 
         Simber.i("Matching candidates", tag = crashReportTag)

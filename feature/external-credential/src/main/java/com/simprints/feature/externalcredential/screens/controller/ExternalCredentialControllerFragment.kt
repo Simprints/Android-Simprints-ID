@@ -7,6 +7,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
+import com.simprints.core.livedata.LiveDataEventObserver
 import com.simprints.core.livedata.LiveDataEventWithContentObserver
 import com.simprints.feature.exitform.ExitFormContract
 import com.simprints.feature.exitform.ExitFormResult
@@ -70,6 +71,16 @@ internal class ExternalCredentialControllerFragment : Fragment(R.layout.fragment
             viewLifecycleOwner,
             LiveDataEventWithContentObserver { result ->
                 findNavController().finishWithResult(this, result)
+            },
+        )
+        viewModel.faceSdkInitFailedEvent.observe(
+            viewLifecycleOwner,
+            LiveDataEventObserver {
+                findNavController().navigateSafely(
+                    this,
+                    R.id.action_global_errorFragment,
+                    InvalidFaceLicenseAlert.toAlertArgs(),
+                )
             },
         )
     }

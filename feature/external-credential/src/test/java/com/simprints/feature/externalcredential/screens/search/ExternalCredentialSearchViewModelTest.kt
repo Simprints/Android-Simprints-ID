@@ -32,7 +32,10 @@ import com.simprints.infra.matching.usecase.EnsureFaceSdkInitializedUseCase
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -98,6 +101,19 @@ internal class ExternalCredentialSearchViewModelTest {
         coJustRun { eventsTracker.saveSearchEvent(any(), any(), any()) }
         coJustRun { eventsTracker.saveConfirmation(any(), any()) }
         every { tokenizationProcessor.encrypt(any(), any(), any()) } returns mockk<TokenizableString.Tokenized>()
+        coEvery { ensureFaceSdkInitialized(any(), any()) } returns true
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic("com.simprints.infra.config.store.models.ProjectConfigurationKt")
+    }
+
+    private fun mockFaceMatching() {
+        mockkStatic("com.simprints.infra.config.store.models.ProjectConfigurationKt")
+        every { externalCredentialParams.probeReferences } returns listOf(mockk { every { modality } returns Modality.FACE })
+        every { projectConfig.general.matchingModalities } returns listOf(Modality.FACE)
+        every { projectConfig.getSdkListForAgeGroup(Modality.FACE, any()) } returns listOf(ModalitySdkType.RANK_ONE)
     }
 
     fun createViewModel() = ExternalCredentialSearchViewModel(
@@ -128,6 +144,52 @@ internal class ExternalCredentialSearchViewModelTest {
             ensureFaceSdkInitialized.invoke(activity, ModalitySdkType.SIM_FACE)
             enrolmentRecordRepository.load(any())
         }
+    }
+
+    @Test
+    fun `reports face SDK init failure and does not search when face SDK cannot be initialised`() = runTest {
+        mockFaceMatching()
+        coEvery { ensureFaceSdkInitialized(any(), any()) } returns false
+
+        viewModel = createViewModel()
+        val initFailed = viewModel.faceSdkInitFailed.test()
+        advanceUntilIdle()
+
+        assertThat(initFailed.valueHistory()).hasSize(1)
+        coVerify(exactly = 0) { enrolmentRecordRepository.load(any()) }
+        coVerify(exactly = 0) { matchCandidatesUseCase(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `confirmCredentialUpdate waits for face SDK initialisation before searching`() = runTest {
+        mockFaceMatching()
+        val initGate = CompletableDeferred<Boolean>()
+        coEvery { ensureFaceSdkInitialized(any(), any()) } coAnswers { initGate.await() }
+        coEvery { enrolmentRecordRepository.load(any()) } returns emptyList()
+
+        viewModel = createViewModel()
+        viewModel.confirmCredentialUpdate("newCredential")
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { enrolmentRecordRepository.load(any()) }
+
+        initGate.complete(true)
+        advanceUntilIdle()
+
+        // Initial search and the search for the updated credential
+        coVerify(exactly = 2) { enrolmentRecordRepository.load(any()) }
+    }
+
+    @Test
+    fun `confirmCredentialUpdate does not search when face SDK cannot be initialised`() = runTest {
+        mockFaceMatching()
+        coEvery { ensureFaceSdkInitialized(any(), any()) } returns false
+
+        viewModel = createViewModel()
+        viewModel.confirmCredentialUpdate("newCredential")
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { enrolmentRecordRepository.load(any()) }
     }
 
     @Test
