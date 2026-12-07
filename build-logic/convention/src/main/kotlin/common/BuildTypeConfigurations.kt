@@ -7,7 +7,7 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.extra
-import org.jetbrains.kotlin.konan.file.File
+import java.io.File
 
 fun NamedDomainObjectContainer<LibraryBuildType>.configureDebugModeBuildTypes() {
     getByName(BuildTypes.RELEASE) {

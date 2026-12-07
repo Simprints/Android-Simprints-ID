@@ -1,5 +1,5 @@
 [versions]
-kotlin_version = "2.4.21"
+kotlin_version = "2.5.0"
 kotlin_coroutine_version = "1.11.0"
 ksp_version = "2.3.15"
 kotlin_serialization_version = "1.13.0"
@@ -77,7 +77,7 @@ uiAutomator_version = "2.4.1"
 jacoco_version = "0.8.16"
 
 sonar_plugin_version = "7.6.0.18749"
-realm_version = "4.0.4"
+realm_version = "4.0.5"
 protobuf_plugin_version = "0.10.1"
 deps_graph_version = "0.8.0"
 tink_version = "1.24.0"
