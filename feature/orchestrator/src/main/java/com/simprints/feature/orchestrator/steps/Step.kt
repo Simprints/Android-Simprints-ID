@@ -10,7 +10,6 @@ import com.simprints.core.domain.step.StepParams
 import com.simprints.core.domain.step.StepResult
 import com.simprints.face.capture.FaceCaptureParams
 import com.simprints.feature.alert.AlertResult
-import com.simprints.feature.consent.ConsentParams
 import com.simprints.feature.consent.ConsentResult
 import com.simprints.feature.enrollast.EnrolLastBiometricParams
 import com.simprints.feature.enrollast.EnrolLastBiometricResult
@@ -91,7 +90,6 @@ val orchestratorSerializersModule = SerializersModule {
     // Register all StepParams subclasses
     polymorphic(StepParams::class) {
         subclass(LoginParams::class)
-        subclass(ConsentParams::class)
         subclass(FetchSubjectParams::class)
         subclass(SelectSubjectParams::class)
         subclass(ValidateSubjectPoolFragmentParams::class)

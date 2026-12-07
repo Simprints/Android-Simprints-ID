@@ -5,7 +5,6 @@ import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.common.Modality
 import com.simprints.face.capture.FaceCaptureContract
 import com.simprints.feature.consent.ConsentContract
-import com.simprints.feature.consent.ConsentType
 import com.simprints.feature.enrollast.EnrolLastBiometricContract
 import com.simprints.feature.externalcredential.ExternalCredentialContract
 import com.simprints.feature.externalcredential.ExternalCredentialSearchResult
@@ -51,7 +50,7 @@ internal class BuildStepsUseCase @Inject constructor(
             listOf(
                 buildSetupStep(),
                 buildAgeSelectionStepIfNeeded(action, projectConfiguration),
-                buildConsentStepIfNeeded(ConsentType.ENROL, projectConfiguration),
+                buildConsentStepIfNeeded(projectConfiguration),
                 buildCaptureAndMatchStepsForEnrol(action, projectConfiguration, enrolmentSubjectId = enrolmentSubjectId),
             )
         }
@@ -69,7 +68,7 @@ internal class BuildStepsUseCase @Inject constructor(
                     mode = ValidateSubjectPoolFragmentParams.ValidationMode.IDENTIFICATION,
                 ),
                 buildAgeSelectionStepIfNeeded(action, projectConfiguration),
-                buildConsentStepIfNeeded(ConsentType.IDENTIFY, projectConfiguration),
+                buildConsentStepIfNeeded(projectConfiguration),
                 buildCaptureAndMatchStepsForIdentify(
                     action = action,
                     projectConfiguration = projectConfiguration,
@@ -90,7 +89,7 @@ internal class BuildStepsUseCase @Inject constructor(
                     callerPackageName = action.actionIdentifier.callerPackageName,
                     metadata = action.metadata,
                 ),
-                buildConsentStepIfNeeded(ConsentType.VERIFY, projectConfiguration),
+                buildConsentStepIfNeeded(projectConfiguration),
                 buildCaptureAndMatchStepsForVerify(action, projectConfiguration),
             )
         }
@@ -334,16 +333,12 @@ internal class BuildStepsUseCase @Inject constructor(
         is BiometricDataSource.CommCare -> emptyList()
     }
 
-    private fun buildConsentStepIfNeeded(
-        consentType: ConsentType,
-        projectConfiguration: ProjectConfiguration,
-    ) = if (projectConfiguration.consent.collectConsent) {
+    private fun buildConsentStepIfNeeded(projectConfiguration: ProjectConfiguration) = if (projectConfiguration.consent.collectConsent) {
         listOf(
             Step(
                 id = StepId.CONSENT,
                 navigationActionId = R.id.action_orchestratorFragment_to_consent,
                 destinationId = ConsentContract.DESTINATION,
-                params = ConsentContract.getParams(consentType),
             ),
         )
     } else {
