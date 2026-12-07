@@ -1,7 +1,7 @@
 package com.simprints.infra.config.store.local.migrations.models
 
 import androidx.annotation.Keep
-import com.simprints.infra.config.store.models.ConsentConfiguration
+import com.simprints.infra.config.store.local.models.ProtoConsentConfiguration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -17,15 +17,17 @@ data class ParentalConsentOptions(
     @SerialName("consent_parent_privacy_rights") var consentParentPrivacyRights: Boolean = true,
     @SerialName("consent_parent_confirmation") var consentParentConfirmation: Boolean = true,
 ) {
-    fun toDomain(): ConsentConfiguration.ConsentPromptConfiguration = ConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = if (consentParentEnrolOnly) {
-            ConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY
-        } else {
-            ConsentConfiguration.ConsentEnrolmentVariant.STANDARD
-        },
-        dataSharedWithPartner = consentParentShareDataYes,
-        dataUsedForRAndD = consentParentCollectYes,
-        privacyRights = consentParentPrivacyRights,
-        confirmation = consentParentConfirmation,
-    )
+    fun toProto(): ProtoConsentConfiguration.ConsentPromptConfiguration = ProtoConsentConfiguration.ConsentPromptConfiguration
+        .newBuilder()
+        .setEnrolmentVariant(
+            if (consentParentEnrolOnly) {
+                ProtoConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY
+            } else {
+                ProtoConsentConfiguration.ConsentEnrolmentVariant.STANDARD
+            },
+        ).setDataSharedWithPartner(consentParentShareDataYes)
+        .setDataUsedForRAndD(consentParentCollectYes)
+        .setPrivacyRights(consentParentPrivacyRights)
+        .setConfirmation(consentParentConfirmation)
+        .build()
 }

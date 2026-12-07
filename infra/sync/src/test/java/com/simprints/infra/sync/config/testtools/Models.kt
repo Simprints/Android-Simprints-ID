@@ -83,25 +83,9 @@ internal val fingerprintConfiguration = FingerprintConfiguration(
 )
 
 internal val consentConfiguration = ConsentConfiguration(
-    programName = "programName",
-    organizationName = "organizationName",
     collectConsent = true,
     displaySimprintsLogo = false,
     allowParentalConsent = false,
-    generalPrompt = ConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = ConsentConfiguration.ConsentEnrolmentVariant.STANDARD,
-        dataSharedWithPartner = true,
-        dataUsedForRAndD = false,
-        privacyRights = true,
-        confirmation = true,
-    ),
-    parentalPrompt = ConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = ConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY,
-        dataSharedWithPartner = true,
-        dataUsedForRAndD = false,
-        privacyRights = false,
-        confirmation = true,
-    ),
 )
 
 internal val simprintsUpSyncConfigurationConfiguration = UpSynchronizationConfiguration.SimprintsUpSynchronizationConfiguration(

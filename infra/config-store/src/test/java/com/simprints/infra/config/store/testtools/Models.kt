@@ -72,25 +72,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
 internal val apiConsentConfiguration = ApiConsentConfiguration(
-    programName = "programName",
-    organizationName = "organizationName",
     collectConsent = true,
     displaySimprintsLogo = false,
     allowParentalConsent = false,
-    generalPrompt = ApiConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = ApiConsentConfiguration.ConsentEnrolmentVariant.STANDARD,
-        dataSharedWithPartner = true,
-        dataUsedForRAndD = false,
-        privacyRights = true,
-        confirmation = true,
-    ),
-    parentalPrompt = ApiConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = ApiConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY,
-        dataSharedWithPartner = true,
-        dataUsedForRAndD = false,
-        privacyRights = false,
-        confirmation = true,
-    ),
     texts = mapOf(
         "en" to ApiConsentConfiguration.ApiConsentLanguageTexts(general = "general en", parental = "parental en"),
         "fr" to ApiConsentConfiguration.ApiConsentLanguageTexts(general = "general fr", parental = null),
@@ -98,25 +82,9 @@ internal val apiConsentConfiguration = ApiConsentConfiguration(
 )
 
 internal val consentConfiguration = ConsentConfiguration(
-    programName = "programName",
-    organizationName = "organizationName",
     collectConsent = true,
     displaySimprintsLogo = false,
     allowParentalConsent = false,
-    generalPrompt = ConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = ConsentConfiguration.ConsentEnrolmentVariant.STANDARD,
-        dataSharedWithPartner = true,
-        dataUsedForRAndD = false,
-        privacyRights = true,
-        confirmation = true,
-    ),
-    parentalPrompt = ConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant = ConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY,
-        dataSharedWithPartner = true,
-        dataUsedForRAndD = false,
-        privacyRights = false,
-        confirmation = true,
-    ),
     texts = mapOf(
         "en" to ConsentConfiguration.ConsentLanguageTexts(general = "general en", parental = "parental en"),
         "fr" to ConsentConfiguration.ConsentLanguageTexts(general = "general fr", parental = null),
@@ -124,30 +92,10 @@ internal val consentConfiguration = ConsentConfiguration(
 )
 internal val protoConsentConfiguration = ProtoConsentConfiguration
     .newBuilder()
-    .setProgramName("programName")
-    .setOrganizationName("organizationName")
     .setCollectConsent(true)
     .setDisplaySimprintsLogo(false)
     .setAllowParentalConsent(false)
-    .setGeneralPrompt(
-        ProtoConsentConfiguration.ConsentPromptConfiguration
-            .newBuilder()
-            .setEnrolmentVariant(ProtoConsentConfiguration.ConsentEnrolmentVariant.STANDARD)
-            .setDataSharedWithPartner(true)
-            .setDataUsedForRAndD(false)
-            .setPrivacyRights(true)
-            .setConfirmation(true)
-            .build(),
-    ).setParentalPrompt(
-        ProtoConsentConfiguration.ConsentPromptConfiguration
-            .newBuilder()
-            .setEnrolmentVariant(ProtoConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY)
-            .setDataSharedWithPartner(true)
-            .setDataUsedForRAndD(false)
-            .setPrivacyRights(false)
-            .setConfirmation(true)
-            .build(),
-    ).putTexts(
+    .putTexts(
         "en",
         ProtoConsentConfiguration.ProtoConsentLanguageTexts
             .newBuilder()

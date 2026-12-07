@@ -214,19 +214,9 @@ internal class ConfigLocalDataSourceImpl @Inject constructor(
                     nec = null,
                 ),
                 consent = ConsentConfiguration(
-                    programName = "this program",
-                    organizationName = "This organization",
                     collectConsent = true,
                     displaySimprintsLogo = true,
                     allowParentalConsent = false,
-                    generalPrompt = ConsentConfiguration.ConsentPromptConfiguration(
-                        enrolmentVariant = ConsentConfiguration.ConsentEnrolmentVariant.STANDARD,
-                        dataSharedWithPartner = false,
-                        dataUsedForRAndD = false,
-                        privacyRights = true,
-                        confirmation = true,
-                    ),
-                    parentalPrompt = null,
                 ),
                 identification = IdentificationConfiguration(
                     maxNbOfReturnedCandidates = 10,

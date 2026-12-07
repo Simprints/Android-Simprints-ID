@@ -37,10 +37,13 @@ internal class ProjectConfigSharedPrefsMigration @Inject constructor(
         if (projectSettingsJson.isNullOrEmpty()) return currentData
 
         return try {
-            SimJson
-                .decodeFromString<OldProjectConfig>(projectSettingsJson)
+            val oldProjectConfig = SimJson.decodeFromString<OldProjectConfig>(projectSettingsJson)
+            oldProjectConfig
                 .toDomain(authStore.signedInProjectId)
                 .toProto()
+                .toBuilder()
+                .setConsent(oldProjectConfig.toConsentProto())
+                .build()
         } catch (e: Exception) {
             if (e is SerializationException) {
                 // Return default value
