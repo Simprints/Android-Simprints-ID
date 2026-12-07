@@ -7,6 +7,7 @@ import androidx.datastore.dataStoreFile
 import com.simprints.infra.config.store.local.ConfigLocalDataSource
 import com.simprints.infra.config.store.local.ConfigLocalDataSourceImpl
 import com.simprints.infra.config.store.local.migrations.DeviceConfigSharedPrefsMigration
+import com.simprints.infra.config.store.local.migrations.ProjectConfigConsentTextsMigration
 import com.simprints.infra.config.store.local.migrations.ProjectConfigDevicesScopeBatchMigration
 import com.simprints.infra.config.store.local.migrations.ProjectConfigFaceAutoCaptureConfigMigration
 import com.simprints.infra.config.store.local.migrations.ProjectConfigFaceBioSdkMigration
@@ -84,6 +85,7 @@ object DataStoreModule {
         projectConfigDownSyncConfigMigration: ProjectConfigSimprintsSyncConfigMigration,
         projectConfigDevicesScopeBatchMigration: ProjectConfigDevicesScopeBatchMigration,
         projectConfigFaceAutoCaptureConfigMigration: ProjectConfigFaceAutoCaptureConfigMigration,
+        projectConfigConsentTextsMigration: ProjectConfigConsentTextsMigration,
     ): DataStore<ProtoProjectConfiguration> = DataStoreFactory.create(
         serializer = ProjectConfigurationSerializer,
         produceFile = { appContext.dataStoreFile(PROJECT_CONFIG_DATA_STORE_FILE_NAME) },
@@ -100,6 +102,7 @@ object DataStoreModule {
             projectConfigDownSyncConfigMigration,
             projectConfigDevicesScopeBatchMigration,
             projectConfigFaceAutoCaptureConfigMigration,
+            projectConfigConsentTextsMigration,
         ),
     )
 
