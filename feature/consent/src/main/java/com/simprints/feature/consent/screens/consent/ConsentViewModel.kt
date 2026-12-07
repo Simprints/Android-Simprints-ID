@@ -10,15 +10,15 @@ import com.simprints.core.livedata.LiveDataEventWithContent
 import com.simprints.core.livedata.send
 import com.simprints.core.tools.time.TimeHelper
 import com.simprints.feature.consent.ConsentResult
-import com.simprints.feature.consent.ConsentType
-import com.simprints.feature.consent.screens.consent.helpers.GeneralConsentTextHelper
-import com.simprints.feature.consent.screens.consent.helpers.ParentalConsentTextHelper
 import com.simprints.feature.exitform.ExitFormResult
 import com.simprints.infra.config.store.ConfigRepository
+import com.simprints.infra.config.store.models.ConsentConfiguration
 import com.simprints.infra.config.store.models.ProjectConfiguration
 import com.simprints.infra.config.store.models.experimental
 import com.simprints.infra.events.event.domain.models.ConsentEvent
 import com.simprints.infra.events.session.SessionEventRepository
+import com.simprints.infra.logging.LoggingConstants.CrashReportTag.ORCHESTRATION
+import com.simprints.infra.logging.Simber
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -43,13 +43,13 @@ internal class ConsentViewModel @Inject constructor(
     val returnConsentResult: LiveData<LiveDataEventWithContent<Serializable>>
         field = MutableLiveData<LiveDataEventWithContent<Serializable>>()
 
-    fun loadConfiguration(consentType: ConsentType) {
+    fun loadConfiguration(displayLanguage: String) {
         viewModelScope.launch {
             val projectConfig = configRepository.getProjectConfiguration()
             viewState.postValue(
                 mapConfigToViewState(
                     projectConfig = projectConfig,
-                    consentType = consentType,
+                    language = displayLanguage,
                     selectedTabIndex = selectedTab,
                 ),
             )
@@ -75,31 +75,17 @@ internal class ConsentViewModel @Inject constructor(
 
     private fun mapConfigToViewState(
         projectConfig: ProjectConfiguration,
-        consentType: ConsentType,
+        language: String,
         selectedTabIndex: Int,
     ): ConsentViewState {
         val allowParentalConsent = projectConfig.consent.allowParentalConsent
-        val isMultiFactorIdEnabled = projectConfig.multifactorId?.allowedExternalCredentials?.isNotEmpty() ?: false
+        val texts = getConsentTexts(projectConfig, language)
 
         return ConsentViewState(
             showLogo = projectConfig.consent.displaySimprintsLogo,
             showParentalConsent = allowParentalConsent,
-            consentTextBuilder = GeneralConsentTextHelper(
-                config = projectConfig.consent,
-                modalities = projectConfig.general.modalities,
-                consentType = consentType,
-                isMultiFactorIdEnabled = isMultiFactorIdEnabled,
-            ),
-            parentalTextBuilder = if (allowParentalConsent) {
-                ParentalConsentTextHelper(
-                    config = projectConfig.consent,
-                    modalities = projectConfig.general.modalities,
-                    consentType = consentType,
-                    isMultiFactorIdEnabled = isMultiFactorIdEnabled,
-                )
-            } else {
-                null
-            },
+            generalText = texts?.general.orEmpty(),
+            parentalText = if (allowParentalConsent) texts?.parental.orEmpty() else null,
             selectedTab = if (selectedTabIndex == TAB_NOT_SELECTED) {
                 if (allowParentalConsent && projectConfig.experimental().useParentalConsentAsDefault) {
                     PARENTAL_CONSENT_TAB
@@ -110,6 +96,22 @@ internal class ConsentViewModel @Inject constructor(
                 selectedTabIndex
             },
         )
+    }
+
+    /**
+     * Texts are looked up by the language tag selected on the device (e.g. "am-rET"), not by the Android locale.
+     * Vulcan and BFSID guarantee texts for every project language, but the device language may be outdated
+     * if the project languages changed, so fall back to the project default language and then any language.
+     */
+    private fun getConsentTexts(
+        projectConfig: ProjectConfiguration,
+        language: String,
+    ): ConsentConfiguration.ConsentLanguageTexts? {
+        val texts = projectConfig.consent.texts
+        return texts[language]
+            ?: (texts[projectConfig.general.defaultLanguage] ?: texts.values.firstOrNull()).also {
+                Simber.i("No consent texts for language $language, using fallback", tag = ORCHESTRATION)
+            }
     }
 
     private fun saveConsentEvent(

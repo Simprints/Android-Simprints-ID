@@ -2,15 +2,14 @@ package com.simprints.feature.consent.screens.consent
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.google.common.truth.Truth.*
-import com.simprints.core.domain.common.Modality
 import com.simprints.core.tools.time.TimeHelper
 import com.simprints.core.tools.time.Timestamp
 import com.simprints.feature.consent.ConsentResult
-import com.simprints.feature.consent.ConsentType
 import com.simprints.feature.consent.screens.consent.ConsentViewModel.Companion.GENERAL_CONSENT_TAB
 import com.simprints.feature.consent.screens.consent.ConsentViewModel.Companion.PARENTAL_CONSENT_TAB
 import com.simprints.feature.exitform.ExitFormResult
 import com.simprints.infra.config.store.ConfigRepository
+import com.simprints.infra.config.store.models.ConsentConfiguration.ConsentLanguageTexts
 import com.simprints.infra.config.store.models.ProjectConfiguration
 import com.simprints.infra.events.event.domain.models.ConsentEvent
 import com.simprints.infra.events.session.SessionEventRepository
@@ -44,8 +43,6 @@ class ConsentViewModelTest {
     @MockK
     private lateinit var eventRepository: SessionEventRepository
 
-    private val defaultModalityList = listOf(Modality.FACE)
-
     private lateinit var vm: ConsentViewModel
 
     @Before
@@ -53,6 +50,8 @@ class ConsentViewModelTest {
         MockKAnnotations.init(this, relaxed = true)
         coEvery { configRepository.getProjectConfiguration() } returns projectConfig
         every { projectConfig.consent } returns mockk()
+        every { projectConfig.consent.texts } returns TEXTS
+        every { projectConfig.general.defaultLanguage } returns "en"
         every { timeHelper.now() } returns TIMESTAMP
 
         vm = ConsentViewModel(
@@ -67,31 +66,30 @@ class ConsentViewModelTest {
     fun `loadConfiguration passes correct values from basic config to state`() = runTest {
         every { projectConfig.consent.displaySimprintsLogo } returns false
         every { projectConfig.consent.allowParentalConsent } returns true
-        every { projectConfig.general.modalities } returns defaultModalityList
 
-        vm.loadConfiguration(ConsentType.ENROL)
+        vm.loadConfiguration("fr")
         val state = vm.viewState.getOrAwaitValue()
 
         coVerify { configRepository.getProjectConfiguration() }
 
         assertThat(state.showLogo).isEqualTo(false)
-        assertThat(state.consentTextBuilder).isNotNull()
+        assertThat(state.generalText).isEqualTo("general fr")
         assertThat(state.showParentalConsent).isTrue()
-        assertThat(state.parentalTextBuilder).isNotNull()
+        assertThat(state.parentalText).isEqualTo("parental fr")
         assertThat(state.selectedTab).isEqualTo(GENERAL_CONSENT_TAB)
     }
 
     @Test
     fun `loadConfiguration passes correct values from config without parental consent to state`() = runTest {
         every { projectConfig.consent.allowParentalConsent } returns false
-        every { projectConfig.general.modalities } returns defaultModalityList
         every { projectConfig.custom } returns mapOf("useParentalConsentAsDefault" to JsonPrimitive(true))
 
-        vm.loadConfiguration(ConsentType.ENROL)
+        vm.loadConfiguration("fr")
         val state = vm.viewState.getOrAwaitValue()
 
         assertThat(state.showParentalConsent).isFalse()
-        assertThat(state.parentalTextBuilder).isNull()
+        assertThat(state.generalText).isEqualTo("general fr")
+        assertThat(state.parentalText).isNull()
         assertThat(state.selectedTab).isEqualTo(GENERAL_CONSENT_TAB)
     }
 
@@ -99,9 +97,8 @@ class ConsentViewModelTest {
     fun `loadConfiguration passes correct values from config with parental consent as default to state`() = runTest {
         every { projectConfig.consent.allowParentalConsent } returns true
         every { projectConfig.custom } returns mapOf("useParentalConsentAsDefault" to JsonPrimitive(true))
-        every { projectConfig.general.modalities } returns defaultModalityList
 
-        vm.loadConfiguration(ConsentType.ENROL)
+        vm.loadConfiguration("fr")
         val state = vm.viewState.getOrAwaitValue()
 
         assertThat(state.showParentalConsent).isTrue()
@@ -109,13 +106,54 @@ class ConsentViewModelTest {
     }
 
     @Test
+    fun `loadConfiguration shows an empty parental text when it is missing for the language`() = runTest {
+        every { projectConfig.consent.allowParentalConsent } returns true
+        vm.loadConfiguration("om")
+        val state = vm.viewState.getOrAwaitValue()
+
+        assertThat(state.generalText).isEqualTo("general om")
+        assertThat(state.parentalText).isEmpty()
+    }
+
+    @Test
+    fun `loadConfiguration falls back to the project default language`() = runTest {
+        every { projectConfig.consent.allowParentalConsent } returns false
+        vm.loadConfiguration("sw")
+        val state = vm.viewState.getOrAwaitValue()
+
+        assertThat(state.generalText).isEqualTo("general en")
+    }
+
+    @Test
+    fun `loadConfiguration falls back to any language when the default one is missing`() = runTest {
+        every { projectConfig.consent.allowParentalConsent } returns false
+        every { projectConfig.consent.texts } returns mapOf("fr" to ConsentLanguageTexts("general fr", null))
+        every { projectConfig.general.defaultLanguage } returns "en"
+        vm.loadConfiguration("sw")
+        val state = vm.viewState.getOrAwaitValue()
+
+        assertThat(state.generalText).isEqualTo("general fr")
+    }
+
+    @Test
+    fun `loadConfiguration shows empty text when there are no texts`() = runTest {
+        every { projectConfig.consent.allowParentalConsent } returns true
+        every { projectConfig.consent.texts } returns emptyMap()
+
+        vm.loadConfiguration("fr")
+        val state = vm.viewState.getOrAwaitValue()
+
+        assertThat(state.generalText).isEmpty()
+        assertThat(state.parentalText).isEmpty()
+    }
+
+    @Test
     fun `selected tab index is saved in the state`() = runTest {
         every { projectConfig.consent.allowParentalConsent } returns false
-        every { projectConfig.general.modalities } returns defaultModalityList
 
         val selectedTabIndex = 3
         vm.setSelectedTab(selectedTabIndex)
-        vm.loadConfiguration(ConsentType.ENROL)
+        vm.loadConfiguration("fr")
         val state = vm.viewState.getOrAwaitValue()
 
         assertThat(state.selectedTab).isEqualTo(selectedTabIndex)
@@ -169,5 +207,10 @@ class ConsentViewModelTest {
 
     companion object {
         private val TIMESTAMP = Timestamp(1L)
+        private val TEXTS = mapOf(
+            "en" to ConsentLanguageTexts("general en", "parental en"),
+            "fr" to ConsentLanguageTexts("general fr", "parental fr"),
+            "om" to ConsentLanguageTexts("general om", null),
+        )
     }
 }

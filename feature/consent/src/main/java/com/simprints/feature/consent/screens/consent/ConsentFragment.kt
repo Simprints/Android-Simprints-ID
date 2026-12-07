@@ -11,7 +11,6 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.tabs.TabLayout
 import com.simprints.core.livedata.LiveDataEventObserver
-import com.simprints.feature.consent.ConsentParams
 import com.simprints.feature.consent.R
 import com.simprints.feature.consent.databinding.FragmentConsentBinding
 import com.simprints.feature.consent.screens.consent.ConsentViewModel.Companion.GENERAL_CONSENT_TAB
@@ -24,7 +23,6 @@ import com.simprints.infra.uibase.listeners.OnTabSelectedListener
 import com.simprints.infra.uibase.navigation.finishWithResult
 import com.simprints.infra.uibase.navigation.handleResult
 import com.simprints.infra.uibase.navigation.navigateSafely
-import com.simprints.infra.uibase.navigation.navigationParams
 import com.simprints.infra.uibase.view.applySystemBarInsets
 import com.simprints.infra.uibase.viewbinding.viewBinding
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,7 +30,6 @@ import com.simprints.infra.resources.R as IDR
 
 @AndroidEntryPoint
 internal class ConsentFragment : Fragment(R.layout.fragment_consent) {
-    private val args: ConsentParams by navigationParams()
     private val binding by viewBinding(FragmentConsentBinding::bind)
     private val viewModel by viewModels<ConsentViewModel>()
 
@@ -56,7 +53,8 @@ internal class ConsentFragment : Fragment(R.layout.fragment_consent) {
             ExitFormContract.DESTINATION,
         ) { viewModel.handleExitFormResponse(it) }
 
-        viewModel.loadConfiguration(args.consentType)
+        // The language the activity is displayed in, which may differ from the stored device language
+        viewModel.loadConfiguration(resources.configuration.locales[0].language)
     }
 
     private fun handleClicks() {
@@ -103,8 +101,8 @@ internal class ConsentFragment : Fragment(R.layout.fragment_consent) {
     private fun updateUiWithState(state: ConsentViewState) {
         binding.consentLogo.isVisible = state.showLogo
 
-        val generalText = state.consentTextBuilder?.assembleText(requireActivity()).orEmpty()
-        val parentText = state.parentalTextBuilder?.assembleText(requireActivity()).orEmpty()
+        val generalText = state.generalText
+        val parentText = state.parentalText.orEmpty()
 
         // setup initial text to general consent
         binding.consentTextHolderView.text = generalText
