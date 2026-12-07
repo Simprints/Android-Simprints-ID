@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simprints.core.DeviceID
+import com.simprints.core.DispatcherBG
 import com.simprints.core.domain.capture.BiometricReferenceCapture
 import com.simprints.core.domain.capture.BiometricTemplateCapture
 import com.simprints.core.domain.common.Modality
@@ -35,11 +36,12 @@ import com.simprints.infra.logging.LoggingConstants.CrashReportTag.FACE_CAPTURE
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag.LICENSE
 import com.simprints.infra.logging.Simber
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
@@ -56,12 +58,21 @@ internal class FaceCaptureViewModel @Inject constructor(
     private val shouldShowInstructions: ShouldShowInstructionsScreenUseCase,
     @param:DeviceID private val deviceID: String,
     private val captureAttemptTracker: CaptureAttemptTracker,
+    @param:DispatcherBG private val bgDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     var samplesToCapture = 1
     var initialised = false
     lateinit var bioSDK: ModalitySdkType
 
     private var faceDetections = listOf<FaceDetection>()
+
+    /**
+     * True while the confirmed capture is being saved and turned into a result.
+     * Recapture is ignored meanwhile, so the confirmed detections cannot be replaced mid-save.
+     */
+    val isFinalizing: LiveData<Boolean>
+        get() = _isFinalizing
+    private val _isFinalizing = MutableLiveData(false)
 
     val recaptureEvent: LiveData<LiveDataEvent>
         get() = _recaptureEvent
@@ -172,32 +183,47 @@ internal class FaceCaptureViewModel @Inject constructor(
     fun getSampleDetection() = faceDetections.firstOrNull()
 
     fun flowFinished() {
+        if (_isFinalizing.value == true) {
+            Simber.i("Capture flow is already finishing", tag = FACE_CAPTURE)
+            return
+        }
         Simber.i("Finishing capture flow", tag = FACE_CAPTURE)
+        _isFinalizing.value = true
+        // Snapshot, so that the detections that get saved are the same ones that go into the result
+        val detections = faceDetections
         viewModelScope.launch {
-            val faceConfiguration = configRepository.getProjectConfiguration().face?.getSdkConfiguration(bioSDK)
-            if (faceConfiguration?.imageSavingStrategy?.shouldSaveImage() == true) {
-                saveFaceDetections()
+            try {
+                finishFlow(detections)
+            } finally {
+                _isFinalizing.value = false
             }
-            if (faceDetections.isEmpty()) {
-                Simber.i("No face captured", tag = FACE_CAPTURE)
-                recapture()
-                return@launch
-            }
-            val items = faceDetections.map { detection ->
+        }
+    }
+
+    private suspend fun finishFlow(detections: List<FaceDetection>) {
+        if (detections.isEmpty()) {
+            Simber.i("No face captured", tag = FACE_CAPTURE)
+            startRecapture()
+            return
+        }
+        val faceConfiguration = configRepository.getProjectConfiguration().face?.getSdkConfiguration(bioSDK)
+        if (faceConfiguration?.imageSavingStrategy?.shouldSaveImage() == true) {
+            saveFaceDetections(detections)
+        }
+        val items = detections.map { detection ->
                 BiometricTemplateCapture(
                     captureEventId = detection.id,
                     template = detection.face?.template ?: ByteArray(0),
                 )
             }
-            val referenceId = UUID.randomUUID().toString()
-            eventReporter.addBiometricReferenceCreationEvents(referenceId, items.map { it.captureEventId })
-            val format = faceDetections
-                .firstOrNull()
-                ?.face
-                ?.format
-                .orEmpty()
-            _finishFlowEvent.send(BiometricReferenceCapture(referenceId, Modality.FACE, format, items))
-        }
+        val referenceId = UUID.randomUUID().toString()
+        eventReporter.addBiometricReferenceCreationEvents(referenceId, items.map { it.captureEventId })
+        val format = detections
+            .firstOrNull()
+            ?.face
+            ?.format
+            .orEmpty()
+        _finishFlowEvent.send(BiometricReferenceCapture(referenceId, Modality.FACE, format, items))
     }
 
     fun captureFinished(newFaceDetections: List<FaceDetection>) {
@@ -209,6 +235,14 @@ internal class FaceCaptureViewModel @Inject constructor(
     }
 
     fun recapture() {
+        if (_isFinalizing.value == true) {
+            Simber.i("Ignoring recapture while the capture flow is finishing", tag = FACE_CAPTURE)
+            return
+        }
+        startRecapture()
+    }
+
+    private fun startRecapture() {
         Simber.i("Starting face recapture flow", tag = FACE_CAPTURE)
         faceDetections = listOf()
         _recaptureEvent.send()
@@ -224,18 +258,16 @@ internal class FaceCaptureViewModel @Inject constructor(
         faceDetections = emptyList()
     }
 
-    private fun saveFaceDetections() {
+    private suspend fun saveFaceDetections(detections: List<FaceDetection>) = withContext(bgDispatcher) {
         Simber.i("Saving captures to disk", tag = FACE_CAPTURE)
-        faceDetections.forEach { saveImage(it, it.id) }
+        detections.forEach { saveImage(it, it.id) }
     }
 
-    private fun saveImage(
+    private suspend fun saveImage(
         faceDetection: FaceDetection,
         captureEventId: String,
     ) {
-        runBlocking {
-            faceDetection.securedImageRef = saveFaceImage(bitmapToByteArray(faceDetection.bitmap), captureEventId)
-        }
+        faceDetection.securedImageRef = saveFaceImage(bitmapToByteArray(faceDetection.bitmap), captureEventId)
     }
 
     fun submitError(throwable: Throwable) {
