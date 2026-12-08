@@ -38,6 +38,7 @@ import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.RECORDS_DB_MIGRATION_FROM_REALM_TO_ROOM_ENABLED
 import com.simprints.infra.config.store.models.ExperimentalProjectConfiguration.Companion.RECORDS_DB_MIGRATION_FROM_REALM_TO_ROOM_MAX_RETRIES
 import com.simprints.infra.config.store.models.FaceConfiguration.SpoofCheckMode
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
@@ -613,5 +614,30 @@ internal class ExperimentalProjectConfigurationTest {
         ).forEach { (config, result) ->
             assertThat(ExperimentalProjectConfiguration(config).faceLightingConditionsAssessmentIntervalMillis).isEqualTo(result)
         }
+    }
+
+    @Test
+    fun `face auto capture quality relaxation parsed correctly`() {
+        val key = ExperimentalProjectConfiguration.FACE_AUTO_CAPTURE_QUALITY_RELAXATION
+        val value = Json.parseToJsonElement("""{"mode": "ON", "steps": [{"afterMs": 4000, "threshold": 0.4}], "minFrames": 10}""")
+
+        assertThat(ExperimentalProjectConfiguration(null).faceAutoCaptureQualityRelaxation(0.5f))
+            .isEqualTo(FaceAutoCaptureQualityRelaxation.ParseResult.Off)
+        assertThat(ExperimentalProjectConfiguration(emptyMap()).faceAutoCaptureQualityRelaxation(0.5f))
+            .isEqualTo(FaceAutoCaptureQualityRelaxation.ParseResult.Off)
+        assertThat(ExperimentalProjectConfiguration(mapOf(key to JsonPrimitive(true))).faceAutoCaptureQualityRelaxation(0.5f))
+            .isInstanceOf(FaceAutoCaptureQualityRelaxation.ParseResult.Invalid::class.java)
+        assertThat(ExperimentalProjectConfiguration(mapOf(key to value)).faceAutoCaptureQualityRelaxation(0.5f)).isEqualTo(
+            FaceAutoCaptureQualityRelaxation.ParseResult.Valid(
+                FaceAutoCaptureQualityRelaxation(
+                    mode = FaceAutoCaptureQualityRelaxation.Mode.ON,
+                    steps = listOf(FaceAutoCaptureQualityRelaxation.Step(4000L, 0.4f)),
+                    minFrames = 10,
+                ),
+            ),
+        )
+        // Every step must be below the configured threshold passed in
+        assertThat(ExperimentalProjectConfiguration(mapOf(key to value)).faceAutoCaptureQualityRelaxation(0.4f))
+            .isInstanceOf(FaceAutoCaptureQualityRelaxation.ParseResult.Invalid::class.java)
     }
 }

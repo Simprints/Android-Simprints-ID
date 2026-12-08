@@ -13,6 +13,7 @@ import com.simprints.infra.config.store.models.FaceConfiguration
 import com.simprints.infra.config.store.models.FaceConfiguration.SpoofCheckConfiguration
 import com.simprints.infra.events.event.domain.models.BiometricReferenceCreationEvent
 import com.simprints.infra.events.event.domain.models.BiometricReferenceCreationEvent.BiometricReferenceCreationPayload
+import com.simprints.infra.events.event.domain.models.Event
 import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent
 import com.simprints.infra.events.event.domain.models.FaceCaptureBiometricsEvent
 import com.simprints.infra.events.event.domain.models.FaceCaptureConfirmationEvent
@@ -267,6 +268,27 @@ class SimpleCaptureEventReporterTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `Adds capture event with the effective quality threshold only when there is one`() = runTest {
+        val detection = getDetection(FaceDetection.Status.NOFACE)
+
+        reporter.addCaptureEvents(detection, 1, 0.5f, SpoofCheckConfiguration.DISABLED, isAutoCapture = true)
+        reporter.addCaptureEvents(
+            detection,
+            1,
+            0.5f,
+            SpoofCheckConfiguration.DISABLED,
+            isAutoCapture = true,
+            effectiveQualityThreshold = 0.45f,
+        )
+
+        val events = mutableListOf<Event>()
+        coVerify(exactly = 2) { eventRepository.addOrUpdateEvent(capture(events)) }
+        val payloads = events.map { it.payload as FaceCaptureEvent.FaceCapturePayload }
+        assertThat(payloads.map { it.effectiveQualityThreshold }).containsExactly(null, 0.45f).inOrder()
+        assertThat(payloads.map { it.qualityThreshold }).containsExactly(0.5f, 0.5f)
     }
 
     @Test

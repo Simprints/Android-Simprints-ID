@@ -24,6 +24,9 @@ internal data class ApiFaceCaptureAttemptPayload(
     val statusRuns: List<ApiStatusRun>,
     val statusRunsTruncated: Boolean?,
     val lightingStats: ApiLightingStats? = null,
+    val qualityRelaxationMode: ApiQualityRelaxationMode? = null,
+    val effectiveQualityThreshold: Float? = null,
+    val timeToFirstRelaxedValidMs: Long? = null,
 ) : ApiEventPayload() {
     constructor(domainPayload: FaceCaptureAttemptPayload) : this(
         startTime = domainPayload.createdAt.fromDomainToApi(),
@@ -41,6 +44,9 @@ internal data class ApiFaceCaptureAttemptPayload(
         // Absent means false
         statusRunsTruncated = domainPayload.statusRunsTruncated.takeIf { it },
         lightingStats = domainPayload.lightingStats?.fromDomainToApi(),
+        qualityRelaxationMode = domainPayload.qualityRelaxationMode?.fromDomainToApi(),
+        effectiveQualityThreshold = domainPayload.effectiveQualityThreshold,
+        timeToFirstRelaxedValidMs = domainPayload.timeToFirstRelaxedValidMs,
     )
 
     @Keep
@@ -101,6 +107,12 @@ internal data class ApiFaceCaptureAttemptPayload(
         HINT,
     }
 
+    @Keep
+    enum class ApiQualityRelaxationMode {
+        LOG,
+        ON,
+    }
+
     /** Same names as [ApiFaceCapturePayload.ApiResult], so the two events read alike. */
     @Keep
     enum class ApiRunStatus {
@@ -154,6 +166,11 @@ internal fun FaceCaptureAttemptPayload.RunStatus.fromDomainToApi() = when (this)
     FaceCaptureAttemptPayload.RunStatus.OFF_ROLL -> ApiFaceCaptureAttemptPayload.ApiRunStatus.OFF_ROLL
     FaceCaptureAttemptPayload.RunStatus.TOO_CLOSE -> ApiFaceCaptureAttemptPayload.ApiRunStatus.TOO_CLOSE
     FaceCaptureAttemptPayload.RunStatus.TOO_FAR -> ApiFaceCaptureAttemptPayload.ApiRunStatus.TOO_FAR
+}
+
+internal fun FaceCaptureAttemptPayload.QualityRelaxationMode.fromDomainToApi() = when (this) {
+    FaceCaptureAttemptPayload.QualityRelaxationMode.LOG -> ApiFaceCaptureAttemptPayload.ApiQualityRelaxationMode.LOG
+    FaceCaptureAttemptPayload.QualityRelaxationMode.ON -> ApiFaceCaptureAttemptPayload.ApiQualityRelaxationMode.ON
 }
 
 internal fun FaceCaptureAttemptPayload.LightingStats.fromDomainToApi() = ApiFaceCaptureAttemptPayload.ApiLightingStats(

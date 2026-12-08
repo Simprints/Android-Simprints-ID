@@ -10,6 +10,7 @@ import com.simprints.core.tools.utils.StringTokenizer
 import com.simprints.infra.config.store.models.Project
 import com.simprints.infra.config.store.models.ProjectState
 import com.simprints.infra.config.store.tokenization.TokenizationProcessor
+import com.simprints.infra.events.event.domain.models.FaceCaptureAttemptEvent
 import com.simprints.infra.events.sampledata.createAgeGroupSelectionEvent
 import com.simprints.infra.events.sampledata.createAlertScreenEvent
 import com.simprints.infra.events.sampledata.createAuthenticationEvent
@@ -498,6 +499,50 @@ internal class MapDomainEventToApiUseCaseTest {
     }
 
     @Test
+    fun `face capture attempt maps each quality relaxation field`() {
+        val event = createFaceCaptureAttemptEvent().let {
+            it.copy(
+                payload = it.payload.copy(
+                    qualityRelaxationMode = FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.QualityRelaxationMode.ON,
+                    effectiveQualityThreshold = 0.45f,
+                    timeToFirstRelaxedValidMs = 700L,
+                ),
+            )
+        }
+
+        val json = JSONObject(SimJson.encodeToString(useCase(event, project)))
+
+        with(json.getJSONObject("payload")) {
+            assertThat(getString("qualityRelaxationMode")).isEqualTo("ON")
+            assertThat(getDouble("effectiveQualityThreshold")).isWithin(0.001).of(0.45)
+            assertThat(getLong("timeToFirstRelaxedValidMs")).isEqualTo(700L)
+            assertThat(getLong("timeToFirstValidMs")).isEqualTo(950L)
+        }
+    }
+
+    @Test
+    fun `face capture attempt has no quality relaxation fields when the relaxation is off`() {
+        val event = createFaceCaptureAttemptEvent().let {
+            it.copy(
+                payload = it.payload.copy(
+                    qualityRelaxationMode = null,
+                    effectiveQualityThreshold = null,
+                    timeToFirstRelaxedValidMs = null,
+                ),
+            )
+        }
+
+        val json = JSONObject(SimJson.encodeToString(useCase(event, project)))
+
+        with(json.getJSONObject("payload")) {
+            assertThat(has("qualityRelaxationMode")).isFalse()
+            assertThat(has("effectiveQualityThreshold")).isFalse()
+            assertThat(has("timeToFirstRelaxedValidMs")).isFalse()
+            assertThat(length()).isEqualTo(13)
+        }
+    }
+
+    @Test
     fun validate_FaceFallbackCaptureEventApiModel() {
         val event = createFaceFallbackCaptureEvent()
         val apiEvent = useCase(event, project)
@@ -513,6 +558,20 @@ internal class MapDomainEventToApiUseCaseTest {
         val json = JSONObject(SimJson.encodeToString(apiEvent))
 
         validateFaceCaptureEventApiModel(json)
+    }
+
+    @Test
+    fun `face capture carries the effective quality threshold only when it is set`() {
+        val event = createFaceCaptureEvent()
+        val relaxedEvent = event.copy(payload = event.payload.copy(effectiveQualityThreshold = 0.45f))
+
+        val payload = JSONObject(SimJson.encodeToString(useCase(event, project))).getJSONObject("payload")
+        val relaxedPayload = JSONObject(SimJson.encodeToString(useCase(relaxedEvent, project))).getJSONObject("payload")
+
+        assertThat(payload.has("effectiveQualityThreshold")).isFalse()
+        assertThat(relaxedPayload.getDouble("effectiveQualityThreshold")).isWithin(0.001).of(0.45)
+        assertThat(relaxedPayload.getDouble("qualityThreshold")).isWithin(0.001).of(1.0)
+        assertThat(relaxedPayload.length()).isEqualTo(payload.length() + 1)
     }
 
     @Test

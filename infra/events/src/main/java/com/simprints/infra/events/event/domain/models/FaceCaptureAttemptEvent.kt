@@ -34,6 +34,9 @@ data class FaceCaptureAttemptEvent(
         statusRuns: List<FaceCaptureAttemptPayload.StatusRun>,
         statusRunsTruncated: Boolean,
         lightingStats: FaceCaptureAttemptPayload.LightingStats? = null,
+        qualityRelaxationMode: FaceCaptureAttemptPayload.QualityRelaxationMode? = null,
+        effectiveQualityThreshold: Float? = null,
+        timeToFirstRelaxedValidMs: Long? = null,
         id: String = randomUUID(),
     ) : this(
         id,
@@ -53,6 +56,9 @@ data class FaceCaptureAttemptEvent(
             statusRuns = statusRuns,
             statusRunsTruncated = statusRunsTruncated,
             lightingStats = lightingStats,
+            qualityRelaxationMode = qualityRelaxationMode,
+            effectiveQualityThreshold = effectiveQualityThreshold,
+            timeToFirstRelaxedValidMs = timeToFirstRelaxedValidMs,
         ),
         FACE_CAPTURE_ATTEMPT,
     )
@@ -77,12 +83,27 @@ data class FaceCaptureAttemptEvent(
         val statusRunsTruncated: Boolean = false,
         /** Present only when the lighting check runs. */
         val lightingStats: LightingStats? = null,
+        /**
+         * Present, with [effectiveQualityThreshold], only when quality relaxation runs for the attempt.
+         * The other counts and times of the attempt are judged against the configured threshold in every mode.
+         */
+        val qualityRelaxationMode: QualityRelaxationMode? = null,
+        /**
+         * Quality threshold at the trigger, or at the end of the attempt if imaging never started.
+         * In log mode, the threshold that would have applied.
+         */
+        val effectiveQualityThreshold: Float? = null,
+        /**
+         * Time at which imaging started under the threshold in force, or in log mode would have started, measured like
+         * [timeToFirstValidMs] and equal to it when no relaxation step applied. Null if no frame passed that threshold.
+         */
+        val timeToFirstRelaxedValidMs: Long? = null,
         override val type: EventType = FACE_CAPTURE_ATTEMPT,
     ) : EventPayload() {
         override fun toSafeString(): String =
             "attempt nr: $attemptNb, sdk: $bioSdk, frames: $totalFramesAnalysed, valid: $validFrameCount, " +
                 "first valid ms: $timeToFirstValidMs, runs: ${statusRuns.size}, truncated: $statusRunsTruncated, " +
-                "lighting: ${lightingStats?.mode}"
+                "lighting: ${lightingStats?.mode}, quality relaxation: $qualityRelaxationMode"
 
         /** Null entries mean the reason did not occur. */
         @Keep
@@ -149,6 +170,17 @@ data class FaceCaptureAttemptEvent(
         enum class LightingCheckMode {
             LOG,
             HINT,
+        }
+
+        /** There is no off value: the relaxation fields are absent when it is off. */
+        @Keep
+        @Serializable
+        enum class QualityRelaxationMode {
+            /** The relaxed threshold was only recorded: capture used the configured threshold. */
+            LOG,
+
+            /** The relaxed threshold was applied. */
+            ON,
         }
 
         @Keep
