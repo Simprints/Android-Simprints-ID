@@ -195,6 +195,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/mlkit-barcode-module-not-predownloaded",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1943",
+        "reason": "PR #1943 on branch crashbunny/mlkit-barcode-module-not-predownloaded is already merged and its fix is present on origin/main; nothing left to do.",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode meta-data in infra/camera AndroidManifest.xml); issue d6f876e8 is the same defect seen in 2026.3.2, which predates the fix."
+      },
       "impact": "low",
       "issue_ids": [
         "d6f876e8130c1cb3fd674e6ea6902c28"
@@ -225,9 +233,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1943",
       "root_cause": "New issue id (2026.3.2 obfuscation) for the same defect as 3a78dfd4: the unbundled ML Kit barcode model is not downloaded at install time, so login QR scanning fails with 'Waiting for the barcode module to be downloaded' on first use. Fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode in infra/camera AndroidManifest.xml), which is not in any release tag yet.",
       "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
