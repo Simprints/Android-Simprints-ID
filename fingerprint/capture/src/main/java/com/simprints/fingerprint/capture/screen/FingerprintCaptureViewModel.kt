@@ -44,6 +44,7 @@ import com.simprints.fingerprint.infra.scanner.domain.fingerprint.AcquireFingerp
 import com.simprints.fingerprint.infra.scanner.exceptions.safe.NoFingerDetectedException
 import com.simprints.fingerprint.infra.scanner.exceptions.safe.ScannerDisconnectedException
 import com.simprints.fingerprint.infra.scanner.exceptions.safe.ScannerOperationInterruptedException
+import com.simprints.fingerprint.infra.scanner.exceptions.unexpected.NullScannerException
 import com.simprints.fingerprint.infra.scanner.wrapper.ScannerWrapper
 import com.simprints.infra.config.store.ConfigRepository
 import com.simprints.infra.config.store.models.FingerprintConfiguration
@@ -756,7 +757,12 @@ internal class FingerprintCaptureViewModel @Inject constructor(
         Simber.i("Disconnecting scanner", tag = FINGER_CAPTURE)
         cancelScanning()
         externalScope.launch {
-            scannerManager.scanner.disconnect()
+            try {
+                scannerManager.scanner.disconnect()
+            } catch (_: NullScannerException) {
+                // Scanner was never initialised (e.g. not paired), so there is nothing to disconnect
+                Simber.i("No scanner to disconnect", tag = FINGER_CAPTURE)
+            }
         }
     }
 
