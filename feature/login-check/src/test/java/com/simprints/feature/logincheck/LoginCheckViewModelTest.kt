@@ -1,6 +1,7 @@
 package com.simprints.feature.logincheck
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.*
 import com.jraska.livedata.test
 import com.simprints.feature.login.LoginError
@@ -88,25 +89,28 @@ internal class LoginCheckViewModelTest {
         MockKAnnotations.init(this, relaxed = true)
         every { syncOrchestrator.execute(any<ScheduleCommand>()) } returns Job().apply { complete() }
 
-        viewModel = LoginCheckViewModel(
-            rootManager = rootMatchers,
-            reportActionRequestEvents = reportActionRequestEventsUseCase,
-            extractParametersForAnalytics = extractParametersForAnalyticsUseCase,
-            extractParametersForCrashReport = extractCrashKeysUseCase,
-            addAuthorizationEvent = addAuthorizationEventUseCase,
-            isUserSignedIn = isUserSignedInUseCase,
-            configRepository = configRepository,
-            startBackgroundSync = startBackgroundSync,
-            syncOrchestrator = syncOrchestrator,
-            updateDatabaseCountsInCurrentSession = updateSessionScopePayloadUseCase,
-            updateProjectInCurrentSession = updateProjectStateUseCase,
-            updateStoredUserId = updateStoredUserIdUseCase,
-            realmToRoomMigrationScheduler = realmToRoomMigrationScheduler,
-            ensureActionFieldsTokenizedUseCase = ensureActionFieldsTokenizedUseCase,
-        )
+        viewModel = createViewModel(SavedStateHandle())
 
         coEvery { ensureActionFieldsTokenizedUseCase.invoke(any()) } answers { firstArg() }
     }
+
+    private fun createViewModel(savedStateHandle: SavedStateHandle) = LoginCheckViewModel(
+        savedStateHandle = savedStateHandle,
+        rootManager = rootMatchers,
+        reportActionRequestEvents = reportActionRequestEventsUseCase,
+        extractParametersForAnalytics = extractParametersForAnalyticsUseCase,
+        extractParametersForCrashReport = extractCrashKeysUseCase,
+        addAuthorizationEvent = addAuthorizationEventUseCase,
+        isUserSignedIn = isUserSignedInUseCase,
+        configRepository = configRepository,
+        startBackgroundSync = startBackgroundSync,
+        syncOrchestrator = syncOrchestrator,
+        updateDatabaseCountsInCurrentSession = updateSessionScopePayloadUseCase,
+        updateProjectInCurrentSession = updateProjectStateUseCase,
+        updateStoredUserId = updateStoredUserIdUseCase,
+        realmToRoomMigrationScheduler = realmToRoomMigrationScheduler,
+        ensureActionFieldsTokenizedUseCase = ensureActionFieldsTokenizedUseCase,
+    )
 
     @Test
     fun `Triggers alert if device is rooted`() = runTest {
@@ -188,6 +192,36 @@ internal class LoginCheckViewModelTest {
 
         viewModel.returnLoginNotComplete.test().assertHasValue()
     }
+
+    @Test
+    fun `Returns error response if login attempt not complete after process death`() = runTest {
+        coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
+        val savedStateHandle = SavedStateHandle()
+        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest())
+
+        val restoredViewModel = createViewModel(savedStateHandle.restoredAfterProcessDeath())
+        restoredViewModel.handleLoginResult(LoginResult(false, LoginError.LoginNotCompleted))
+
+        restoredViewModel.returnLoginNotComplete.test().assertHasValue()
+        restoredViewModel.showAlert.test().assertNoValue()
+    }
+
+    @Test
+    fun `Proceeds with cached request after successful login and process death`() = runTest {
+        coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
+        coEvery { configRepository.getProject()?.state } returns ProjectState.RUNNING
+        val savedStateHandle = SavedStateHandle()
+        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest())
+
+        val restoredViewModel = createViewModel(savedStateHandle.restoredAfterProcessDeath())
+        restoredViewModel.handleLoginResult(LoginResult(true, null))
+
+        restoredViewModel.proceedWithAction
+            .test()
+            .assertValue { it.peekContent() == ActionFactory.getIdentifyRequest() }
+    }
+
+    private fun SavedStateHandle.restoredAfterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })
 
     @Test
     fun `Triggers alert if login if failed to cache request`() = runTest {
