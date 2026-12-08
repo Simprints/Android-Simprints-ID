@@ -239,7 +239,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "838c2915fb6e7dceb4f0b25f0c23e59b"
@@ -272,7 +272,7 @@
       ],
       "root_cause": "New in window. After process death the orchestrator is restored directly onto LoginFormFragment ('Restored steps:' empty); when the user backs out (LoginNotCompleted), LoginCheckViewModel.handleLoginResult finds cachedRequest null (plain var, not saved state) and shows UNEXPECTED_LOGIN_ERROR instead of returning LOGIN_NOT_COMPLETE to the caller. Still present on main.",
       "root_cause_id": "login-check-cached-request-lost-on-process-death",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
