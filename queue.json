@@ -285,6 +285,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/fingerprint-capture-null-scanner-on-cleared",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1962",
+        "reason": null,
+        "review": "Independent review found no concrete problems; nothing changed",
+        "status": "pr_opened",
+        "summary": "FingerprintCaptureViewModel.onCleared catches NullScannerException when disconnecting, so exiting capture without an initialised scanner no longer reports a non-fatal"
+      },
       "impact": "low",
       "issue_ids": [
         "b90297a5aeaa4065406b9800f319a3d8"
@@ -315,9 +323,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1962",
       "root_cause": "FingerprintCaptureViewModel.onCleared calls scannerManager.scanner.disconnect() in externalScope, but ScannerManagerImpl.scanner throws NullScannerException when no scanner was ever initialised (here: scanner not paired, user exited via the refusal form); AppCoroutineExceptionHandler reports it. Window event is on 2024.1.5 but main still has the same unguarded call; harmless on exit.",
       "root_cause_id": "fingerprint-capture-null-scanner-on-cleared",
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "night_id": "2026-12-09",
