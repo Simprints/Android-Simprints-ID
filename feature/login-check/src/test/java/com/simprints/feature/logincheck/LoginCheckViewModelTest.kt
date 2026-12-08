@@ -241,6 +241,21 @@ internal class LoginCheckViewModelTest {
         restoredViewModel.showLoginFlow.test().assertNoValue()
     }
 
+    @Test
+    fun `Does not keep the request in saved state once the login result is handled`() = runTest {
+        coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
+        coEvery { configRepository.getProject()?.state } returns ProjectState.RUNNING
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = createViewModel(savedStateHandle)
+        viewModel.validateSignInAndProceed(ActionFactory.getIdentifyRequest(EXTRAS))
+        assertThat(savedStateHandle.keys().map { savedStateHandle.get<Any>(it) }).contains(ActionFactory.getIdentifyRequest(EXTRAS))
+
+        viewModel.handleLoginResult(LoginResult(true, null))
+
+        assertThat(savedStateHandle.keys().map { savedStateHandle.get<Any>(it) }).doesNotContain(ActionFactory.getIdentifyRequest(EXTRAS))
+        viewModel.proceedWithAction.test().assertHasValue()
+    }
+
     // Saved state only survives process death after being written to and read back from a Parcel.
     private fun SavedStateHandle.restoredAfterProcessDeath(): SavedStateHandle {
         val parcel = Parcel.obtain()
