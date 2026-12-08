@@ -318,8 +318,6 @@
     <string name="dashboard_sync_project_ending_alert_title">Mashruucu hadda wuu dhammaanayaa</string>
     <string name="dashboard_sync_project_ending_message">Fadhiga lama bilaabi karo sababtoo ah mashruucu hadda wuu dhammaanayaa. Fadlan la xiriir kormeerahaaga si aad u hesho macluumaad dheeraad ah</string>
 
-    <!-- Dashboard - Request login -->
-    <string name="dashboard_request_login_libsimprints_label" translatable="false">LibSimprints</string>
     <string name="dashboard_request_login_message">Waxaad u baahan tahay inaad gasho. Fadlan isticmaal abka macmiilkaaga si aad u furto Simprints ID oo aad u gasho.</string>
     <string name="dashboard_request_login_device_id">Aqoonsiga Qalabka: %s</string>
     <string name="dashboard_request_login_close_reason_dialog">Xir</string>
