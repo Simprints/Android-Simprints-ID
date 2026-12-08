@@ -150,6 +150,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/firebase-core-app-deleted-race",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
+        "reason": "PR #1888 on branch crashbunny/firebase-core-app-deleted-race was merged on 2026-11-12 and its fix is on main. The remaining events come from the old 2024.1.5 build (3 events, 1 user in the window).",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed by merged PR #1888, which synchronises getCurrentToken's getIdToken task creation with tryToDeleteCoreApp in FirebaseAuthManager"
+      },
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -180,9 +188,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
       "root_cause": "Re-check: unchanged verdict. FirebaseAuthManager.getCurrentToken calls into a project-specific FirebaseApp that was deleted concurrently (e.g. on sign-out), throwing IllegalStateException 'FirebaseApp was deleted'; 3 events from one device on the old 2024.1.5 build.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
