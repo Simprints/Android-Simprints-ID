@@ -343,6 +343,77 @@ class QualityRelaxationTrackerTest {
     }
 
     @Test
+    fun `kept frame is dropped on a frame that fails geometry`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0)
+        tracker.onFrame(ATTEMPT, Frame.OffTarget, 100)
+
+        val decision = badFrames(fromMs = 200, untilMs = 200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `kept frame is dropped on a short no face gap`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0)
+        tracker.onFrame(ATTEMPT, Frame.NoFace, 100)
+
+        val decision = badFrames(fromMs = 200, untilMs = 200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `log mode forgets the best frame of the wait on a frame that fails geometry`() {
+        onTarget(0.47f, atMs = 0)
+        tracker.onFrame(ATTEMPT, Frame.OffTarget, 100)
+
+        val decision = badFrames(fromMs = 200, untilMs = 200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+    }
+
+    @Test
+    fun `frozen threshold is kept when the configuration changes during imaging`() {
+        configure(Mode.ON)
+        badFrames(untilMs = STEP_2_MS)
+        onTarget(0.41f, atMs = STEP_2_MS + 100)
+
+        configure(Mode.ON, steps = listOf(Step(STEP_1_MS, STEP_1)))
+        val afterShorterSteps = onTarget(0.1f, atMs = STEP_2_MS + 200)!!
+        tracker.configure(null, THRESHOLD)
+        val afterOff = onTarget(0.1f, atMs = STEP_2_MS + 300)!!
+
+        assertThat(afterShorterSteps.enforcedThreshold).isEqualTo(STEP_2)
+        assertThat(afterOff.enforcedThreshold).isEqualTo(STEP_2)
+        assertThat(afterOff.isTrigger).isFalse()
+    }
+
+    @Test
+    fun `new configuration before the trigger restarts the wait`() {
+        badFrames(untilMs = STEP_2_MS)
+
+        configure(Mode.LOG, steps = listOf(Step(STEP_1_MS, STEP_1)))
+
+        assertThat(onTarget(0.1f, atMs = STEP_2_MS + 100)!!.threshold).isEqualTo(THRESHOLD)
+    }
+
+    @Test
+    fun `same configuration again keeps the wait`() {
+        badFrames(untilMs = STEP_1_MS)
+
+        configure(Mode.LOG)
+
+        assertThat(onTarget(0.1f, atMs = STEP_1_MS + 100)!!.threshold).isEqualTo(STEP_1)
+    }
+
+    @Test
     fun `best frame of the wait cannot start imaging when the frame itself was not given`() {
         configure(Mode.ON)
         onTarget(0.47f, atMs = 0)
@@ -353,10 +424,13 @@ class QualityRelaxationTrackerTest {
         assertThat(decision.isTrigger).isFalse()
     }
 
-    private fun configure(mode: Mode) = tracker.configure(
+    private fun configure(
+        mode: Mode,
+        steps: List<Step> = listOf(Step(STEP_1_MS, STEP_1), Step(STEP_2_MS, STEP_2)),
+    ) = tracker.configure(
         FaceAutoCaptureQualityRelaxation(
             mode = mode,
-            steps = listOf(Step(STEP_1_MS, STEP_1), Step(STEP_2_MS, STEP_2)),
+            steps = steps,
             minFrames = MIN_FRAMES,
         ),
         THRESHOLD,

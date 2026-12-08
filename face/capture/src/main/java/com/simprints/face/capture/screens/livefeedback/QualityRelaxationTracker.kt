@@ -14,6 +14,7 @@ import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation.
  *
  * Dwell time only counts frames that are well positioned, below the configured threshold and not too dark.
  * Other frames pause it, and losing the face for [NO_FACE_RESET_MS] resets it.
+ * Any frame without a well positioned face forgets the best frame of the wait, as the face may no longer be the same.
  *
  * In log mode nothing changes for capture: the tracker only reports what would have happened.
  */
@@ -31,8 +32,8 @@ internal class QualityRelaxationTracker {
     private var bestQuality: Float? = null
     private var bestFrame: FaceDetection? = null
 
-    // Set on the frame that starts imaging, or would have in log mode
-    private var isFrozen = false
+    // Set on the frame that starts imaging, or would have in log mode, and kept until the attempt ends
+    private var frozenDecision: Decision? = null
 
     /** @param config null when the relaxation is off */
     @Synchronized
@@ -40,14 +41,18 @@ internal class QualityRelaxationTracker {
         config: FaceAutoCaptureQualityRelaxation?,
         qualityThreshold: Float,
     ) {
-        settings = config?.let { Settings(it, qualityThreshold) }
+        val newSettings = config?.let { Settings(it, qualityThreshold) }
+        if (newSettings == settings) return
+        settings = newSettings
+        // The step reached may not exist in the new steps
+        resetDwell()
     }
 
     /** Frames of any other attempt are ignored from now on. */
     @Synchronized
     fun startAttempt(attemptNb: Int) {
         this.attemptNb = attemptNb
-        isFrozen = false
+        frozenDecision = null
         noFaceSinceMs = null
         resetDwell()
     }
@@ -71,10 +76,12 @@ internal class QualityRelaxationTracker {
         frame: Frame,
         nowMs: Long,
     ): Decision? {
-        val settings = settings ?: return null
         if (attemptNb != this.attemptNb) return null
-        if (isFrozen) return settings.decision()
+        // Imaging keeps the threshold it started with, even if the configuration changes meanwhile
+        frozenDecision?.let { return it }
+        val settings = settings ?: return null
 
+        if (frame !is Frame.OnTarget) forgetBestFrame()
         if (frame is Frame.NoFace) {
             val sinceMs = noFaceSinceMs ?: nowMs.also { noFaceSinceMs = it }
             if (nowMs - sinceMs >= NO_FACE_RESET_MS) resetDwell()
@@ -124,14 +131,17 @@ internal class QualityRelaxationTracker {
         badQualityFrames = 0
         lastCountedMs = null
         step = 0
+        forgetBestFrame()
+    }
+
+    private fun forgetBestFrame() {
         bestQuality = null
         bestFrame = null
     }
 
     private fun Settings.trigger(promotedFrame: FaceDetection? = null): Decision {
-        isFrozen = true
-        bestQuality = null
-        bestFrame = null
+        frozenDecision = decision()
+        forgetBestFrame()
         return decision(isTrigger = true, promotedFrame = promotedFrame?.copy(status = FaceDetection.Status.VALID))
     }
 
@@ -177,7 +187,7 @@ internal class QualityRelaxationTracker {
         val promotedFrame: FaceDetection?,
     )
 
-    private class Settings(
+    private data class Settings(
         val config: FaceAutoCaptureQualityRelaxation,
         val qualityThreshold: Float,
     ) {
