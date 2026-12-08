@@ -1,6 +1,7 @@
 package com.simprints.fingerprint.capture.screen
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.ViewModelStore
 import com.google.common.truth.Truth.*
 import com.simprints.core.domain.common.TemplateIdentifier
 import com.simprints.core.tools.time.TimeHelper
@@ -32,6 +33,7 @@ import com.simprints.fingerprint.infra.scanner.domain.fingerprint.AcquireFingerp
 import com.simprints.fingerprint.infra.scanner.domain.fingerprint.AcquireFingerprintTemplateResponse
 import com.simprints.fingerprint.infra.scanner.exceptions.safe.NoFingerDetectedException
 import com.simprints.fingerprint.infra.scanner.exceptions.safe.ScannerDisconnectedException
+import com.simprints.fingerprint.infra.scanner.exceptions.unexpected.NullScannerException
 import com.simprints.fingerprint.infra.scanner.wrapper.ScannerWrapper
 import com.simprints.fingerprint.testtools.FingerprintGenerator
 import com.simprints.infra.config.store.ConfigRepository
@@ -49,10 +51,12 @@ import com.simprints.testtools.common.livedata.assertEventReceivedWithContentAss
 import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -141,21 +145,23 @@ class FingerprintCaptureViewModelTest {
             every { addNewFingerOnBadScan } returns true
         }
 
-        vm = FingerprintCaptureViewModel(
-            scannerManager = scannerManager,
-            configRepository = configRepository,
-            timeHelper = timeHelper,
-            resolveBioSdkWrapperUseCase = resolveBioSdkWrapperUseCase,
-            saveImage = saveFingerprintSampleUseCase,
-            getNextFingerToAdd = getNextFingerToAddUseCase,
-            getStartState = getStartStateUseCase,
-            addCaptureEvents = addCaptureEventsUseCase,
-            addBiometricReferenceCreationEvents = addBiometricReferenceCreatedEvents,
-            tracker = tracker,
-            isNoFingerDetectedLimitReachedUseCase = isNoFingerDetectedLimitReachedUseCase,
-            externalScope = CoroutineScope(testCoroutineRule.testCoroutineDispatcher),
-        )
+        vm = createViewModel(CoroutineScope(testCoroutineRule.testCoroutineDispatcher))
     }
+
+    private fun createViewModel(externalScope: CoroutineScope) = FingerprintCaptureViewModel(
+        scannerManager = scannerManager,
+        configRepository = configRepository,
+        timeHelper = timeHelper,
+        resolveBioSdkWrapperUseCase = resolveBioSdkWrapperUseCase,
+        saveImage = saveFingerprintSampleUseCase,
+        getNextFingerToAdd = getNextFingerToAddUseCase,
+        getStartState = getStartStateUseCase,
+        addCaptureEvents = addCaptureEventsUseCase,
+        addBiometricReferenceCreationEvents = addBiometricReferenceCreatedEvents,
+        tracker = tracker,
+        isNoFingerDetectedLimitReachedUseCase = isNoFingerDetectedLimitReachedUseCase,
+        externalScope = externalScope,
+    )
 
     @Test
     fun viewModel_start_beginsWithCorrectState() = runTest {
@@ -1498,6 +1504,41 @@ class FingerprintCaptureViewModelTest {
         )
 
         coVerify(exactly = 4) { addCaptureEventsUseCase.invoke(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `clearing the view model disconnects the scanner`() = runTest {
+        val uncaught = mutableListOf<Throwable>()
+        val vm = createViewModel(
+            CoroutineScope(testCoroutineRule.testCoroutineDispatcher + CoroutineExceptionHandler { _, e -> uncaught.add(e) }),
+        )
+
+        ViewModelStore().apply {
+            put("vm", vm)
+            clear()
+        }
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { scanner.disconnect() }
+        assertThat(uncaught).isEmpty()
+    }
+
+    @Test
+    fun `clearing the view model when no scanner was initialised does not throw`() = runTest {
+        every { scannerManager.isScannerConnected } returns false
+        every { scannerManager.scanner } throws NullScannerException()
+        val uncaught = mutableListOf<Throwable>()
+        val vm = createViewModel(
+            CoroutineScope(testCoroutineRule.testCoroutineDispatcher + CoroutineExceptionHandler { _, e -> uncaught.add(e) }),
+        )
+
+        ViewModelStore().apply {
+            put("vm", vm)
+            clear()
+        }
+        advanceUntilIdle()
+
+        assertThat(uncaught).isEmpty()
     }
 
     @ExperimentalTime
