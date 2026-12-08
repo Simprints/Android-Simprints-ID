@@ -47,15 +47,30 @@ reuse that verdict and `root_cause_id` with a short re-check instead of a full a
    - `app_bug`: a defect in SID code that a code change can fix.
    - `regression`: only for closed issues. The issue has events on versions at or after the one where it was fixed
      (find the fix through git history or the linked PR), so the fix did not hold or something reintroduced it.
-   - `external`: caused by something outside the app: backend/API responses (`external_owner: cloud`), project
-     configuration (`config`), devices or Android OS or vendor bugs (`device`), or old app versions still in use in the
-     field (`delivery`). Fill `warning` with one sentence on what someone should do.
+   - `external`: not fixable by a change in SID's code; someone outside the Mobile squad has to act. Set
+     `external_owner` to who that is:
+     - `cloud`: Simprints' Cloud squad, for backend/API responses.
+     - `delivery`: Simprints' Delivery team (internal, not engineering), for project configuration, old app
+       versions still in use in the field, and device fleets.
+     - `partner`: an external partner, e.g. a calling app's integration sending invalid requests.
+     - `device`: Android OS or vendor bugs nobody can fix. Still forward them to Delivery when they hit a deployment.
+     Fill `warning` with one sentence on what that owner should do.
    - `noise`: expected or harmless (e.g. cancellations on shutdown, network blips that are handled), or too little
      signal to act on.
    - `unclear`: the evidence doesn't support a confident call. Say what is missing in `root_cause`.
    For a closed issue that is not a regression, with events only on pre-fix versions: use `external` with
    `external_owner: delivery` when the volume is significant, and name the versions and projects (if visible) in
    `warning`. Otherwise use `noise`.
+   For every `external` issue, also:
+   - Find the Simprints projects it comes from: list events across the window (page through or sample at least 50 if there are
+     more) and count them by the `Project_ID` custom key. Fill `projects` with each project id and its event count
+     in that sample, most first, plus the app versions seen for that project. Set `projects_sampled` to the number of
+     events you looked at. Events without a `Project_ID` (e.g. before login) go under `"unknown"`.
+   - Write `forward_message`: a short Slack-ready message the Crash Bunny can forward to the owner (Cloud squad for
+     `cloud`, Delivery for `delivery` and `device`, and for `partner` the Delivery team, who pass it on to the
+     partner). Plain language for a reader outside engineering: what is happening, since when and how often, which projects and app versions, what the
+     Mobile squad thinks the cause is, and the specific ask (e.g. update devices to version X, check endpoint Y,
+     fix setting Z). Include the Crashlytics link. No greeting, no names or @mentions, at most ~8 lines.
 4. Impact, from the Crash Bunny page:
    - `high`: many crashes, OR a crash on the critical path (capture, matching, enrolment, callouts), OR in a
      feature that a project is actively relying on.
@@ -92,11 +107,16 @@ Write `{{OUTPUT}}` as JSON in exactly this shape and nothing else:
       "module": "fingerprint:connect",
       "files": ["fingerprint/connect/src/main/java/..."],
       "external_owner": null,
-      "warning": null
+      "warning": null,
+      "projects": null,
+      "projects_sampled": null,
+      "forward_message": null
     }
   ]
 }
 ```
 
 Include every issue you scanned, including `noise`. `module` is the Gradle module path (as in
-`settings.gradle.kts`) where a fix would go, or null.
+`settings.gradle.kts`) where a fix would go, or null. For `external` issues, `projects` looks like
+`[{"project_id": "abc123", "events": 31, "versions": ["2025.2.0"]}]`. Leave `projects`, `projects_sampled` and
+`forward_message` null for other verdicts.
