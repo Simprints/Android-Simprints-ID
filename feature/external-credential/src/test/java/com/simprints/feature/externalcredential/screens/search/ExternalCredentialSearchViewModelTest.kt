@@ -1,10 +1,12 @@
 package com.simprints.feature.externalcredential.screens.search
 
+import android.app.Activity
 import android.text.InputType
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.google.common.truth.Truth.*
 import com.jraska.livedata.test
 import com.simprints.core.domain.common.FlowType
+import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.externalcredential.ExternalCredentialType
 import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.domain.tokenization.asTokenizableRaw
@@ -19,11 +21,14 @@ import com.simprints.feature.externalcredential.screens.search.model.SearchState
 import com.simprints.feature.externalcredential.screens.search.usecase.MatchCandidatesUseCase
 import com.simprints.feature.externalcredential.usecase.ExternalCredentialEventTrackerUseCase
 import com.simprints.infra.config.store.ConfigRepository
+import com.simprints.infra.config.store.models.ModalitySdkType
 import com.simprints.infra.config.store.models.ProjectConfiguration
 import com.simprints.infra.config.store.models.TokenKeyType
+import com.simprints.infra.config.store.models.getSdkListForAgeGroup
 import com.simprints.infra.config.store.tokenization.TokenizationProcessor
 import com.simprints.infra.enrolment.records.repository.EnrolmentRecordRepository
 import com.simprints.infra.enrolment.records.repository.domain.models.EnrolmentRecord
+import com.simprints.infra.matching.usecase.EnsureFaceSdkInitializedUseCase
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -76,6 +81,12 @@ internal class ExternalCredentialSearchViewModelTest {
     @MockK
     lateinit var eventsTracker: ExternalCredentialEventTrackerUseCase
 
+    @MockK
+    lateinit var ensureFaceSdkInitialized: EnsureFaceSdkInitializedUseCase
+
+    @MockK
+    lateinit var activity: Activity
+
     private lateinit var viewModel: ExternalCredentialSearchViewModel
 
     @Before
@@ -98,7 +109,58 @@ internal class ExternalCredentialSearchViewModelTest {
         tokenizationProcessor = tokenizationProcessor,
         enrolmentRecordRepository = enrolmentRecordRepository,
         eventsTracker = eventsTracker,
-    )
+        ensureFaceSdkInitialized = ensureFaceSdkInitialized,
+    ).also { it.startSearch(activity) }
+
+    @Test
+    fun `initialises face SDKs before searching when face probes are matched`() = runTest {
+        mockkStatic("com.simprints.infra.config.store.models.ProjectConfigurationKt")
+        every { externalCredentialParams.probeReferences } returns listOf(mockk { every { modality } returns Modality.FACE })
+        every { projectConfig.general.matchingModalities } returns listOf(Modality.FACE)
+        every { projectConfig.getSdkListForAgeGroup(Modality.FACE, any()) } returns
+            listOf(ModalitySdkType.RANK_ONE, ModalitySdkType.SIM_FACE)
+        coEvery { enrolmentRecordRepository.load(any()) } returns emptyList()
+
+        viewModel = createViewModel()
+
+        coVerifyOrder {
+            ensureFaceSdkInitialized.invoke(activity, ModalitySdkType.RANK_ONE)
+            ensureFaceSdkInitialized.invoke(activity, ModalitySdkType.SIM_FACE)
+            enrolmentRecordRepository.load(any())
+        }
+    }
+
+    @Test
+    fun `does not initialise face SDKs without face probes`() = runTest {
+        every { externalCredentialParams.probeReferences } returns listOf(mockk { every { modality } returns Modality.FINGERPRINT })
+        coEvery { enrolmentRecordRepository.load(any()) } returns emptyList()
+
+        viewModel = createViewModel()
+
+        coVerify(exactly = 0) { ensureFaceSdkInitialized.invoke(any(), any()) }
+        coVerify { enrolmentRecordRepository.load(any()) }
+    }
+
+    @Test
+    fun `does not initialise face SDKs when face is not a matching modality`() = runTest {
+        every { externalCredentialParams.probeReferences } returns listOf(mockk { every { modality } returns Modality.FACE })
+        every { projectConfig.general.matchingModalities } returns listOf(Modality.FINGERPRINT)
+        coEvery { enrolmentRecordRepository.load(any()) } returns emptyList()
+
+        viewModel = createViewModel()
+
+        coVerify(exactly = 0) { ensureFaceSdkInitialized.invoke(any(), any()) }
+    }
+
+    @Test
+    fun `starting search more than once searches only once`() = runTest {
+        coEvery { enrolmentRecordRepository.load(any()) } returns emptyList()
+
+        viewModel = createViewModel()
+        viewModel.startSearch(activity)
+
+        coVerify(exactly = 1) { enrolmentRecordRepository.load(any()) }
+    }
 
     @Test
     fun `initial state handles missing project`() = runTest {

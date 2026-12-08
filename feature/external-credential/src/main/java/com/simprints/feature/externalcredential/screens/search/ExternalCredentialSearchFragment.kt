@@ -73,6 +73,7 @@ internal class ExternalCredentialSearchFragment : Fragment(R.layout.fragment_ext
         super.onViewCreated(view, savedInstanceState)
         applySystemBarInsets(view)
         initObservers()
+        viewModel.startSearch(requireActivity())
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
             if (mainViewModel.defaultSkipReason != null) {
                 showSkipConfirmationDialog()

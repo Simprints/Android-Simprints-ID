@@ -1,5 +1,6 @@
 package com.simprints.matcher.screen
 
+import android.app.Activity
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.google.common.truth.Truth.*
 import com.jraska.livedata.test
@@ -18,6 +19,7 @@ import com.simprints.infra.enrolment.records.repository.domain.models.BiometricD
 import com.simprints.infra.matching.MatchBatchInfo
 import com.simprints.infra.matching.MatchParams
 import com.simprints.infra.matching.MatchResult
+import com.simprints.infra.matching.usecase.EnsureFaceSdkInitializedUseCase
 import com.simprints.infra.matching.usecase.FaceMatcherUseCase
 import com.simprints.infra.matching.usecase.FingerprintMatcherUseCase
 import com.simprints.infra.matching.usecase.MatcherUseCase
@@ -48,6 +50,12 @@ internal class MatchViewModelTest {
     lateinit var faceMatcherUseCase: FaceMatcherUseCase
 
     @MockK
+    lateinit var ensureFaceSdkInitialized: EnsureFaceSdkInitializedUseCase
+
+    @MockK
+    lateinit var activity: Activity
+
+    @MockK
     lateinit var fingerprintMatcherUseCase: FingerprintMatcherUseCase
 
     @MockK
@@ -72,6 +80,7 @@ internal class MatchViewModelTest {
 
         viewModel = MatchViewModel(
             faceMatcherUseCase,
+            ensureFaceSdkInitialized,
             fingerprintMatcherUseCase,
             saveMatchEvent,
             configRepository,
@@ -115,6 +124,7 @@ internal class MatchViewModelTest {
                 queryForCandidates = mockk {},
                 biometricDataSource = BiometricDataSource.Simprints,
             ),
+            activity,
         )
 
         assertThat(viewModel.isInitialized).isTrue()
@@ -191,6 +201,7 @@ internal class MatchViewModelTest {
                 queryForCandidates = mockk {},
                 biometricDataSource = BiometricDataSource.Simprints,
             ),
+            activity,
         )
         // Waiting for the ::delay in viewModel::setupMatch
         advanceUntilIdle()
@@ -286,6 +297,7 @@ internal class MatchViewModelTest {
                 queryForCandidates = mockk {},
                 biometricDataSource = BiometricDataSource.Simprints,
             ),
+            activity,
         )
         // Waiting for the ::delay in viewModel::setupMatch
         advanceUntilIdle()
@@ -355,6 +367,7 @@ internal class MatchViewModelTest {
                 queryForCandidates = mockk {},
                 biometricDataSource = BiometricDataSource.Simprints,
             ),
+            activity,
         )
         // Waiting for the ::delay in viewModel::setupMatch
         advanceUntilIdle()
@@ -399,9 +412,9 @@ internal class MatchViewModelTest {
             biometricDataSource = BiometricDataSource.Simprints,
         )
 
-        viewModel.setupMatch(matchParams)
+        viewModel.setupMatch(matchParams, activity)
         assertThat(viewModel.isMatcherRunning).isTrue()
-        viewModel.setupMatch(matchParams)
+        viewModel.setupMatch(matchParams, activity)
         advanceUntilIdle()
 
         verify(exactly = 1) {
@@ -410,6 +423,46 @@ internal class MatchViewModelTest {
         // Checking that no new states were emitted. History = (NotStarted, LoadingCandidates LoadingCandidates, Finished)
         assertThat(states.valueHistory()).hasSize(4)
     }
+
+    @Test
+    fun `initialises face SDK before face matching`() = runTest {
+        every { faceMatcherUseCase.invoke(any(), any()) } returns flow {}
+
+        viewModel.setupMatch(createMatchParams(Modality.FACE, ModalitySdkType.RANK_ONE), activity)
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            ensureFaceSdkInitialized.invoke(activity, ModalitySdkType.RANK_ONE)
+            faceMatcherUseCase.invoke(any(), any())
+        }
+    }
+
+    @Test
+    fun `does not initialise face SDK for fingerprint matching`() = runTest {
+        every { fingerprintMatcherUseCase.invoke(any(), any()) } returns flow {}
+
+        viewModel.setupMatch(createMatchParams(Modality.FINGERPRINT, ModalitySdkType.SECUGEN_SIM_MATCHER), activity)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { ensureFaceSdkInitialized.invoke(any(), any()) }
+        verify { fingerprintMatcherUseCase.invoke(any(), any()) }
+    }
+
+    private fun createMatchParams(
+        modality: Modality,
+        bioSdk: ModalitySdkType,
+    ) = MatchParams(
+        probeReference = BiometricReferenceCapture(
+            referenceId = "referenceId",
+            modality = modality,
+            format = "format",
+            templates = listOf(if (modality == Modality.FACE) getFaceCapture() else getFingerprintTemplate()),
+        ),
+        bioSdk = bioSdk,
+        flowType = FlowType.ENROL,
+        queryForCandidates = mockk {},
+        biometricDataSource = BiometricDataSource.Simprints,
+    )
 
     private fun getFaceCapture(): BiometricTemplateCapture = BiometricTemplateCapture(
         captureEventId = UUID.randomUUID().toString(),
