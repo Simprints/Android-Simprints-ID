@@ -1,7 +1,10 @@
 package com.simprints.feature.logincheck
 
+import android.os.Bundle
+import android.os.Parcel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.*
 import com.jraska.livedata.test
 import com.simprints.feature.login.LoginError
@@ -20,6 +23,7 @@ import com.simprints.feature.logincheck.usecases.UpdateStoredUserIdUseCase
 import com.simprints.infra.config.store.ConfigRepository
 import com.simprints.infra.config.store.models.ProjectState
 import com.simprints.infra.enrolment.records.repository.local.migration.RealmToRoomMigrationScheduler
+import com.simprints.infra.orchestration.data.ActionRequest
 import com.simprints.infra.security.SecurityManager
 import com.simprints.infra.security.exceptions.RootedDeviceException
 import com.simprints.infra.sync.ScheduleCommand
@@ -32,7 +36,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 internal class LoginCheckViewModelTest {
     @get:Rule
     val rule = InstantTaskExecutorRule()
@@ -197,7 +203,7 @@ internal class LoginCheckViewModelTest {
     fun `Returns error response if login attempt not complete after process death`() = runTest {
         coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
         val savedStateHandle = SavedStateHandle()
-        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest())
+        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest(EXTRAS))
 
         val restoredViewModel = createViewModel(savedStateHandle.restoredAfterProcessDeath())
         restoredViewModel.handleLoginResult(LoginResult(false, LoginError.LoginNotCompleted))
@@ -211,14 +217,14 @@ internal class LoginCheckViewModelTest {
         coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
         coEvery { configRepository.getProject()?.state } returns ProjectState.RUNNING
         val savedStateHandle = SavedStateHandle()
-        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest())
+        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest(EXTRAS))
 
         val restoredViewModel = createViewModel(savedStateHandle.restoredAfterProcessDeath())
         restoredViewModel.handleLoginResult(LoginResult(true, null))
 
         restoredViewModel.proceedWithAction
             .test()
-            .assertValue { it.peekContent() == ActionFactory.getIdentifyRequest() }
+            .assertValue { it.peekContent() == ActionFactory.getIdentifyRequest(EXTRAS) }
     }
 
     @Test
@@ -226,7 +232,7 @@ internal class LoginCheckViewModelTest {
         coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
         coEvery { configRepository.getProject()?.state } returns ProjectState.PROJECT_ENDED
         val savedStateHandle = SavedStateHandle()
-        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest())
+        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest(EXTRAS))
 
         val restoredViewModel = createViewModel(savedStateHandle.restoredAfterProcessDeath())
         restoredViewModel.handleLoginResult(LoginResult(true, null))
@@ -235,7 +241,18 @@ internal class LoginCheckViewModelTest {
         restoredViewModel.showLoginFlow.test().assertNoValue()
     }
 
-    private fun SavedStateHandle.restoredAfterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })
+    // Saved state only survives process death after being written to and read back from a Parcel.
+    private fun SavedStateHandle.restoredAfterProcessDeath(): SavedStateHandle {
+        val parcel = Parcel.obtain()
+        try {
+            parcel.writeBundle(savedStateProvider().saveState())
+            parcel.setDataPosition(0)
+            val restored = parcel.readBundle(ActionRequest::class.java.classLoader) ?: Bundle()
+            return SavedStateHandle(restored.keySet().associateWith { restored.get(it) })
+        } finally {
+            parcel.recycle()
+        }
+    }
 
     @Test
     fun `Triggers alert if login if failed to cache request`() = runTest {
@@ -438,5 +455,9 @@ internal class LoginCheckViewModelTest {
         viewModel.proceedWithAction
             .test()
             .assertValue { it.peekContent() == ActionFactory.getIdentifyRequest() }
+    }
+
+    companion object {
+        private val EXTRAS = mapOf("key" to "value")
     }
 }
