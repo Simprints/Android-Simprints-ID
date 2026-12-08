@@ -194,7 +194,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "d6f876e8130c1cb3fd674e6ea6902c28"
@@ -227,7 +227,7 @@
       ],
       "root_cause": "New issue id (2026.3.2 obfuscation) for the same defect as 3a78dfd4: the unbundled ML Kit barcode model is not downloaded at install time, so login QR scanning fails with 'Waiting for the barcode module to be downloaded' on first use. Fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode in infra/camera AndroidManifest.xml), which is not in any release tag yet.",
       "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
