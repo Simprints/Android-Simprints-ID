@@ -62,10 +62,10 @@ reuse that verdict and `root_cause_id` with a short re-check instead of a full a
    `external_owner: delivery` when the volume is significant, and name the versions and projects (if visible) in
    `warning`. Otherwise use `noise`.
    For every `external` issue, also:
-   - Find the Simprints projects it comes from: list events across the window (page through or sample at least 50 if there are
-     more) and count them by the `Project_ID` custom key. Fill `projects` with each project id and its event count
-     in that sample, most first, plus the app versions seen for that project. Set `projects_sampled` to the number of
-     events you looked at. Events without a `Project_ID` (e.g. before login) go under `"unknown"`.
+   - Find every Simprints project it comes from: page through all of the window's events (not a sample) and count
+     them by the `Project_ID` custom key. Fill `projects` with each project id, its event count and the app versions
+     seen for it, most events first. Events without a `Project_ID` (e.g. before login) go under `"unknown"`. If the
+     API stops returning events before you have them all, say in `warning` how many of `events_window` you counted.
    - Write `forward_message`: a short Slack-ready message the Crash Bunny can forward to the owner (Cloud squad for
      `cloud`, Delivery for `delivery` and `device`, and for `partner` the Delivery team, who pass it on to the
      partner). Plain language for a reader outside engineering: what is happening, since when and how often, which projects and app versions, what the
@@ -109,7 +109,6 @@ Write `{{OUTPUT}}` as JSON in exactly this shape and nothing else:
       "external_owner": null,
       "warning": null,
       "projects": null,
-      "projects_sampled": null,
       "forward_message": null
     }
   ]
@@ -118,5 +117,5 @@ Write `{{OUTPUT}}` as JSON in exactly this shape and nothing else:
 
 Include every issue you scanned, including `noise`. `module` is the Gradle module path (as in
 `settings.gradle.kts`) where a fix would go, or null. For `external` issues, `projects` looks like
-`[{"project_id": "abc123", "events": 31, "versions": ["2025.2.0"]}]`. Leave `projects`, `projects_sampled` and
-`forward_message` null for other verdicts.
+`[{"project_id": "abc123", "events": 31, "versions": ["2025.2.0"]}]`. Leave `projects` and `forward_message`
+null for other verdicts.
