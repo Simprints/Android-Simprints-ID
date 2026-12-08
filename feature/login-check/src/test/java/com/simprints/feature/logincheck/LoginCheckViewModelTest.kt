@@ -221,6 +221,20 @@ internal class LoginCheckViewModelTest {
             .assertValue { it.peekContent() == ActionFactory.getIdentifyRequest() }
     }
 
+    @Test
+    fun `Returns error response if login is required again after process death`() = runTest {
+        coEvery { isUserSignedInUseCase.invoke(any()) } returns IsUserSignedInUseCase.SignedInState.NOT_SIGNED_IN
+        coEvery { configRepository.getProject()?.state } returns ProjectState.PROJECT_ENDED
+        val savedStateHandle = SavedStateHandle()
+        createViewModel(savedStateHandle).validateSignInAndProceed(ActionFactory.getIdentifyRequest())
+
+        val restoredViewModel = createViewModel(savedStateHandle.restoredAfterProcessDeath())
+        restoredViewModel.handleLoginResult(LoginResult(true, null))
+
+        restoredViewModel.returnLoginNotComplete.test().assertHasValue()
+        restoredViewModel.showLoginFlow.test().assertNoValue()
+    }
+
     private fun SavedStateHandle.restoredAfterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })
 
     @Test
