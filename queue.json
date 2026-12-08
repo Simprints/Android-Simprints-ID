@@ -240,6 +240,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/login-check-cached-request-lost-on-process-death",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1961",
+        "reason": null,
+        "review": "Three review rounds with no high/medium findings; fixed two lows (tests now round-trip saved state through a real Parcel; request removed from saved state once handled to avoid a duplicate copy), dismissed one suggestion that relied on OrchestratorViewModel's request, which is null during login.",
+        "status": "pr_opened",
+        "summary": "Keep LoginCheckViewModel's pending request and login-attempted flag in SavedStateHandle so a login result after process death returns LOGIN_NOT_COMPLETE (or proceeds) instead of showing UNEXPECTED_LOGIN_ERROR."
+      },
       "impact": "low",
       "issue_ids": [
         "838c2915fb6e7dceb4f0b25f0c23e59b"
@@ -270,9 +278,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1961",
       "root_cause": "New in window. After process death the orchestrator is restored directly onto LoginFormFragment ('Restored steps:' empty); when the user backs out (LoginNotCompleted), LoginCheckViewModel.handleLoginResult finds cachedRequest null (plain var, not saved state) and shows UNEXPECTED_LOGIN_ERROR instead of returning LOGIN_NOT_COMPLETE to the caller. Still present on main.",
       "root_cause_id": "login-check-cached-request-lost-on-process-death",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
