@@ -149,7 +149,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -182,7 +182,7 @@
       ],
       "root_cause": "Re-check: unchanged verdict. FirebaseAuthManager.getCurrentToken calls into a project-specific FirebaseApp that was deleted concurrently (e.g. on sign-out), throwing IllegalStateException 'FirebaseApp was deleted'; 3 events from one device on the old 2024.1.5 build.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
