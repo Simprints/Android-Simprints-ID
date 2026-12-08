@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.simprints.core.DeviceID
 import com.simprints.core.domain.capture.BiometricReferenceCapture
 import com.simprints.core.domain.capture.BiometricTemplateCapture
+import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.common.Modality
 import com.simprints.core.livedata.LiveDataEvent
 import com.simprints.core.livedata.LiveDataEventWithContent
@@ -58,6 +59,10 @@ internal class FaceCaptureViewModel @Inject constructor(
     private val captureAttemptTracker: CaptureAttemptTracker,
 ) : ViewModel() {
     var samplesToCapture = 1
+
+    /** Null when the flow is not known. */
+    var flowType: FlowType? = null
+        private set
     var initialised = false
     lateinit var bioSDK: ModalitySdkType
 
@@ -83,8 +88,12 @@ internal class FaceCaptureViewModel @Inject constructor(
         get() = _invalidLicense
     private val _invalidLicense = MutableLiveData<LiveDataEvent>()
 
-    fun setupCapture(samplesToCapture: Int) {
+    fun setupCapture(
+        samplesToCapture: Int,
+        flowType: FlowType?,
+    ) {
         this.samplesToCapture = samplesToCapture
+        this.flowType = flowType
     }
 
     fun initFaceBioSdk(

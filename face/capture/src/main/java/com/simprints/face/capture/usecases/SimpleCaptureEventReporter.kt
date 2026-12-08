@@ -62,12 +62,14 @@ internal class SimpleCaptureEventReporter @Inject constructor(
         }
     }
 
+    /** @param effectiveQualityThreshold the threshold the capture was judged against, only when quality relaxation runs */
     suspend fun addCaptureEvents(
         faceDetection: FaceDetection,
         attempt: Int,
         qualityThreshold: Float,
         spoofConfig: FaceConfiguration.SpoofCheckConfiguration,
         isAutoCapture: Boolean = false,
+        effectiveQualityThreshold: Float? = null,
     ) {
         val faceCaptureEvent = FaceCaptureEvent(
             startTime = faceDetection.detectionStartTime,
@@ -78,6 +80,7 @@ internal class SimpleCaptureEventReporter @Inject constructor(
             isAutoCapture = isAutoCapture,
             isFallback = faceDetection.isFallback,
             face = mapDetectionToCapturePayloadFace(faceDetection = faceDetection),
+            effectiveQualityThreshold = effectiveQualityThreshold,
             payloadId = faceDetection.id,
         )
 
