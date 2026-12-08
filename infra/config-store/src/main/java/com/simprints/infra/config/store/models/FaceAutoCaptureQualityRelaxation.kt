@@ -23,26 +23,19 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * Staged relaxation of the face auto-capture quality threshold.
- *
- * While a well positioned face stays below the quality threshold, the threshold drops through [steps].
- * The steps are absolute quality scores on the scale of the project's face SDK and version,
- * so they must be updated whenever the project changes either.
+ * Step thresholds are absolute scores on the face SDK's scale, so they must change with the SDK or its version.
  */
 @Serializable
 data class FaceAutoCaptureQualityRelaxation(
     val mode: Mode,
-    /** In the order they apply. The last one is the hard lower bound. */
     val steps: List<Step>,
-    /** Minimum number of bad-quality frames before the first step applies. */
     @Serializable(with = JsonIntSerializer::class)
     val minFrames: Int,
-    /** Flows the relaxation applies to. Null when none are listed: it then applies to every flow. */
+    /** Null means every flow. */
     val flows: Set<FlowType>? = null,
 ) {
-    /** A capture whose flow is not known is covered only when no flows are listed. */
     fun appliesTo(flow: FlowType?): Boolean = flows == null || (flow != null && flow in flows)
 
-    /** @param threshold absolute quality score on the SDK's own scale, in force once the dwell time reaches [afterMs] */
     @Serializable
     data class Step(
         @Serializable(with = JsonLongSerializer::class)
@@ -52,18 +45,13 @@ data class FaceAutoCaptureQualityRelaxation(
     )
 
     enum class Mode {
-        /** Record what would have happened; the threshold used for capture does not change. */
         LOG,
-
-        /** Capture at the relaxed threshold. */
         ON,
     }
 
     sealed interface ParseResult {
-        /** No value, or mode OFF: the feature is off. */
         data object Off : ParseResult
 
-        /** The value cannot be used: the feature is off. */
         data class Invalid(
             val reason: String,
         ) : ParseResult
@@ -83,16 +71,12 @@ data class FaceAutoCaptureQualityRelaxation(
             decodeEnumsCaseInsensitive = true
         }
 
-        /**
-         * @param element the custom configuration value, if any
-         * @param qualityThreshold the configured threshold, which every step must be below
-         */
         fun parse(
             element: JsonElement?,
             qualityThreshold: Float,
         ): ParseResult {
             if (element == null || element is JsonNull) return ParseResult.Off
-            // Off without decoding the rest, so the feature can be disabled without deleting or fixing the steps
+            // Checked before decoding so OFF works even when the rest is invalid
             val mode = ((element as? JsonObject)?.get(MODE) as? JsonPrimitive)?.takeIf { it.isString }?.content
             if (mode.equals(MODE_OFF, ignoreCase = true)) return ParseResult.Off
 
@@ -124,7 +108,7 @@ data class FaceAutoCaptureQualityRelaxation(
     }
 }
 
-/** Reads a JSON number and refuses a quoted one, which kotlinx.serialization would otherwise accept. */
+/** Refuses quoted numbers, which kotlinx.serialization would otherwise accept. */
 private abstract class JsonNumberSerializer<T : Number>(
     name: String,
     kind: PrimitiveKind,
