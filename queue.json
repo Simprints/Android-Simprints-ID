@@ -150,7 +150,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "24f14b4a78c9b9d51835aceed5ac992b"
@@ -184,7 +184,7 @@
       ],
       "root_cause": "When a multi-factor ID (external credential) search verifies a candidate, OrchestratorViewModel.removeMatcherStepIfRequired drops the matcher steps from the IDENTIFY flow. A follow-up REGISTER_LAST_BIOMETRICS therefore has no MatchResult, and with duplicateBiometricEnrolmentCheck on, CheckForDuplicateEnrolmentsUseCase returns NO_MATCH_RESULTS. Enrolment fails and MissingMatchResultException is logged (seen in the logs: 'Matcher steps removed because External Credential search verified [1] candidate(s)', then EnrolLast). main still has this path: the duplicate check ignores the credential search result. Seen on builds up to 2026.3.0+173.1; no open PR.",
       "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
