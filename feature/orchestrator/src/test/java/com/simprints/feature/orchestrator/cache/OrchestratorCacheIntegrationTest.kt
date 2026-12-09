@@ -17,9 +17,7 @@ import com.simprints.core.domain.tokenization.asTokenizableRaw
 import com.simprints.core.tools.time.Timestamp
 import com.simprints.face.capture.FaceCaptureParams
 import com.simprints.feature.alert.AlertResult
-import com.simprints.feature.consent.ConsentParams
 import com.simprints.feature.consent.ConsentResult
-import com.simprints.feature.consent.ConsentType
 import com.simprints.feature.enrollast.EnrolLastBiometricParams
 import com.simprints.feature.enrollast.EnrolLastBiometricStepResult
 import com.simprints.feature.exitform.ExitFormOption
@@ -281,7 +279,6 @@ class OrchestratorCacheIntegrationTest {
             id = StepId.CONSENT,
             navigationActionId = 5,
             destinationId = 6,
-            params = ConsentParams(consentType = ConsentType.ENROL),
             status = StepStatus.COMPLETED,
             result = ConsentResult(true),
         ),

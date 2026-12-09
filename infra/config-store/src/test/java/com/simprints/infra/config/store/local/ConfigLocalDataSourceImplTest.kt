@@ -206,6 +206,45 @@ class ConfigLocalDataSourceImplTest {
         }
 
     @Test
+    fun `should keep the existing consent texts when the new configuration collects consent without texts`() = runTest {
+        configLocalDataSourceImpl.saveProjectConfiguration(projectConfiguration)
+        val withoutTexts = projectConfiguration.copy(
+            updatedAt = "newUpdatedAt",
+            consent = projectConfiguration.consent.copy(texts = emptyMap()),
+        )
+
+        configLocalDataSourceImpl.saveProjectConfiguration(withoutTexts)
+
+        assertThat(configLocalDataSourceImpl.getProjectConfiguration())
+            .isEqualTo(withoutTexts.copy(consent = projectConfiguration.consent))
+    }
+
+    @Test
+    fun `should not keep the consent texts of another project`() = runTest {
+        configLocalDataSourceImpl.saveProjectConfiguration(projectConfiguration)
+        val otherProject = projectConfiguration.copy(
+            projectId = "otherProjectId",
+            consent = projectConfiguration.consent.copy(texts = emptyMap()),
+        )
+
+        configLocalDataSourceImpl.saveProjectConfiguration(otherProject)
+
+        assertThat(configLocalDataSourceImpl.getProjectConfiguration().consent.texts).isEmpty()
+    }
+
+    @Test
+    fun `should not keep the consent texts when consent is not collected`() = runTest {
+        configLocalDataSourceImpl.saveProjectConfiguration(projectConfiguration)
+        val noConsent = projectConfiguration.copy(
+            consent = projectConfiguration.consent.copy(collectConsent = false, texts = emptyMap()),
+        )
+
+        configLocalDataSourceImpl.saveProjectConfiguration(noConsent)
+
+        assertThat(configLocalDataSourceImpl.getProjectConfiguration().consent.texts).isEmpty()
+    }
+
+    @Test
     fun `should return the default configuration when there is not configuration saved`() = runTest {
         val projectConfiguration = configLocalDataSourceImpl.getProjectConfiguration()
         assertThat(projectConfiguration).isEqualTo(ConfigLocalDataSourceImpl.defaultProjectConfiguration.toDomain())

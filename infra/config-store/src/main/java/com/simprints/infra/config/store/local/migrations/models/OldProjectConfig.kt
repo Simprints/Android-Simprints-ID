@@ -5,6 +5,7 @@ import com.simprints.core.ExcludedFromGeneratedTestCoverageReports
 import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.common.TemplateIdentifier
 import com.simprints.core.domain.tokenization.asTokenizableRaw
+import com.simprints.infra.config.store.local.models.ProtoConsentConfiguration
 import com.simprints.infra.config.store.models.ConsentConfiguration
 import com.simprints.infra.config.store.models.DecisionPolicy
 import com.simprints.infra.config.store.models.DownSynchronizationConfiguration
@@ -181,14 +182,25 @@ internal data class OldProjectConfig(
     }
 
     private fun consentConfiguration(): ConsentConfiguration = ConsentConfiguration(
-        programName = programName,
-        organizationName = organizationName,
         collectConsent = consentRequired.toBoolean(),
         displaySimprintsLogo = logoExists.toBoolean(),
         allowParentalConsent = consentParentalExists.toBoolean(),
-        generalPrompt = SimJson.decodeFromString<GeneralConsentOptions>(consentGeneralOptions).toDomain(),
-        parentalPrompt = SimJson.decodeFromString<ParentalConsentOptions>(consentParentalOptions).toDomain(),
     )
+
+    /**
+     * The legacy consent fields are not part of the domain model anymore, but are still needed in the proto
+     * to generate the consent texts in ProjectConfigConsentTextsMigration.
+     */
+    fun toConsentProto(): ProtoConsentConfiguration = ProtoConsentConfiguration
+        .newBuilder()
+        .setProgramName(programName)
+        .setOrganizationName(organizationName)
+        .setCollectConsent(consentRequired.toBoolean())
+        .setDisplaySimprintsLogo(logoExists.toBoolean())
+        .setAllowParentalConsent(consentParentalExists.toBoolean())
+        .setGeneralPrompt(SimJson.decodeFromString<GeneralConsentOptions>(consentGeneralOptions).toProto())
+        .setParentalPrompt(SimJson.decodeFromString<ParentalConsentOptions>(consentParentalOptions).toProto())
+        .build()
 
     private fun identificationConfiguration(): IdentificationConfiguration = IdentificationConfiguration(
         maxNbOfReturnedCandidates = nbOfIdsInt.toInt(),

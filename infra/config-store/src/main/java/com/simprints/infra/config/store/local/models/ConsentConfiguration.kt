@@ -1,58 +1,35 @@
 package com.simprints.infra.config.store.local.models
 
-import com.simprints.infra.config.store.exceptions.InvalidProtobufEnumException
 import com.simprints.infra.config.store.models.ConsentConfiguration
 
+/**
+ * Legacy consent fields (program and organisation names, prompts) are not part of the domain model anymore.
+ * They are only read by ProjectConfigConsentTextsMigration directly from the proto, and are not written back.
+ */
 internal fun ConsentConfiguration.toProto(): ProtoConsentConfiguration = ProtoConsentConfiguration
     .newBuilder()
-    .setProgramName(programName)
-    .setOrganizationName(organizationName)
     .setCollectConsent(collectConsent)
     .setDisplaySimprintsLogo(displaySimprintsLogo)
     .setAllowParentalConsent(allowParentalConsent)
-    .also {
-        if (generalPrompt != null) it.generalPrompt = generalPrompt.toProto()
-        if (parentalPrompt != null) it.parentalPrompt = parentalPrompt.toProto()
-    }.build()
+    .putAllTexts(texts.mapValues { (_, value) -> value.toProto() })
+    .build()
 
-internal fun ConsentConfiguration.ConsentPromptConfiguration.toProto(): ProtoConsentConfiguration.ConsentPromptConfiguration =
-    ProtoConsentConfiguration.ConsentPromptConfiguration
+internal fun ConsentConfiguration.ConsentLanguageTexts.toProto(): ProtoConsentConfiguration.ProtoConsentLanguageTexts =
+    ProtoConsentConfiguration.ProtoConsentLanguageTexts
         .newBuilder()
-        .setEnrolmentVariant(enrolmentVariant.toProto())
-        .setDataSharedWithPartner(dataSharedWithPartner)
-        .setDataUsedForRAndD(dataUsedForRAndD)
-        .setPrivacyRights(privacyRights)
-        .setConfirmation(confirmation)
+        .setGeneral(general)
+        .also { if (parental != null) it.parental = parental }
         .build()
 
-internal fun ConsentConfiguration.ConsentEnrolmentVariant.toProto(): ProtoConsentConfiguration.ConsentEnrolmentVariant = when (this) {
-    ConsentConfiguration.ConsentEnrolmentVariant.STANDARD -> ProtoConsentConfiguration.ConsentEnrolmentVariant.STANDARD
-    ConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY -> ProtoConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY
-}
-
 internal fun ProtoConsentConfiguration.toDomain(): ConsentConfiguration = ConsentConfiguration(
-    programName,
-    organizationName,
-    collectConsent,
-    displaySimprintsLogo,
-    allowParentalConsent,
-    hasGeneralPrompt().let { if (it) generalPrompt.toDomain() else null },
-    hasParentalPrompt().let { if (it) parentalPrompt.toDomain() else null },
+    collectConsent = collectConsent,
+    displaySimprintsLogo = displaySimprintsLogo,
+    allowParentalConsent = allowParentalConsent,
+    texts = textsMap.mapValues { (_, value) -> value.toDomain() },
 )
 
-internal fun ProtoConsentConfiguration.ConsentPromptConfiguration.toDomain(): ConsentConfiguration.ConsentPromptConfiguration =
-    ConsentConfiguration.ConsentPromptConfiguration(
-        enrolmentVariant.toDomain(),
-        dataSharedWithPartner,
-        dataUsedForRAndD,
-        privacyRights,
-        confirmation,
+internal fun ProtoConsentConfiguration.ProtoConsentLanguageTexts.toDomain(): ConsentConfiguration.ConsentLanguageTexts =
+    ConsentConfiguration.ConsentLanguageTexts(
+        general = general,
+        parental = if (hasParental()) parental else null,
     )
-
-internal fun ProtoConsentConfiguration.ConsentEnrolmentVariant.toDomain(): ConsentConfiguration.ConsentEnrolmentVariant = when (this) {
-    ProtoConsentConfiguration.ConsentEnrolmentVariant.STANDARD -> ConsentConfiguration.ConsentEnrolmentVariant.STANDARD
-    ProtoConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY -> ConsentConfiguration.ConsentEnrolmentVariant.ENROLMENT_ONLY
-    ProtoConsentConfiguration.ConsentEnrolmentVariant.UNRECOGNIZED -> throw InvalidProtobufEnumException(
-        "invalid ConsentEnrolmentVariant $name",
-    )
-}

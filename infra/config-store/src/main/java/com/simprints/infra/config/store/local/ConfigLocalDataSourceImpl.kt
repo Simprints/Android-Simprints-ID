@@ -58,7 +58,7 @@ internal class ConfigLocalDataSourceImpl @Inject constructor(
     }
 
     override suspend fun saveProjectConfiguration(config: ProjectConfiguration) {
-        configDataStore.updateData { config.toProto() }
+        configDataStore.updateData { current -> config.toProto().withConsentTextsKeptFrom(current) }
         // We need to update the device configuration only for the non overwritten fields
         deviceConfigDataStore.updateData { protoDeviceConfiguration ->
             protoDeviceConfiguration.let {
@@ -73,6 +73,17 @@ internal class ConfigLocalDataSourceImpl @Inject constructor(
                 proto.build()
             }
         }
+    }
+
+    private fun ProtoProjectConfiguration.withConsentTextsKeptFrom(current: ProtoProjectConfiguration): ProtoProjectConfiguration {
+        // The server must provide consent texts whenever consent is collected.
+        // If it does not, the existing texts (e.g. generated during the upgrade) are kept
+        if (!consent.collectConsent || consent.textsCount > 0 || current.projectId != projectId || current.consent.textsCount == 0) {
+            return this
+        }
+        return toBuilder()
+            .setConsent(consent.toBuilder().putAllTexts(current.consent.textsMap))
+            .build()
     }
 
     override suspend fun getProjectConfiguration(): ProjectConfiguration = configDataStore.data.first().toDomain()
@@ -203,19 +214,9 @@ internal class ConfigLocalDataSourceImpl @Inject constructor(
                     nec = null,
                 ),
                 consent = ConsentConfiguration(
-                    programName = "this program",
-                    organizationName = "This organization",
                     collectConsent = true,
                     displaySimprintsLogo = true,
                     allowParentalConsent = false,
-                    generalPrompt = ConsentConfiguration.ConsentPromptConfiguration(
-                        enrolmentVariant = ConsentConfiguration.ConsentEnrolmentVariant.STANDARD,
-                        dataSharedWithPartner = false,
-                        dataUsedForRAndD = false,
-                        privacyRights = true,
-                        confirmation = true,
-                    ),
-                    parentalPrompt = null,
                 ),
                 identification = IdentificationConfiguration(
                     maxNbOfReturnedCandidates = 10,

@@ -19,8 +19,9 @@ extra.apply {
      * Dev version >= 2025.2.0 is required to support enrolment record updates and SimFace configuration
      * Dev version >= 2025.3.0 is required to receive smaples and structured down sync configuration
      * Dev version >= 2026.2.0 is required to track events in "Device" scope
+     * Dev version >= 2027.1.0 is required to use text based consent
      */
-    set("VERSION_NAME", "2026.3.0")
+    set("VERSION_NAME", "2027.1.0")
 
     /**
      * Build type. The version code describes which build type was used for the build.
