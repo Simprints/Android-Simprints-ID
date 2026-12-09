@@ -196,7 +196,7 @@
       "status": "failed"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -230,7 +230,7 @@
       ],
       "root_cause": "Re-check: FirebaseAuthManager.getCurrentToken uses a project FirebaseApp that is deleted concurrently, which throws 'FirebaseApp was deleted'. 3 events from one device on old builds. Fixed on main by PR #1888 (merged), which creates the token task under the core-app lock; no release contains it yet.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "night_id": "2026-12-10",
