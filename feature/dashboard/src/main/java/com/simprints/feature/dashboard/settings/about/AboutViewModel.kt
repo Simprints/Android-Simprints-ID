@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import com.simprints.core.domain.common.Modality
 import com.simprints.feature.troubleshooting.AutoResettingClickCounter
 import com.simprints.infra.config.store.ConfigRepository
+import com.simprints.infra.config.store.models.DownSynchronizationConfiguration
+import com.simprints.infra.config.store.models.IdentificationConfiguration
 import com.simprints.infra.config.store.models.SettingsPasswordConfig
 import com.simprints.infra.config.store.models.canSyncDataToSimprints
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag.SYNC
@@ -39,11 +41,21 @@ internal class AboutViewModel @Inject constructor(
 
     private suspend fun load() {
         val configuration = configRepository.getProjectConfiguration()
+        // No Simprints down-sync configuration means a CommCare project
+        val partitionType = configuration.synchronization.down.simprints
+            ?.partitionType
         val syncAndSearchConfig = SyncAndSearchConfig(
-            configuration.synchronization.down.simprints
-                ?.partitionType
-                ?.name ?: "CommCare",
-            configuration.identification.poolType.name,
+            sync = when (partitionType) {
+                DownSynchronizationConfiguration.PartitionType.PROJECT -> RecordScope.PROJECT
+                DownSynchronizationConfiguration.PartitionType.MODULE -> RecordScope.MODULE
+                DownSynchronizationConfiguration.PartitionType.USER -> RecordScope.USER
+                null -> RecordScope.COMMCARE
+            },
+            search = when (configuration.identification.poolType) {
+                IdentificationConfiguration.PoolType.PROJECT -> RecordScope.PROJECT
+                IdentificationConfiguration.PoolType.MODULE -> RecordScope.MODULE
+                IdentificationConfiguration.PoolType.USER -> RecordScope.USER
+            },
         )
         val recentUserActivity = recentUserActivityManager.getRecentUserActivity()
         reduce {

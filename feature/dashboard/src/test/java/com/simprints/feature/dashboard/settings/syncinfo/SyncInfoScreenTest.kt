@@ -41,7 +41,6 @@ import com.simprints.feature.login.LoginParams
 import com.simprints.infra.composecommon.SimComposeRoot
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Before
 import org.junit.Rule
@@ -52,10 +51,9 @@ import androidx.appcompat.R as AppCompatR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * The sync info routes (handoff section 13.1): [SyncInfoScreen] and [SyncInfoPanel] collect the shell-owned ViewModel's state and
- * effects only while STARTED and composed (CP-S18), map the login effect to the shell lambda once per effect (CP-S4), send the
- * clicks as actions, keep the info popup across restoration (P2-D6), and the standalone screen adapts to the window (section
- * 11.2, 11.3).
+ * The sync info routes: [SyncInfoScreen] and [SyncInfoPanel] collect the shell-owned ViewModel's state and effects only while
+ * STARTED and composed, map the login effect to the shell lambda once per effect, send the clicks as actions, keep the info popup
+ * across restoration, and the standalone screen adapts to the window.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel5)
@@ -73,24 +71,23 @@ class SyncInfoScreenTest {
         onSelectModules = { shellCalls += "modules" },
         onOpenAppDetailsSettings = { shellCalls += "appDetails" },
         onOpenWirelessSettings = { shellCalls += "wireless" },
-        results = emptyFlow(),
     )
 
     @Composable
     private fun StandaloneScreen() {
         SyncInfoScreen(
             viewModel = viewModel,
-            config = SyncInfoHostConfigs.Standalone,
+            placement = SyncInfoPlacement.Standalone,
             onNavigateUp = { shellCalls += "up" },
             actions = actions,
         )
     }
 
     @Composable
-    private fun Panel(config: SyncInfoFragmentConfig) {
+    private fun Panel(placement: SyncInfoPlacement) {
         SyncInfoPanel(
             viewModel = viewModel,
-            config = config,
+            placement = placement,
             onOpenStandaloneSyncInfo = { shellCalls += "standalone" },
             actions = actions,
         )
@@ -168,11 +165,11 @@ class SyncInfoScreenTest {
 
     @Test
     fun `panel route - a login effect sent while stopped navigates once started again`() {
-        assertEffectWhileStopped { Panel(SyncInfoHostConfigs.MainCard) }
+        assertEffectWhileStopped { Panel(SyncInfoPlacement.MainCard) }
     }
 
-    // CP-S18: same subscription points as the legacy repeatOnLifecycle(STARTED) collection, so the ViewModel's 5 s stop timeout
-    // and its initial-sync re-check run on the same returns (O-11).
+    // Same subscription points as the legacy repeatOnLifecycle(STARTED) collection, so the ViewModel's 5 s stop timeout and its
+    // initial-sync re-check run on the same returns.
     @Test
     fun `standalone route collects the state only while started and composed`() {
         assertCollection { StandaloneScreen() }
@@ -180,14 +177,14 @@ class SyncInfoScreenTest {
 
     @Test
     fun `panel route collects the state only while started and composed`() {
-        assertCollection { Panel(SyncInfoHostConfigs.MainCard) }
+        assertCollection { Panel(SyncInfoPlacement.MainCard) }
     }
 
     @Test
     fun `panel route renders its host config, maps the login effect and sends clicks`() {
         mvi.state.update { it.copy(syncInfo = SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE)) }
         composeTestRule.setContent {
-            SimComposeRoot { Panel(SyncInfoHostConfigs.MainCard) }
+            SimComposeRoot { Panel(SyncInfoPlacement.MainCard) }
         }
 
         composeTestRule.onNodeWithTag(SyncInfoTags.TOOLBAR).assertDoesNotExist()
@@ -201,7 +198,7 @@ class SyncInfoScreenTest {
         verify(exactly = 1) { viewModel.onAction(SyncInfoUiAction.SyncRecordsClicked) }
     }
 
-    // P2-D6: legacy popups were lost on any re-creation (and the screen could not rotate); the Compose popup is saved.
+    // Legacy popups were lost on any re-creation (and the screen could not rotate); the Compose popup is saved.
     @Test
     fun `an open info popup survives state restoration`() {
         val restorationTester = StateRestorationTester(composeTestRule)
@@ -235,7 +232,7 @@ class SyncInfoScreenTest {
         }
         val restorationTester = StateRestorationTester(composeTestRule)
         restorationTester.setContent {
-            SimComposeRoot { Panel(SyncInfoHostConfigs.LogoutPanel) }
+            SimComposeRoot { Panel(SyncInfoPlacement.LogoutPanel) }
         }
         composeTestRule.onNodeWithTag(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.ERROR)).performClick()
 
@@ -251,7 +248,7 @@ class SyncInfoScreenTest {
             ).assertIsDisplayed()
     }
 
-    // Section 11.3: phone landscape
+    // Phone landscape
     @Test
     fun `standalone at phone landscape scrolls to every button`() {
         mvi.state.update { it.copy(syncInfo = it.syncInfo.copy(isLoginPromptSectionVisible = true)) }
@@ -270,7 +267,7 @@ class SyncInfoScreenTest {
         assertThat(shellCalls).containsExactly("modules")
     }
 
-    // Section 11.3: expanded width keeps the legacy 500dp column, centred
+    // Expanded width keeps the legacy 500dp column, centred
     @Test
     fun `standalone at expanded width keeps the column at most 500dp wide and centred`() {
         setScreen(DpSize(1280.dp, 800.dp))
@@ -284,7 +281,7 @@ class SyncInfoScreenTest {
         }
     }
 
-    // Section 11.2: the toolbar pads itself for the status bar; the scrolling column stays above the navigation bar.
+    // The toolbar pads itself for the status bar; the scrolling column stays above the navigation bar.
     @Test
     fun `standalone content scrolls between the status bar and the navigation bar`() {
         composeTestRule.setContent { SimComposeRoot { StandaloneScreen() } }
@@ -399,7 +396,7 @@ class SyncInfoScreenTest {
             ),
             syncInfoSectionModules = SyncInfoSectionModules(
                 isSectionAvailable = true,
-                moduleCounts = listOf(ModuleCount("", 1250), ModuleCount("North", 640)),
+                moduleCounts = listOf(ModuleCount("North", 640)),
             ),
         )
     }

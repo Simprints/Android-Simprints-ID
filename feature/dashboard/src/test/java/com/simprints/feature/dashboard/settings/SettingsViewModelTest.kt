@@ -1,6 +1,5 @@
 package com.simprints.feature.dashboard.settings
 
-import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.google.common.truth.Truth.*
 import com.simprints.core.domain.common.Modality
@@ -18,7 +17,6 @@ import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -79,8 +77,6 @@ class SettingsViewModelTest {
         every { syncOrchestrator.refreshConfiguration() } returns refreshEmissions
         every { settingsSwitchesStore.isAudioAlertEnabled() } answers { storedAudioAlert.value }
         every { settingsSwitchesStore.isFaceAutoCaptureEnabled() } answers { storedFaceAutoCapture.value }
-        every { settingsSwitchesStore.observeAudioAlertEnabled() } returns storedAudioAlert
-        every { settingsSwitchesStore.observeFaceAutoCaptureEnabled() } returns storedFaceAutoCapture
         every { settingsSwitchesStore.setAudioAlertEnabled(any()) } answers {
             audioAlertWrites += firstArg<Boolean>()
             storedAudioAlert.value = firstArg()
@@ -487,15 +483,13 @@ class SettingsViewModelTest {
         }
     }
 
-    // SW-V1 (PA-6, SA-D3, SA-D7): the values come from a synchronous read, not from the load or the first storage emission.
+    // SW-V1: the values come from a synchronous read at creation, not from the load.
     @Test
     fun `initial state carries the stored switch values before the load completes, also for a re-created ViewModel`() = runTest {
         storedAudioAlert.value = true
         storedFaceAutoCapture.value = false
         val configuration = CompletableDeferred<ProjectConfiguration>()
         coEvery { configRepository.getProjectConfiguration() } coAnswers { configuration.await() }
-        every { settingsSwitchesStore.observeAudioAlertEnabled() } returns flow { awaitCancellation() }
-        every { settingsSwitchesStore.observeFaceAutoCaptureEnabled() } returns flow { awaitCancellation() }
 
         val viewModel = createViewModel()
 
@@ -562,38 +556,6 @@ class SettingsViewModelTest {
         assertThat(viewModel.uiState.value.isFaceAutoCaptureEnabled).isFalse()
     }
 
-    // SW-V5 (PA-6): a write by the legacy switch row (AndroidX Preference) reaches the state without an action.
-    @Test
-    fun `a value written to storage by another writer updates the state`() = runTest {
-        val stateBefore = viewModel.uiState.value
-
-        storedAudioAlert.value = true
-
-        assertThat(viewModel.uiState.value).isEqualTo(stateBefore.copy(isAudioAlertEnabled = true))
-
-        storedFaceAutoCapture.value = false
-
-        assertThat(viewModel.uiState.value).isEqualTo(stateBefore.copy(isAudioAlertEnabled = true, isFaceAutoCaptureEnabled = false))
-        assertThat(audioAlertWrites).isEmpty()
-        assertThat(faceAutoCaptureWrites).isEmpty()
-        viewModel.uiEffect.test { expectNoEvents() }
-    }
-
-    // SW-V10 (SA-D4): storage is observed from the start of the load, not after the configuration read.
-    @Test
-    fun `a value written to storage while the load is pending updates the state`() = runTest {
-        val configuration = CompletableDeferred<ProjectConfiguration>()
-        coEvery { configRepository.getProjectConfiguration() } coAnswers { configuration.await() }
-        val viewModel = createViewModel()
-
-        storedAudioAlert.value = true
-        storedFaceAutoCapture.value = false
-
-        assertThat(viewModel.uiState.value.isAudioAlertEnabled).isTrue()
-        assertThat(viewModel.uiState.value.isFaceAutoCaptureEnabled).isFalse()
-        configuration.complete(projectConfiguration(generalConfiguration, faceConfiguration))
-    }
-
     // SW-V6 (PA-7)
     @Test
     fun `a toggle sent during the load is applied after it and not overwritten`() = runTest {
@@ -650,18 +612,6 @@ class SettingsViewModelTest {
         assertThat(faceAutoCaptureWrites).containsExactly(false, true, false).inOrder()
         assertThat(viewModel.uiState.value.isAudioAlertEnabled).isTrue()
         assertThat(viewModel.uiState.value.isFaceAutoCaptureEnabled).isFalse()
-    }
-
-    // SW-V9 (PA-6): clearing the ViewModel stops the storage observation (as ViewModelScopeRule does at the end of each test).
-    @Test
-    fun `storage observation stops when the ViewModel is cleared`() = runTest {
-        assertThat(storedAudioAlert.subscriptionCount.value).isEqualTo(1)
-        assertThat(storedFaceAutoCapture.subscriptionCount.value).isEqualTo(1)
-
-        viewModel.viewModelScope.cancel()
-
-        assertThat(storedAudioAlert.subscriptionCount.value).isEqualTo(0)
-        assertThat(storedFaceAutoCapture.subscriptionCount.value).isEqualTo(0)
     }
 
     private fun createViewModel() = viewModels.track(

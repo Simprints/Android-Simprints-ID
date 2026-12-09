@@ -44,7 +44,7 @@ import org.robolectric.Shadows.shadowOf
 import com.google.android.material.R as MR
 
 /**
- * Hosts the [DashboardFragment] shell (Compose UI flag on) for its wiring tests, as `graph_dashboard_compose.xml` does: the shell is
+ * Hosts the [DashboardFragment] shell for its wiring tests, as `graph_dashboard.xml` does: the shell is
  * the start destination of a [TestNavHostController], so the XML navigation it performs (the other modules' graphs) is recorded
  * there, while the dashboard screens are Navigation 3 entries inside its view.
  *
@@ -53,13 +53,13 @@ import com.google.android.material.R as MR
  * every view of every shell instance, including the one restored after `recreate()`, before its `onViewCreated` runs (the shell
  * registers its result listeners there).
  *
- * Create in `@Before` (after the flag assumption and Hilt injection) and [close] in `@After`.
+ * Create in `@Before` (after Hilt injection) and [close] in `@After`.
  */
 internal class DashboardShellHarness(
     private val composeTestRule: ComposeTestRule,
 ) : AutoCloseable {
     val context: Context = ApplicationProvider.getApplicationContext()
-    val navController: TestNavHostController = testNavController(R.navigation.graph_dashboard_compose)
+    val navController: TestNavHostController = testNavController(R.navigation.graph_dashboard)
 
     private val application = context as Application
     private val closeables = mutableListOf<AutoCloseable>()
@@ -145,6 +145,7 @@ internal class DashboardShellHarness(
     fun composedTestTags(): Set<String> {
         val root = (fragment.requireView() as ViewGroup).getChildAt(0) as ViewRootForTest
         val tags = mutableSetOf<String>()
+
         fun collect(node: SemanticsNode) {
             node.config.getOrNull(SemanticsProperties.TestTag)?.let(tags::add)
             node.children.forEach(::collect)

@@ -42,7 +42,7 @@ import com.simprints.infra.composecommon.theme.SimTheme
 import com.simprints.infra.composecommon.theme.bold
 import com.simprints.infra.resources.R as IDR
 
-/** Test tags of the logout sync decline screen (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the logout sync decline screen; exposed as resource IDs for Appium. */
 internal object LogoutSyncDeclineTags : TestTagScope("logout_sync_decline") {
     val TOOLBAR = label("toolbar")
     val UP_BUTTON = button("up")
@@ -64,18 +64,9 @@ internal object LogoutSyncDeclineTags : TestTagScope("logout_sync_decline") {
 }
 
 /**
- * Logout sync decline route, the content of the `LogoutSyncDeclineKey` Navigation 3 entry of the dashboard host (handoff sections
- * 5.9, 7.2; legacy destination `logOutSyncDeclineFragment`).
- *
- * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
- *   while the entry is STARTED, as the legacy `repeatOnLifecycle(STARTED)`.
- * - Effects (`ObserveEffects`): [LogoutSyncDeclineUiEffect.ShowPasswordDialog] → the shell's
- *   [LogoutSyncDeclineShellActions.onShowPasswordDialog], the settings password dialog with the logout title (CP-X3).
- * - [LogoutSyncDeclineShellActions.passwordUnlocks]: the shell's password unlock bridge. Every unlock confirms the logout
- *   (`LogoutConfirmed`), whatever its action key, as the legacy Fragment's `registerForResult(onSuccess = { processLogoutConfirmation() })`
- *   (CP-X3, PC-84). Collected with `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet
- *   (rotation, process death) waits in the bridge's buffer (BR-7).
- * - [onNavigateBack]: cancel and toolbar up, both `popBackStack()` in the legacy Fragment; here the host pops this entry.
+ * Content of the [LogoutSyncDeclineKey] entry. Every password unlock routed here confirms the logout. Unlocks are collected with
+ * `ObserveEffects`, so one delivered while the entry is stopped or not composed yet (rotation, process death) waits in the bridge's
+ * buffer. [onNavigateBack] handles both cancel and toolbar up.
  */
 @Composable
 internal fun LogoutSyncDeclineScreen(
@@ -103,18 +94,8 @@ internal fun LogoutSyncDeclineScreen(
 }
 
 /**
- * The logout sync decline screen for [state] (`fragment_logout_sync_decline.xml`, CP-X1): blue toolbar "Logout" with up; on the
- * blue background a scrolling column with the bold white warning title (`Text.Headline5.White.Bold`, `wrap_content` centred, 16dp
- * horizontal and 8dp vertical padding, the white `ic_warning` 16dp before the text), the white body (`Text.Body1.White`, same
- * padding) and, side by side, the orange `CANCEL` ([onCancel]) and red `LOG OUT` (`ConfirmClicked`) buttons, each half of the
- * width with 16dp margins around it.
- *
- * - [LogoutSyncDeclineUiState.isLogoutConfirmationVisible]: the logout confirmation dialog (`MaterialAlertDialogBuilder`, CP-X2):
- *   `LOG OUT` → `LogoutConfirmed`; `CANCEL`, back and a touch outside → `LogoutConfirmationDismissed`. Driven by the state, so it
- *   comes back after a rotation.
- * - Insets: the scaffold's safe drawing padding (status bar under the toolbar, navigation bar) is applied to the scrolling
- *   column; the legacy screen applied none (O-3, accepted divergence P2-D13).
- * - [layout]: full width (legacy) or, on expanded windows, the content at most 500dp wide and centred (section 11.3, P2-D11).
+ * The warning, with the cancel and log out buttons side by side. The logout confirmation dialog is driven by
+ * [LogoutSyncDeclineUiState.isLogoutConfirmationVisible], so it comes back after a rotation.
  */
 @Composable
 internal fun LogoutSyncDeclineScreenContent(
@@ -157,7 +138,7 @@ internal fun LogoutSyncDeclineScreenContent(
             confirmText = stringResource(IDR.string.dashboard_logout_confirmation_log_out_button),
             dismissText = stringResource(IDR.string.dashboard_logout_confirmation_cancel_button),
             onConfirm = { onAction(LogoutSyncDeclineUiAction.LogoutConfirmed) },
-            // The legacy cancel button calls DialogInterface.cancel(), reported like back and a touch outside
+            // The cancel button is reported like back and a touch outside
             onDismissRequest = { onAction(LogoutSyncDeclineUiAction.LogoutConfirmationDismissed) },
             modifier = Modifier.testTag(LogoutSyncDeclineTags.LOGOUT_CONFIRMATION_DIALOG),
             confirmTestTag = LogoutSyncDeclineTags.DIALOG_LOG_OUT_BUTTON,
@@ -166,7 +147,7 @@ internal fun LogoutSyncDeclineScreenContent(
     }
 }
 
-// The scrolling content of fragment_logout_sync_decline.xml: warning title, body and the two buttons.
+// Warning title, body and the two buttons.
 @Composable
 private fun LogoutSyncDeclineWarning(
     onCancel: () -> Unit,
@@ -177,13 +158,12 @@ private fun LogoutSyncDeclineWarning(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // `wrap_content` TextView with a start compound drawable, constrained to both sides: centred; the text, measured last,
-        // wraps in the width left next to the icon
+        // Centred icon and title; the title, measured last, wraps in the width left next to the icon
         Row(
             modifier = Modifier.padding(horizontal = SimTheme.spacing.medium, vertical = SimTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Decorative (section 11.4); drawn in its own white, as the untinted compound drawable
+            // Decorative; drawn untinted, in its own white
             Image(
                 painter = painterResource(R.drawable.ic_warning),
                 contentDescription = null,
@@ -206,8 +186,7 @@ private fun LogoutSyncDeclineWarning(
                 .padding(horizontal = SimTheme.spacing.medium, vertical = SimTheme.spacing.small)
                 .testTag(LogoutSyncDeclineTags.WARNING_BODY),
         )
-        // Each button is constrained between a side and the 50% guideline with 16dp margins, below the body; a shorter button is
-        // centred next to a taller one (top and bottom constraints)
+        // Each button takes half the width with 16dp margins; a shorter button is centred next to a taller one
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -234,7 +213,7 @@ private fun LogoutSyncDeclineWarning(
     }
 }
 
-// Previews (section 6.3): default and the confirmation dialog, each at every window size.
+// Previews: default and the confirmation dialog, each at every window size.
 
 @SimWindowSizePreviews
 @Composable

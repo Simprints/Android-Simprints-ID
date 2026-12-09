@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.simprints.feature.dashboard.compose.DashboardDimens
+import androidx.compose.ui.unit.dp
+import com.simprints.feature.dashboard.compose.OnResumeEffect
 import com.simprints.infra.composecommon.SimComposeRoot
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
@@ -26,34 +24,19 @@ internal object BaseTags : TestTagScope("base") {
     val LOGO = label("logo")
 }
 
-/**
- * Base route, the start entry (`BaseKey`) of the dashboard Navigation 3 host (legacy destination `baseFragment`, whose Fragment keeps
- * the same redirect for the legacy layout): when the entry resumes, a signed-in user goes to the main screen ([onSignedIn]) and
- * anyone else to request login ([onSignedOut]). Both replace this entry, so it is shown only until the first resume.
- */
+/** Content of the [BaseKey] entry. The entry redirects on [onResume], which replaces this entry, so it shows only until then. */
 @Composable
-internal fun BaseRoute(
-    onSignedIn: () -> Unit,
-    onSignedOut: () -> Unit,
-    actions: BaseShellActions,
+internal fun BaseScreen(
+    onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val currentIsSignedIn by rememberUpdatedState(actions.isSignedIn)
-    val currentOnSignedIn by rememberUpdatedState(onSignedIn)
-    val currentOnSignedOut by rememberUpdatedState(onSignedOut)
-
-    LifecycleResumeEffect(Unit) {
-        if (currentIsSignedIn()) currentOnSignedIn() else currentOnSignedOut()
-        onPauseOrDispose { }
-    }
+    OnResumeEffect(onResume)
     BaseScreenContent(modifier = modifier)
 }
 
 /**
- * Splash shown while [BaseRoute] (or the legacy [BaseFragment]) redirects to request login or main (fragment_base.xml). Stateless.
- *
- * The blue background fills the whole window, behind the system bars; the logo is centred inside the safe drawing area.
- * The same layout serves every window size and orientation.
+ * Splash shown while the base entry redirects. The blue background fills the whole window, behind the system bars; the logo is
+ * centred inside the safe drawing area.
  */
 @Composable
 internal fun BaseScreenContent(modifier: Modifier = Modifier) {
@@ -73,7 +56,7 @@ internal fun BaseScreenContent(modifier: Modifier = Modifier) {
             painter = painterResource(IDR.drawable.simprints_logo),
             contentDescription = null,
             modifier = Modifier
-                .size(DashboardDimens.baseLogoSize)
+                .size(LOGO_SIZE)
                 .testTag(BaseTags.LOGO),
         )
     }
@@ -84,3 +67,6 @@ internal fun BaseScreenContent(modifier: Modifier = Modifier) {
 private fun BaseScreenPreview() {
     SimComposeRoot { BaseScreenContent() }
 }
+
+// Simprints logo
+private val LOGO_SIZE = 55.dp

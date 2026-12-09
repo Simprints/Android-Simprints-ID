@@ -23,91 +23,103 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simprints.feature.dashboard.compose.DashboardDimens
 import com.simprints.feature.dashboard.compose.DashboardScaffold
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
+import com.simprints.feature.login.LoginParams
 import com.simprints.infra.composecommon.ObserveEffects
 import com.simprints.infra.composecommon.SimComposeRoot
 import com.simprints.infra.composecommon.components.SimCard
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.theme.SimTheme
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import com.simprints.infra.resources.R as IDR
 
-/**
- * Standalone sync info screen (destination `syncInfoFragment`, Settings > Sync information and the main card's "Details" link).
- *
- * Route: the entry owns [viewModel] (it sends `HostAttached` and forwards the module selection and login results). State and
- * effects are collected only while the entry is STARTED, as the legacy Fragment did, so the ViewModel's stop timeout and
- * initial-sync re-check run on the same returns (CP-S18, O-11). The info popup is saved across configuration changes (P2-D6).
- */
+/** Standalone sync info screen, opened from Settings > Sync information and the main card's "Details" link. */
 @Composable
 internal fun SyncInfoScreen(
     viewModel: SyncInfoViewModel,
-    config: SyncInfoFragmentConfig,
+    placement: SyncInfoPlacement,
     onNavigateUp: () -> Unit,
     actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ObserveEffects(viewModel.uiEffect) { effect ->
-        when (effect) {
-            is SyncInfoUiEffect.NavigateToLogin -> actions.onNavigateToLogin(effect.params)
-        }
+    SyncInfoRoute(
+        uiState = viewModel.uiState,
+        uiEffect = viewModel.uiEffect,
+        onNavigateToLogin = actions.onNavigateToLogin,
+    ) { state, popup, onPopupChange ->
+        SyncInfoScreenContent(
+            state = state,
+            placement = placement,
+            popup = popup,
+            onAction = viewModel::onAction,
+            onPopupChange = onPopupChange,
+            onNavigateUp = onNavigateUp,
+            actions = actions,
+            modifier = modifier,
+        )
     }
-    var popup by rememberSaveable { mutableStateOf<SyncInfoPopup?>(null) }
-
-    SyncInfoScreenContent(
-        state = state,
-        config = config,
-        popup = popup,
-        onAction = viewModel::onAction,
-        onPopupChange = { popup = it },
-        onNavigateUp = onNavigateUp,
-        actions = actions,
-        modifier = modifier,
-    )
 }
 
 /**
- * Sync info embedded in a host card (main screen sync card, logout panel; [config] from [SyncInfoHostConfigs]): no scaffold, no
- * scroll and no insets, the host provides them. Same collection and popup handling as [SyncInfoScreen].
+ * Sync info embedded in a host card (main screen sync card, logout panel; [placement] from [SyncInfoPlacement]): no scaffold, no
+ * scroll and no insets, the host provides them.
  */
 @Composable
 internal fun SyncInfoPanel(
     viewModel: SyncInfoViewModel,
-    config: SyncInfoFragmentConfig,
+    placement: SyncInfoPlacement,
     onOpenStandaloneSyncInfo: () -> Unit,
     actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ObserveEffects(viewModel.uiEffect) { effect ->
-        when (effect) {
-            is SyncInfoUiEffect.NavigateToLogin -> actions.onNavigateToLogin(effect.params)
-        }
+    SyncInfoRoute(
+        uiState = viewModel.uiState,
+        uiEffect = viewModel.uiEffect,
+        onNavigateToLogin = actions.onNavigateToLogin,
+    ) { state, popup, onPopupChange ->
+        SyncInfoContent(
+            state = state,
+            placement = placement,
+            popup = popup,
+            onAction = viewModel::onAction,
+            onPopupChange = onPopupChange,
+            onOpenStandaloneSyncInfo = onOpenStandaloneSyncInfo,
+            actions = actions,
+            modifier = modifier,
+        )
     }
-    var popup by rememberSaveable { mutableStateOf<SyncInfoPopup?>(null) }
-
-    SyncInfoContent(
-        state = state,
-        config = config,
-        popup = popup,
-        onAction = viewModel::onAction,
-        onPopupChange = { popup = it },
-        onOpenStandaloneSyncInfo = onOpenStandaloneSyncInfo,
-        actions = actions,
-        modifier = modifier,
-    )
 }
 
 /**
- * The standalone screen layout for the shell's resolved [config] (the standalone destination has no container, so
- * `SyncInfoHostConfigs.Standalone`): blue toolbar with up, off-white background, and the sync info column (at most
- * [DashboardDimens.contentMaxWidth] wide, centred) scrolling inside the safe drawing area (section 11.2). The same layout serves
- * every window size; the column only scrolls when it does not fit (section 11.3).
+ * The route shared by the screen and the panel, fed by the ViewModel the entry owns (see [SyncInfoHost]). State and effects are
+ * collected only while the entry is STARTED, so the ViewModel's stop timeout and initial-sync re-check run on returns to the screen.
+ * The popup is saved across configuration changes.
+ */
+@Composable
+private fun SyncInfoRoute(
+    uiState: StateFlow<SyncInfoUiState>,
+    uiEffect: Flow<SyncInfoUiEffect>,
+    onNavigateToLogin: (LoginParams) -> Unit,
+    content: @Composable (state: SyncInfoUiState, popup: SyncInfoPopup?, onPopupChange: (SyncInfoPopup?) -> Unit) -> Unit,
+) {
+    val state by uiState.collectAsStateWithLifecycle()
+    ObserveEffects(uiEffect) { effect ->
+        when (effect) {
+            is SyncInfoUiEffect.NavigateToLogin -> onNavigateToLogin(effect.params)
+        }
+    }
+    var popup by rememberSaveable { mutableStateOf<SyncInfoPopup?>(null) }
+    content(state, popup) { popup = it }
+}
+
+/**
+ * The standalone screen layout: toolbar with up and the sync info column, at most [DashboardDimens.contentMaxWidth] wide and
+ * centred, scrolling inside the safe drawing area when it does not fit.
  */
 @Composable
 internal fun SyncInfoScreenContent(
     state: SyncInfoUiState,
-    config: SyncInfoFragmentConfig,
+    placement: SyncInfoPlacement,
     popup: SyncInfoPopup?,
     onAction: (SyncInfoUiAction) -> Unit,
     onPopupChange: (SyncInfoPopup?) -> Unit,
@@ -133,11 +145,11 @@ internal fun SyncInfoScreenContent(
         ) {
             SyncInfoContent(
                 state = state,
-                config = config,
+                placement = placement,
                 popup = popup,
                 onAction = onAction,
                 onPopupChange = onPopupChange,
-                // The standalone layout has no details link (the Standalone configuration hides it)
+                // The Standalone placement shows no details link
                 onOpenStandaloneSyncInfo = {},
                 actions = actions,
                 modifier = Modifier.widthIn(max = DashboardDimens.contentMaxWidth),
@@ -146,7 +158,7 @@ internal fun SyncInfoScreenContent(
     }
 }
 
-// Previews (section 6.3): every reference state of the standalone screen at each window size, and the two embedded panels.
+// Previews: every reference state of the standalone screen at each window size, and the two embedded panels.
 
 @SimWindowSizePreviews
 @Composable
@@ -156,7 +168,7 @@ private fun SyncInfoScreenPreview(
     SimComposeRoot {
         SyncInfoScreenContent(
             state = SyncInfoUiState(isPreLogoutUpSync = false, syncInfo = syncInfo),
-            config = SyncInfoHostConfigs.Standalone,
+            placement = SyncInfoPlacement.Standalone,
             popup = null,
             onAction = {},
             onPopupChange = {},
@@ -172,7 +184,7 @@ private fun SyncInfoScreenPopupPreview() {
     SimComposeRoot {
         SyncInfoScreenContent(
             state = SyncInfoUiState(isPreLogoutUpSync = false, syncInfo = PreviewIdle),
-            config = SyncInfoHostConfigs.Standalone,
+            placement = SyncInfoPlacement.Standalone,
             popup = SyncInfoPopup.RecordsInfo,
             onAction = {},
             onPopupChange = {},
@@ -187,7 +199,7 @@ private fun SyncInfoScreenPopupPreview() {
 private fun SyncInfoMainCardPreview(
     @PreviewParameter(SyncInfoPreviewStates::class) syncInfo: SyncInfo,
 ) {
-    SyncInfoPanelPreview(config = SyncInfoHostConfigs.MainCard, syncInfo = syncInfo)
+    SyncInfoPanelPreview(placement = SyncInfoPlacement.MainCard, syncInfo = syncInfo)
 }
 
 @SimWindowSizePreviews
@@ -195,13 +207,13 @@ private fun SyncInfoMainCardPreview(
 private fun SyncInfoLogoutPanelPreview(
     @PreviewParameter(SyncInfoPreviewStates::class) syncInfo: SyncInfo,
 ) {
-    SyncInfoPanelPreview(config = SyncInfoHostConfigs.LogoutPanel, syncInfo = syncInfo)
+    SyncInfoPanelPreview(placement = SyncInfoPlacement.LogoutPanel, syncInfo = syncInfo)
 }
 
-// The panel in a card on the host's blue background, as fragment_main.xml and fragment_logout_sync.xml show it.
+// The panel in a card on the host's blue background, as the main and logout screens show it.
 @Composable
 private fun SyncInfoPanelPreview(
-    config: SyncInfoFragmentConfig,
+    placement: SyncInfoPlacement,
     syncInfo: SyncInfo,
 ) {
     SimComposeRoot {
@@ -218,8 +230,8 @@ private fun SyncInfoPanelPreview(
                     .fillMaxWidth(),
             ) {
                 SyncInfoContent(
-                    state = SyncInfoUiState(isPreLogoutUpSync = config.isSyncInfoLogoutOnComplete, syncInfo = syncInfo),
-                    config = config,
+                    state = SyncInfoUiState(isPreLogoutUpSync = placement.isPreLogout, syncInfo = syncInfo),
+                    placement = placement,
                     popup = null,
                     onAction = {},
                     onPopupChange = {},
@@ -236,7 +248,6 @@ private val PreviewActions = SyncInfoShellActions(
     onSelectModules = {},
     onOpenAppDetailsSettings = {},
     onOpenWirelessSettings = {},
-    results = emptyFlow(),
 )
 
 private val PreviewRecordsIdle = SyncInfoSectionRecords(
@@ -267,7 +278,6 @@ private val PreviewIdle = SyncInfo(
     syncInfoSectionModules = SyncInfoSectionModules(
         isSectionAvailable = true,
         moduleCounts = listOf(
-            ModuleCount(name = "", count = 1250),
             ModuleCount(name = "Nairobi North", count = 640),
             ModuleCount(name = "Nairobi South", count = 410),
             ModuleCount(name = "Kisumu", count = 200),
@@ -280,8 +290,8 @@ private val PreviewProgress = SyncProgressInfo(
     progressBarPercentage = 38,
 )
 
-// The states of the legacy reference screenshots (sync_info_*.png): loading, idle, records in progress, re-login, error, offline,
-// CommCare permission, no modules, images pending, images in progress (the module list shows in the idle state).
+// Reference states: loading, idle, records in progress, re-login, error, offline, CommCare permission, no modules, images pending,
+// images in progress, ready to log out (the module list shows in the idle state).
 private class SyncInfoPreviewStates : PreviewParameterProvider<SyncInfo> {
     override val values = sequenceOf(
         SyncInfo(isConfigurationLoadingProgressBarVisible = true),

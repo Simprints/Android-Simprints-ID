@@ -10,44 +10,33 @@ import com.simprints.feature.dashboard.compose.replaceAllWith
 import com.simprints.feature.dashboard.main.MainKey
 import kotlinx.serialization.Serializable
 
-/** Request login (legacy `requestLoginFragment`); start entry after a logout, with its [logoutReason]. */
+/** Request login; start entry after a logout, with its [logoutReason]. */
 @Serializable
 internal data class RequestLoginKey(
     val logoutReason: LogoutReason? = null,
 ) : NavKey
 
-/**
- * What the request login entry needs from the `DashboardFragment` shell: the injected [deviceId] and [packageVersionName], the
- * sign-in check ([isSignedIn]) and `graph_troubleshooting` ([onOpenTroubleshooting]).
- */
+/** What the request login entry needs from the `DashboardFragment` shell. */
 @Immutable
-internal class RequestLoginShellActions(
+internal data class RequestLoginShellActions(
     val deviceId: String,
     val packageVersionName: String,
-    val isSignedIn: () -> Boolean,
     val onOpenTroubleshooting: () -> Unit,
 )
 
-/**
- * The request login entry: a signed-in user replaces the whole stack with Main, as the legacy action with `popUpTo` the graph.
- * Troubleshooting only opens while it is on top.
- */
+/** The request login entry: on resume, a signed-in user ([isSignedIn]) replaces the whole stack with Main. */
 internal fun EntryProviderScope<NavKey>.requestLoginEntry(
     backStack: NavBackStack<NavKey>,
+    isSignedIn: () -> Boolean,
     actions: RequestLoginShellActions,
 ) {
     entry<RequestLoginKey> { key ->
         val entryActions = remember(backStack, key, actions) {
-            RequestLoginShellActions(
-                deviceId = actions.deviceId,
-                packageVersionName = actions.packageVersionName,
-                isSignedIn = actions.isSignedIn,
-                onOpenTroubleshooting = backStack.onTop(key, actions.onOpenTroubleshooting),
-            )
+            actions.copy(onOpenTroubleshooting = backStack.onTop(key, actions.onOpenTroubleshooting))
         }
-        RequestLoginRoute(
+        RequestLoginScreen(
             logoutReason = key.logoutReason,
-            onSignedIn = { backStack.replaceAllWith(MainKey) },
+            onResume = { if (isSignedIn()) backStack.replaceAllWith(MainKey) },
             actions = entryActions,
         )
     }

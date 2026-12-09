@@ -23,7 +23,6 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.google.common.truth.Truth.assertThat
 import com.simprints.core.domain.tokenization.TokenizableString
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncTags
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiEffect
@@ -76,7 +75,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -89,7 +87,7 @@ import com.simprints.feature.module.selector.R as ModuleSelectorR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Wiring of the [DashboardFragment] shell for the logout screens (Compose UI flag on; handoff section 13.2): the `LogoutSyncKey`
+ * Wiring of the [DashboardFragment] shell for the logout screens (handoff section 13.2): the `LogoutSyncKey`
  * entry (the former `logOutSyncFragment`, start of `logout_navigation`), reached from About as in the app, and the
  * `LogoutSyncDeclineKey` entry. Covers what LogoutSyncFragmentComposeTest asserted for the former Logout shell, adapted to the
  * single shell (the XML destination stays `dashboardFragment` throughout):
@@ -101,7 +99,7 @@ import com.simprints.infra.resources.R as IDR
  *   unlock routed by the shell's bridge (CP-X3, PC-84, BR-7); up and back (CP-L3, PC-82, PC-101): with About below on the single
  *   back stack, back at the logout sync screen now pops to About instead of reaching the activity;
  * - the panel's navigation, intents and login effect (CP-S4, CP-S6, CP-S13, CP-S19) and its collection (CP-S18).
- * The auto-logout while Decline is on top is in LogoutSyncPreLogoutParityTest; LogoutSyncFragmentTest covers the legacy Fragment.
+ * The auto-logout while Decline is on top is in LogoutSyncPreLogoutTest.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -163,11 +161,10 @@ class DashboardFragmentLogoutTest {
 
     @Before
     fun setUp() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         every { authStore.signedInProjectId } returns "project"
         mainViewModel.stubMvi(MainUiState())
-        projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
         dailyActivityViewModel.stubMvi(DailyActivityUiState())
         settingsViewModel.stubMvi(SettingsUiState())
         aboutMvi = aboutViewModel.stubMvi(AboutUiState())
@@ -246,7 +243,8 @@ class DashboardFragmentLogoutTest {
 
     @Test
     fun `module selection and login results reach the logout panel sync info, not the main card`() {
-        syncMvi.state.value = SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        syncMvi.state.value =
+            SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
         launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.SELECT_MODULES_BUTTON).performClick()
@@ -612,7 +610,11 @@ class DashboardFragmentLogoutTest {
 
     private fun assertModuleSelectionOpened() {
         assertThat(shell.navController.currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
-        assertThat(shell.navController.previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(
+            shell.navController.previousBackStackEntry
+                ?.destination
+                ?.id,
+        ).isEqualTo(R.id.dashboardFragment)
     }
 
     private fun cardTop() = composeTestRule.onNodeWithTag(LogoutSyncTags.SYNC_CARD).getUnclippedBoundsInRoot().top

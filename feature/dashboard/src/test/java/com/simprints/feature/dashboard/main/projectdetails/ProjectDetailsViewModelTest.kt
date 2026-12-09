@@ -9,9 +9,9 @@ import com.simprints.infra.config.store.models.Project
 import com.simprints.infra.config.store.models.ProjectState
 import com.simprints.infra.config.store.models.TokenKeyType
 import com.simprints.infra.config.store.tokenization.TokenizationProcessor
+import com.simprints.infra.logging.Simber
 import com.simprints.infra.recent.user.activity.RecentUserActivityManager
 import com.simprints.infra.recent.user.activity.domain.RecentUserActivity
-import com.simprints.infra.logging.Simber
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -54,8 +54,7 @@ class ProjectDetailsViewModelTest {
         coEvery { recentUserActivityManager.getRecentUserActivity() } returns RECENT_USER_ACTIVITY
         every { tokenizationProcessor.decrypt(LAST_USER, TokenKeyType.AttendantId, PROJECT) } returns DECRYPTED_USER
 
-        // Created after TestCoroutineRule has set the test Main dispatcher: the base class starts its action loop in init,
-        // and the init block sends the first Load.
+        // Created after TestCoroutineRule has set the test Main dispatcher: the base class starts its action loop in init.
         viewModel = createViewModel()
     }
 
@@ -65,10 +64,18 @@ class ProjectDetailsViewModelTest {
     }
 
     @Test
-    fun `init loads the project card with the decrypted last user`() = runTest {
+    fun `creating the ViewModel does not load`() = runTest {
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.NotLoaded)
+        coVerify(exactly = 0) { configRepository.getProject() }
+        coVerify(exactly = 0) { recentUserActivityManager.getRecentUserActivity() }
+    }
+
+    @Test
+    fun `load shows the project card with the decrypted last user`() = runTest {
+        viewModel.onAction(ProjectDetailsUiAction.Load)
+
         assertThat(viewModel.uiState.value).isEqualTo(
-            ProjectDetailsUiState(
-                isLoaded = true,
+            ProjectDetailsUiState.Loaded(
                 title = PROJECT_NAME,
                 lastUser = DECRYPTED_USER.value,
                 lastScanner = LAST_SCANNER,
@@ -78,18 +85,18 @@ class ProjectDetailsViewModelTest {
     }
 
     @Test
-    fun `no cached project produces the not loaded state without reading the user activity`() = runTest {
+    fun `no cached project produces the hidden state without reading the user activity`() = runTest {
         coEvery { configRepository.getProject() } returns null
 
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
-        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState(isLoaded = false))
-        // Only the init load read it.
-        coVerify(exactly = 1) { recentUserActivityManager.getRecentUserActivity() }
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.Hidden)
+        coVerify(exactly = 0) { recentUserActivityManager.getRecentUserActivity() }
     }
 
     @Test
     fun `a load after the user activity changed reflects the new last user and scanner`() = runTest {
+        viewModel.onAction(ProjectDetailsUiAction.Load)
         coEvery { recentUserActivityManager.getRecentUserActivity() } returns RECENT_USER_ACTIVITY.copy(
             lastUserUsed = OTHER_USER,
             lastScannerUsed = OTHER_SCANNER,
@@ -99,8 +106,7 @@ class ProjectDetailsViewModelTest {
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
         assertThat(viewModel.uiState.value).isEqualTo(
-            ProjectDetailsUiState(
-                isLoaded = true,
+            ProjectDetailsUiState.Loaded(
                 title = PROJECT_NAME,
                 lastUser = OTHER_DECRYPTED_USER.value,
                 lastScanner = OTHER_SCANNER,
@@ -117,8 +123,7 @@ class ProjectDetailsViewModelTest {
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
         assertThat(viewModel.uiState.value).isEqualTo(
-            ProjectDetailsUiState(
-                isLoaded = true,
+            ProjectDetailsUiState.Loaded(
                 title = PROJECT_NAME,
                 lastUser = RAW_USER.value,
                 lastScanner = LAST_SCANNER,
@@ -128,21 +133,20 @@ class ProjectDetailsViewModelTest {
     }
 
     @Test
-    fun `failing user activity read produces the not loaded state, logs the failure and a later load recovers`() = runTest {
+    fun `failing user activity read produces the hidden state, logs the failure and a later load recovers`() = runTest {
         val failure = IllegalStateException("boom")
         coEvery { recentUserActivityManager.getRecentUserActivity() } throws failure
 
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
-        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState(isLoaded = false))
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.Hidden)
         verify(exactly = 1) { Simber.e("Failed to load project details on dashboard", failure, any<String>()) }
 
         coEvery { recentUserActivityManager.getRecentUserActivity() } returns RECENT_USER_ACTIVITY
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
         assertThat(viewModel.uiState.value).isEqualTo(
-            ProjectDetailsUiState(
-                isLoaded = true,
+            ProjectDetailsUiState.Loaded(
                 title = PROJECT_NAME,
                 lastUser = DECRYPTED_USER.value,
                 lastScanner = LAST_SCANNER,
@@ -151,24 +155,25 @@ class ProjectDetailsViewModelTest {
     }
 
     @Test
-    fun `failing project read produces the not loaded state and logs the failure`() = runTest {
+    fun `failing project read produces the hidden state and logs the failure`() = runTest {
         val failure = IllegalStateException("boom")
         coEvery { configRepository.getProject() } throws failure
 
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
-        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState(isLoaded = false))
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.Hidden)
         verify(exactly = 1) { Simber.e("Failed to load project details on dashboard", failure, any<String>()) }
     }
 
     @Test
-    fun `cancellation thrown by the project read while the ViewModel is alive produces the not loaded state without a log`() = runTest {
-        coEvery { configRepository.getProject() } throws CancellationException("cancelled elsewhere")
+    fun `cancellation thrown by the project read while the ViewModel is alive produces the hidden state and is logged`() = runTest {
+        val failure = CancellationException("cancelled elsewhere")
+        coEvery { configRepository.getProject() } throws failure
 
         viewModel.onAction(ProjectDetailsUiAction.Load)
 
-        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState(isLoaded = false))
-        verify(exactly = 0) { Simber.e(message = any<String>(), t = any<Throwable>(), tag = any<String>()) }
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.Hidden)
+        verify(exactly = 1) { Simber.e("Failed to load project details on dashboard", failure, any<String>()) }
     }
 
     @Test
@@ -178,37 +183,37 @@ class ProjectDetailsViewModelTest {
             throw CancellationException("cleared")
         }
 
-        val viewModel = createViewModel()
+        viewModel.onAction(ProjectDetailsUiAction.Load)
 
-        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState())
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.NotLoaded)
         verify(exactly = 0) { Simber.e(message = any<String>(), t = any<Throwable>(), tag = any<String>()) }
     }
 
     @Test
-    fun `init and resume loads run one after the other and the last one wins`() = runTest {
+    fun `consecutive loads run one after the other and the last one wins`() = runTest {
         val firstRead = CompletableDeferred<RecentUserActivity>()
         val secondRead = CompletableDeferred<RecentUserActivity>()
         val reads = ArrayDeque(listOf(firstRead, secondRead))
         coEvery { recentUserActivityManager.getRecentUserActivity() } coAnswers { reads.removeFirst().await() }
 
-        val viewModel = createViewModel() // init sends the first Load, which suspends on firstRead
-        viewModel.onAction(ProjectDetailsUiAction.Load) // the Fragment's onResume
+        viewModel.onAction(ProjectDetailsUiAction.Load) // suspends on firstRead
+        viewModel.onAction(ProjectDetailsUiAction.Load)
 
         // The second load has not started while the first one is suspended.
         assertThat(reads).containsExactly(secondRead)
-        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState())
+        assertThat(viewModel.uiState.value).isEqualTo(ProjectDetailsUiState.NotLoaded)
 
         firstRead.complete(RECENT_USER_ACTIVITY.copy(lastUserUsed = RAW_USER, lastScannerUsed = LAST_SCANNER))
 
         assertThat(reads).isEmpty()
         assertThat(viewModel.uiState.value).isEqualTo(
-            ProjectDetailsUiState(isLoaded = true, title = PROJECT_NAME, lastUser = RAW_USER.value, lastScanner = LAST_SCANNER),
+            ProjectDetailsUiState.Loaded(title = PROJECT_NAME, lastUser = RAW_USER.value, lastScanner = LAST_SCANNER),
         )
 
         secondRead.complete(RECENT_USER_ACTIVITY.copy(lastUserUsed = OTHER_RAW_USER, lastScannerUsed = OTHER_SCANNER))
 
         assertThat(viewModel.uiState.value).isEqualTo(
-            ProjectDetailsUiState(isLoaded = true, title = PROJECT_NAME, lastUser = OTHER_RAW_USER.value, lastScanner = OTHER_SCANNER),
+            ProjectDetailsUiState.Loaded(title = PROJECT_NAME, lastUser = OTHER_RAW_USER.value, lastScanner = OTHER_SCANNER),
         )
     }
 

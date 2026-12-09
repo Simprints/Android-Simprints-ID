@@ -18,7 +18,6 @@ import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
 import com.simprints.core.tools.utils.LanguageHelper
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.compose.TEST_NAVIGATION_BAR_HEIGHT
@@ -35,14 +34,12 @@ import com.simprints.feature.dashboard.tools.grantNotExportedReceiverPermission
 import dagger.hilt.android.testing.HiltAndroidRule
 import kotlinx.coroutines.channels.Channel
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Harness of the API 35 edge-to-edge screenshot tests (`*EdgeToEdgeComposeScreenshotTest`): the real [DashboardActivity] with the
- * flag on. Every dashboard screen is an entry of the single Navigation 3 host inside `DashboardFragment`, so the Compose view of
+ * Harness of the API 35 edge-to-edge screenshot tests (`*EdgeToEdgeComposeScreenshotTest`): the real [DashboardActivity]. Every dashboard screen is an entry of the single Navigation 3 host inside `DashboardFragment`, so the Compose view of
  * any screen is [dashboardComposeView]; a test reaches its screen the way a user does, from the start entry. Each test class keeps its own `@HiltAndroidTest`, Robolectric configuration, `@BindValue` mocks and `@Inject` fields, and
  * stubs them in its own `@Before`, which runs after [setUpDashboard].
  *
@@ -64,7 +61,6 @@ abstract class DashboardEdgeToEdgeScreenshotTest(
 
     @Before
     fun setUpDashboard() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         if (withSyncWork) {
             context.disableAnimations()
@@ -135,7 +131,7 @@ internal inline fun <reified T : Fragment> FragmentActivity.currentFragment(): T
 }
 
 /**
- * The Compose view of every dashboard screen with the flag on: the whole view of the `DashboardFragment` shell, whose Navigation 3
- * host shows the screen on top. The XML destination is `dashboardFragment` for every dashboard screen (graph_dashboard_compose.xml).
+ * The Compose view of every dashboard screen: the whole view of the `DashboardFragment` shell, whose Navigation 3
+ * host shows the screen on top. The XML destination is `dashboardFragment` for every dashboard screen (graph_dashboard.xml).
  */
 internal fun FragmentActivity.dashboardComposeView(): ComposeView = currentFragment<DashboardFragment>().requireView() as ComposeView

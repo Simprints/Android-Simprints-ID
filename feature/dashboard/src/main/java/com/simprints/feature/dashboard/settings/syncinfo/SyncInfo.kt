@@ -1,9 +1,10 @@
 package com.simprints.feature.dashboard.settings.syncinfo
 
+import android.os.Parcelable
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
+import kotlinx.parcelize.Parcelize
 
 internal data class SyncInfo(
-    val isLoggedIn: Boolean = true,
     val isConfigurationLoadingProgressBarVisible: Boolean = false,
     val isLoginPromptSectionVisible: Boolean = false,
     val isImageSyncSectionVisible: Boolean = false,
@@ -28,7 +29,6 @@ internal data class SyncInfoSectionRecords(
     val counterRecordsToUpload: String = "",
     val isCounterRecordsToDownloadVisible: Boolean = true,
     val counterRecordsToDownload: String = "",
-    val isCounterImagesToUploadVisible: Boolean = false, // images may be combined with the records
     val counterImagesToUpload: String = "",
     // instructions
     val recordSyncVisibleState: RecordSyncVisibleState = RecordSyncVisibleState.NOTHING,
@@ -48,11 +48,13 @@ internal data class SyncInfoSectionRecords(
     val footerLastSyncMinutesAgo: String = "",
 )
 
+// Parcelable so that the error popup can save it.
+@Parcelize
 internal data class SyncInfoError(
     val isBackendMaintenance: Boolean = false,
     val backendMaintenanceEstimatedOutage: Long = -1,
     val isTooManyRequests: Boolean = false,
-)
+) : Parcelable
 
 internal data class SyncInfoSectionImages(
     // counters
@@ -85,5 +87,9 @@ internal data class SyncProgressInfoPart(
 
 internal data class SyncInfoSectionModules(
     val isSectionAvailable: Boolean = false,
+    // The selected modules, without the total.
     val moduleCounts: List<ModuleCount> = emptyList(),
-)
+) {
+    // Shown as the first row of the module list while any module is selected.
+    val totalCount: Int = moduleCounts.sumOf { it.count }
+}

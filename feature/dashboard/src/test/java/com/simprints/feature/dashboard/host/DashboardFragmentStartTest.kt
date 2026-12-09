@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.base.BaseTags
 import com.simprints.feature.dashboard.main.MainTags
@@ -38,7 +37,6 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -49,13 +47,13 @@ import com.simprints.feature.troubleshooting.R as TroubleshootingR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Wiring of the [DashboardFragment] shell's start (Compose UI flag on; handoff section 13.2): the shell's whole view is the
+ * Wiring of the [DashboardFragment] shell's start (handoff section 13.2): the shell's whole view is the
  * Navigation 3 host, which starts at the base splash (`BaseKey`), or at request login (`RequestLoginKey`) with the logout reason
  * after a logout (`isLoggedOut`). Covers what BaseFragmentComposeTest and RequestLoginFragmentComposeTest asserted for the former
  * Fragment shells: the resume redirects (CP-B2, CP-R6) now replace the Navigation 3 entry and keep the XML destination
  * `dashboardFragment`; the injected device ID and version (CP-R2); the 10-tap troubleshooting navigation, which stays XML (CP-R3);
- * the logout reason shown once, also after the view or the activity is re-created (CP-R4, CP-R5); and back not consumed by a
- * single-entry stack (CP-B3, CP-R7). BaseFragmentTest and RequestLoginFragmentTest cover the legacy Fragments.
+ * the logout reason shown once and kept open over a re-creation until it is closed (CP-R4, CP-R5); and back not consumed by a
+ * single-entry stack (CP-B3, CP-R7).
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -91,11 +89,10 @@ class DashboardFragmentStartTest {
 
     @Before
     fun setUp() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         every { authStore.signedInProjectId } returns ""
         mainMvi = mainViewModel.stubMvi(MainUiState())
-        projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
         dailyActivityViewModel.stubMvi(DailyActivityUiState())
         syncInfoViewModel.stubMvi(SyncInfoUiState())
         shell = DashboardShellHarness(composeTestRule)
@@ -260,8 +257,16 @@ class DashboardFragmentStartTest {
         tapLogo(times = 10)
 
         assertThat(shell.navController.currentDestination?.id).isEqualTo(TroubleshootingR.id.troubleshootingFragment)
-        assertThat(shell.navController.currentDestination?.parent?.id).isEqualTo(TroubleshootingR.id.graph_troubleshooting)
-        assertThat(shell.navController.previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(
+            shell.navController.currentDestination
+                ?.parent
+                ?.id,
+        ).isEqualTo(TroubleshootingR.id.graph_troubleshooting)
+        assertThat(
+            shell.navController.previousBackStackEntry
+                ?.destination
+                ?.id,
+        ).isEqualTo(R.id.dashboardFragment)
     }
 
     @Test
@@ -317,21 +322,33 @@ class DashboardFragmentStartTest {
     }
 
     @Test
-    fun `logout reason dialog is not shown again when the activity is re-created with saved state`() {
+    fun `an open logout reason dialog stays open when the activity is re-created with saved state`() {
         shell.launch(loggedOut())
         val originalShell = shell.fragment
         composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
 
-        // The dialog is still open: re-creation dismisses it, and it does not come back (CP-R5).
         shell.recreateActivity()
 
         val recreatedShell = shell.fragment
         assertThat(recreatedShell).isNotSameInstanceAs(originalShell)
-        assertThat(DashboardFragmentArgs.fromBundle(recreatedShell.requireArguments()).logoutReason).isEqualTo(LOGOUT_REASON)
         assertThat(recreatedShell.requireView()).isInstanceOf(ComposeView::class.java)
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
+        shell.assertXmlDestinationIsShell()
+
+        closeDialog()
+        composeTestRule.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a closed logout reason dialog is not shown again when the activity is re-created with saved state`() {
+        shell.launch(loggedOut())
+        closeDialog()
+
+        shell.recreateActivity()
+
+        assertThat(DashboardFragmentArgs.fromBundle(shell.fragment.requireArguments()).logoutReason).isEqualTo(LOGOUT_REASON)
         composeTestRule.onNodeWithTag(RequestLoginTags.DEVICE_ID_LABEL).assertIsDisplayed()
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
-        shell.assertXmlDestinationIsShell()
     }
 
     @Test

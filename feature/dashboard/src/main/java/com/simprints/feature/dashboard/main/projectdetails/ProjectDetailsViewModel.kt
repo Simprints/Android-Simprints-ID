@@ -11,14 +11,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 internal class ProjectDetailsViewModel @Inject constructor(
     private val configRepository: ConfigRepository,
     private val recentUserActivityManager: RecentUserActivityManager,
     private val tokenizationProcessor: TokenizationProcessor,
-) : BaseMviViewModel<ProjectDetailsUiState, ProjectDetailsUiAction, ProjectDetailsUiEffect>(ProjectDetailsUiState()) {
+) : BaseMviViewModel<ProjectDetailsUiState, ProjectDetailsUiAction, ProjectDetailsUiEffect>(ProjectDetailsUiState.NotLoaded) {
     override suspend fun handleAction(action: ProjectDetailsUiAction) {
         when (action) {
             ProjectDetailsUiAction.Load -> load()
@@ -26,7 +25,7 @@ internal class ProjectDetailsViewModel @Inject constructor(
     }
 
     private suspend fun load() {
-        val state = try {
+        val state: ProjectDetailsUiState = try {
             configRepository.getProject()?.let { cachedProject ->
                 val recentUserActivity = recentUserActivityManager.getRecentUserActivity()
                 val decryptedUserId = when (val userId = recentUserActivity.lastUserUsed) {
@@ -38,25 +37,18 @@ internal class ProjectDetailsViewModel @Inject constructor(
                         project = cachedProject,
                     )
                 }
-                ProjectDetailsUiState(
-                    isLoaded = true,
+                ProjectDetailsUiState.Loaded(
                     title = cachedProject.name,
                     lastUser = decryptedUserId.value,
                     lastScanner = recentUserActivity.lastScannerUsed,
                 )
-            } ?: ProjectDetailsUiState(isLoaded = false)
-        } catch (_: CancellationException) {
-            // A real cancellation (the ViewModel is cleared) stops here; a stray one from a collaborator hides the card, as before.
-            currentCoroutineContext().ensureActive()
-            ProjectDetailsUiState(isLoaded = false)
+            } ?: ProjectDetailsUiState.Hidden
         } catch (e: Exception) {
+            // A real cancellation (the ViewModel is cleared) propagates; any other failure, a stray cancellation included, is logged.
+            currentCoroutineContext().ensureActive()
             Simber.e("Failed to load project details on dashboard", e)
-            ProjectDetailsUiState(isLoaded = false)
+            ProjectDetailsUiState.Hidden
         }
         reduce { state }
-    }
-
-    init {
-        onAction(ProjectDetailsUiAction.Load)
     }
 }

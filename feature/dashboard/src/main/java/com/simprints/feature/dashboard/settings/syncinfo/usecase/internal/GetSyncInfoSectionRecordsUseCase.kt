@@ -57,7 +57,6 @@ internal class GetSyncInfoSectionRecordsUseCase @Inject constructor(
             counterRecordsToUpload = counterRecordsToUpload,
             isCounterRecordsToDownloadVisible = !isPreLogoutUpSync && isProjectRunning,
             counterRecordsToDownload = counterRecordsToDownload,
-            isCounterImagesToUploadVisible = isPreLogoutUpSync,
             counterImagesToUpload = counterImagesToUpload,
             recordSyncVisibleState = recordSyncVisibleState,
             instructionPopupErrorInfo = SyncInfoError(
@@ -232,16 +231,14 @@ internal class GetSyncInfoSectionRecordsUseCase @Inject constructor(
     ): Boolean {
         val isReLoginRequired = eventSyncState.isSyncFailedBecauseReloginRequired()
         val isEventUpSyncPossible = isOnline && projectConfig.canSyncDataToSimprints()
-        val isDownSyncPossible =
-            (isOnline && !isReLoginRequired && projectConfig.isSimprintsEventDownSyncAllowed()) ||
-                (
-                    projectConfig.isCommCareEventDownSyncAllowed() &&
-                        (
-                            !eventSyncState.isSyncFailedBecauseCommCarePermissionIsMissing() ||
-                                commCarePermissionChecker.hasCommCarePermissions()
-                        )
-                )
-        return ((!isPreLogoutUpSync && isDownSyncPossible) || isEventUpSyncPossible) &&
-            (recordSyncVisibleState == RecordSyncVisibleState.ON_STANDBY || recordSyncVisibleState == RecordSyncVisibleState.ERROR)
+        val isSimprintsDownSyncPossible = isOnline && !isReLoginRequired && projectConfig.isSimprintsEventDownSyncAllowed()
+        val isCommCareBlockedByDeniedPermission =
+            eventSyncState.isSyncFailedBecauseCommCarePermissionIsMissing() && !commCarePermissionChecker.hasCommCarePermissions()
+        val isCommCareDownSyncPossible = projectConfig.isCommCareEventDownSyncAllowed() && !isCommCareBlockedByDeniedPermission
+        val isDownSyncPossible = isSimprintsDownSyncPossible || isCommCareDownSyncPossible
+        val isSyncPossible = (!isPreLogoutUpSync && isDownSyncPossible) || isEventUpSyncPossible
+        val isIdleOrFailed =
+            recordSyncVisibleState == RecordSyncVisibleState.ON_STANDBY || recordSyncVisibleState == RecordSyncVisibleState.ERROR
+        return isSyncPossible && isIdleOrFailed
     }
 }

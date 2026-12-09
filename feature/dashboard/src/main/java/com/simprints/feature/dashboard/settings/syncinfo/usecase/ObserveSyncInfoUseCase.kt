@@ -6,7 +6,6 @@ import com.simprints.core.tools.extensions.onChange
 import com.simprints.core.tools.time.Ticker
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionModules
-import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
 import com.simprints.feature.dashboard.settings.syncinfo.usecase.internal.GetSyncInfoSectionImagesUseCase
 import com.simprints.feature.dashboard.settings.syncinfo.usecase.internal.GetSyncInfoSectionRecordsUseCase
 import com.simprints.infra.authstore.AuthStore
@@ -68,19 +67,19 @@ internal class ObserveSyncInfoUseCase @Inject constructor(
         val isReLoginRequired = eventSyncState.isSyncFailedBecauseReloginRequired()
         val syncInfoSectionModules = SyncInfoSectionModules(
             isSectionAvailable = projectConfig.isModuleSelectionAvailable(),
-            moduleCounts = moduleCounts.prependTotalModuleCount(),
+            moduleCounts = moduleCounts,
         )
         val syncInfoSectionRecords = getSyncInfoSectionRecords(
-            isPreLogoutUpSync,
-            isOnline,
-            projectId,
-            eventSyncState,
-            imageSyncStatus,
-            deviceDataState,
-            downSyncCounts,
-            isProjectRunning,
-            moduleCounts,
-            projectConfig,
+            isPreLogoutUpSync = isPreLogoutUpSync,
+            isOnline = isOnline,
+            projectId = projectId,
+            eventSyncState = eventSyncState,
+            imageSyncStatus = imageSyncStatus,
+            deviceDataState = deviceDataState,
+            downSyncCounts = downSyncCounts,
+            isProjectRunning = isProjectRunning,
+            moduleCounts = moduleCounts,
+            projectConfig = projectConfig,
         )
         val syncInfoSectionImages = getSyncInfoSectionImages(
             isOnline,
@@ -89,7 +88,6 @@ internal class ObserveSyncInfoUseCase @Inject constructor(
             deviceDataState,
         )
         return@combine SyncInfo(
-            isLoggedIn = projectId.isNotEmpty(),
             isConfigurationLoadingProgressBarVisible = isRefreshing,
             isLoginPromptSectionVisible = isReLoginRequired && !isPreLogoutUpSync,
             isImageSyncSectionVisible = projectConfig.isSampleUploadEnabledInProject(),
@@ -100,12 +98,6 @@ internal class ObserveSyncInfoUseCase @Inject constructor(
     }.onRecordSyncComplete { delay(timeMillis = SYNC_COMPLETION_HOLD_MILLIS) }
         .onImageSyncComplete { delay(timeMillis = SYNC_COMPLETION_HOLD_MILLIS) }
         .flowOn(dispatcher) // upstream flows do a lot of computation
-
-    private fun List<ModuleCount>.prependTotalModuleCount(): List<ModuleCount> = if (isEmpty()) {
-        emptyList()
-    } else {
-        listOf(ModuleCount(name = "", count = sumOf { it.count })) + this
-    }
 
     // sync info change detection helpers
 

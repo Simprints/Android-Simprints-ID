@@ -22,7 +22,10 @@ internal class LogoutSyncDeclineViewModel @Inject constructor(
 
     // The password configuration is read on every click, never cached, so a changed configuration applies to the next click.
     private suspend fun requestLogoutConfirmation() {
-        val password = configRepository.getProjectConfiguration().general.settingsPassword.getNullablePassword()
+        val password = configRepository
+            .getProjectConfiguration()
+            .general.settingsPassword
+            .getNullablePassword()
         if (password != null) {
             emitEffect(LogoutSyncDeclineUiEffect.ShowPasswordDialog(password))
         } else {

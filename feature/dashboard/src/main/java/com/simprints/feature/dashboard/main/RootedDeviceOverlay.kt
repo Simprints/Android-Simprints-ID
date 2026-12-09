@@ -23,25 +23,21 @@ import com.simprints.infra.composecommon.theme.bold
 import kotlin.math.roundToInt
 import com.simprints.infra.resources.R as IDR
 
-// fragment_main.xml `rootedDeviceError`: title `layout_constraintWidth_percent`; alert image width/height percent and vertical bias
+// Title width, alert image width and height as fractions of the overlay, and the image's vertical bias
 private const val TITLE_WIDTH_FRACTION = 0.8f
 private const val IMAGE_WIDTH_FRACTION = 0.5f
 private const val IMAGE_HEIGHT_FRACTION = 0.33f
 private const val IMAGE_VERTICAL_BIAS = 0.3f
 
 /**
- * Rooted device overlay of the main screen (`fragment_main.xml` `rootedDeviceError`, CP-M4): red background over the whole
- * window, a bold white title (at most two lines, 80% of the width) 24dp above the alert image (50% × 33% of the overlay, 16dp
- * margin and padding, vertical bias 0.3). Positions are taken over the whole safe drawing area, toolbar included, as the legacy
- * overlay is laid out over the whole (inset) root.
+ * Rooted device overlay of the main screen: red background over the whole window, a bold white title 24dp above the alert image.
+ * Positions are taken over the whole safe drawing area, toolbar included (kept from the previous implementation).
  *
- * Draw it in the scaffold's content so the top app bar stays above it: the legacy `AppBarLayout` has an elevation and is drawn
- * (and touched) above the overlay, which has none (`main_rooted_device.png`). The overlay has no pointer input or click
- * semantics, so taps and drags reach the content below it (O-1, CP-M5).
+ * Draw it in the scaffold's content so the top app bar stays drawn and touchable above it. The overlay has no pointer input or
+ * click semantics, so taps and drags reach the content below it (kept from the previous implementation).
  *
- * [obscuredTop] is the height of the top app bar inside the safe drawing area. The legacy layout never ran in a short window
- * (portrait lock); where the title would start under the bar (phone landscape), title and image move down together until the
- * title clears it. Portrait positions are unchanged.
+ * [obscuredTop] is the height of the top app bar inside the safe drawing area. Where the title would start under the bar (phone
+ * landscape), title and image move down together until the title clears it. Portrait positions are unchanged.
  */
 @Composable
 internal fun RootedDeviceOverlay(
@@ -55,7 +51,7 @@ internal fun RootedDeviceOverlay(
             .testTag(MainTags.ROOTED_OVERLAY),
     ) {
         val imageMargin = SimTheme.spacing.medium
-        // Title `layout_marginBottom="24dp"`
+        // Gap between the title and the image
         val titleGap = SimTheme.spacing.large
         Layout(
             content = {
@@ -69,7 +65,7 @@ internal fun RootedDeviceOverlay(
                 )
                 Image(
                     painter = painterResource(IDR.drawable.ic_alert_default),
-                    // Decorative (section 11.4): the title says it
+                    // Decorative: the title says it
                     contentDescription = null,
                     modifier = Modifier
                         .testTag(MainTags.ROOTED_IMAGE)
@@ -89,7 +85,7 @@ internal fun RootedDeviceOverlay(
             val title = measurables[0].measure(Constraints(minWidth = titleWidth, maxWidth = titleWidth))
             val image = measurables[1].measure(Constraints.fixed(imageWidth, imageHeight))
 
-            // ConstraintLayout: top = margin + bias × (parent − both margins − height); the title's bottom is constrained to it
+            // Biased position: top = margin + bias × (parent − both margins − height); the title ends `titleGap` above it
             val margin = imageMargin.roundToPx()
             val imageTop = margin + (IMAGE_VERTICAL_BIAS * (height - 2 * margin - imageHeight)).roundToInt()
             val titleTop = imageTop - titleGap.roundToPx() - title.height

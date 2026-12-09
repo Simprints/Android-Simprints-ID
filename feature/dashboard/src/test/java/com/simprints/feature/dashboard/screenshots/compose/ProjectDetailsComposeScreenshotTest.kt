@@ -49,7 +49,7 @@ class ProjectDetailsComposeScreenshotTest {
 
     // XML default before the first load: the card with three empty lines (CP-P1).
     @Test
-    fun `not loaded yet`() = capture(ProjectDetailsUiState(), "project_details_not_loaded")
+    fun `not loaded yet`() = capture(ProjectDetailsUiState.NotLoaded, "project_details_not_loaded")
 
     private fun capture(
         state: ProjectDetailsUiState,

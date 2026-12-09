@@ -15,7 +15,7 @@ import com.simprints.feature.dashboard.screenshots.SYNC_INFO_IN_PROGRESS
 import com.simprints.feature.dashboard.screenshots.SYNC_RECORDS_IDLE
 import com.simprints.feature.dashboard.settings.syncinfo.RecordSyncVisibleState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPlacement
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPopup
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoScreenContent
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionImages
@@ -26,7 +26,6 @@ import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncProgressInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncProgressInfoPart
 import com.simprints.infra.composecommon.SimComposeRoot
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +33,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The standalone sync info screen in Compose, in the same states and with the same names as the legacy SyncInfoScreenshotTest
- * (handoff section 13.5, P2-D9), plus landscape and expanded variants of the idle state and the info popup (no legacy reference).
+ * The standalone sync info screen in Compose, in the same states and with the same names as the legacy SyncInfoScreenshotTest,
+ * plus landscape and expanded variants of the idle state and the info popup (no legacy reference).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -215,7 +214,7 @@ class SyncInfoComposeScreenshotTest {
             SimComposeRoot {
                 SyncInfoScreenContent(
                     state = SyncInfoUiState(isPreLogoutUpSync = false, syncInfo = syncInfo),
-                    config = SyncInfoHostConfigs.Standalone,
+                    placement = SyncInfoPlacement.Standalone,
                     popup = popup,
                     onAction = {},
                     onPopupChange = {},
@@ -236,7 +235,6 @@ class SyncInfoComposeScreenshotTest {
             onSelectModules = {},
             onOpenAppDetailsSettings = {},
             onOpenWirelessSettings = {},
-            results = emptyFlow(),
         )
     }
 }

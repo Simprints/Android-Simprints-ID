@@ -65,13 +65,20 @@ class DailyActivityViewModelTest {
 
     @Before
     fun setUp() {
-        // Created after TestCoroutineRule has set the test Main dispatcher: the base class starts its action loop in init,
-        // and the init block sends the first Load.
+        // Created after TestCoroutineRule has set the test Main dispatcher: the base class starts its action loop in init.
         viewModel = createViewModel()
     }
 
     @Test
-    fun `init loads today's counts from the recent user activity`() = runTest {
+    fun `creating the ViewModel does not load`() = runTest {
+        assertThat(viewModel.uiState.value).isEqualTo(DailyActivityUiState())
+        coVerify(exactly = 0) { recentUserActivityManager.getRecentUserActivity() }
+    }
+
+    @Test
+    fun `load reads today's counts from the recent user activity`() = runTest {
+        viewModel.onAction(DailyActivityUiAction.Load)
+
         val activity = viewModel.uiState.value.activity
 
         assertThat(activity?.enrolments).isEqualTo(ENROLMENTS_COUNT)
@@ -81,12 +88,18 @@ class DailyActivityViewModelTest {
     }
 
     @Test
-    fun `init takes the current date from the time helper`() = runTest {
-        assertThat(viewModel.uiState.value.activity?.currentDate).isEqualTo(DATE)
+    fun `load takes the current date from the time helper`() = runTest {
+        viewModel.onAction(DailyActivityUiAction.Load)
+
+        assertThat(
+            viewModel.uiState.value.activity
+                ?.currentDate,
+        ).isEqualTo(DATE)
     }
 
     @Test
     fun `a load after the counts changed reflects the new counts`() = runTest {
+        viewModel.onAction(DailyActivityUiAction.Load)
         coEvery { recentUserActivityManager.getRecentUserActivity() } returns recentUserActivity(7, 8, 9)
 
         viewModel.onAction(DailyActivityUiAction.Load)
@@ -99,11 +112,15 @@ class DailyActivityViewModelTest {
 
     @Test
     fun `a later load captures the current date again`() = runTest {
+        viewModel.onAction(DailyActivityUiAction.Load)
         every { timeHelper.getCurrentDateAsString() } returns OTHER_DATE
 
         viewModel.onAction(DailyActivityUiAction.Load)
 
-        assertThat(viewModel.uiState.value.activity?.currentDate).isEqualTo(OTHER_DATE)
+        assertThat(
+            viewModel.uiState.value.activity
+                ?.currentDate,
+        ).isEqualTo(OTHER_DATE)
     }
 
     @Test
@@ -113,8 +130,8 @@ class DailyActivityViewModelTest {
         val reads = ArrayDeque(listOf(firstRead, secondRead))
         coEvery { recentUserActivityManager.getRecentUserActivity() } coAnswers { reads.removeFirst().await() }
 
-        val viewModel = createViewModel() // init sends the first Load, which suspends on firstRead
-        viewModel.onAction(DailyActivityUiAction.Load) // the Fragment's onResume
+        viewModel.onAction(DailyActivityUiAction.Load) // suspends on firstRead
+        viewModel.onAction(DailyActivityUiAction.Load)
 
         // The second load has not started while the first one is suspended.
         assertThat(reads).containsExactly(secondRead)

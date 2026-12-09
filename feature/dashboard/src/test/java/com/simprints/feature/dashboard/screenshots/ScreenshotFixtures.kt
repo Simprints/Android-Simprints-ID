@@ -14,8 +14,7 @@ import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
 
 // Fixed, realistic data for the reference screenshots. No clock reads, so the images are stable.
 
-internal val PROJECT_DETAILS_LOADED = ProjectDetailsUiState(
-    isLoaded = true,
+internal val PROJECT_DETAILS_LOADED = ProjectDetailsUiState.Loaded(
     title = "Maternal Health Kenya",
     lastUser = "field.worker.01",
     lastScanner = "SP424242",
@@ -41,9 +40,8 @@ internal val DAILY_ACTIVITY_EMPTY = DailyActivityUiState(
 
 private const val LAST_SYNC = "5 minutes ago"
 
-// The ViewModel prepends a total row (blank name) to the selected modules.
+// The list shows their total (1250) as its first row.
 internal val MODULE_COUNTS = listOf(
-    ModuleCount(name = "", count = 1250),
     ModuleCount(name = "Nairobi North", count = 640),
     ModuleCount(name = "Nairobi South", count = 410),
     ModuleCount(name = "Kisumu", count = 200),
@@ -104,7 +102,6 @@ internal val SYNC_INFO_IN_PROGRESS = SYNC_INFO_IDLE.copy(
 internal val SYNC_INFO_PRE_LOGOUT_IN_PROGRESS = SyncInfo(
     syncInfoSectionRecords = SyncInfoSectionRecords(
         isCounterRecordsToDownloadVisible = false,
-        isCounterImagesToUploadVisible = true,
         counterImagesToUpload = "24",
         recordSyncVisibleState = RecordSyncVisibleState.IN_PROGRESS,
         isProgressVisible = true,
@@ -126,7 +123,6 @@ internal val SYNC_INFO_PRE_LOGOUT_READY = SyncInfo(
         counterTotalRecords = "1250",
         counterRecordsToUpload = "0",
         isCounterRecordsToDownloadVisible = false,
-        isCounterImagesToUploadVisible = true,
         counterImagesToUpload = "0",
         recordSyncVisibleState = RecordSyncVisibleState.NOTHING,
         isSyncButtonVisible = false,

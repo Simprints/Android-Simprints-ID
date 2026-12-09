@@ -19,7 +19,6 @@ import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.google.common.truth.Truth.assertThat
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiState
@@ -68,7 +67,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -82,7 +80,7 @@ import com.simprints.feature.troubleshooting.R as TroubleshootingR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Wiring of the [DashboardFragment] shell for the signed-in screens (Compose UI flag on; handoff section 13.2): the `MainKey`,
+ * Wiring of the [DashboardFragment] shell for the signed-in screens (handoff section 13.2): the `MainKey`,
  * `SettingsKey`, `FingerSelectionKey` and `AboutKey` entries of its Navigation 3 host. Covers what MainFragmentComposeTest asserted
  * for the former Main shell, adapted to the single shell:
  * - Main (CP-M1…CP-M7): the screen and its cards with no nested Fragment, the overflow menu, the privacy notice (XML, CP-M6), the
@@ -93,7 +91,7 @@ import com.simprints.infra.resources.R as IDR
  *   with its unlock routed by the shell's bridge (P2-D4, BR-7), the config-updated toast (P2-D7), the relaunch (PC-51/52), and back.
  * - About (CP-A2, CP-A5): the shell's injected version and device ID, the logout sync entry (the former `logout_navigation`), the
  *   troubleshooting graph (XML), the device ID copy and its password dialog and unlocks.
- * The main card's sync info wiring is in DashboardFragmentSyncInfoTest; MainFragmentTest covers the legacy Fragment.
+ * The main card's sync info wiring is in DashboardFragmentSyncInfoTest.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -152,11 +150,10 @@ class DashboardFragmentMainTest {
 
     @Before
     fun setUp() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         every { authStore.signedInProjectId } returns "project"
         mainMvi = mainViewModel.stubMvi(MainUiState())
-        projectDetailsMvi = projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        projectDetailsMvi = projectDetailsViewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
         dailyActivityMvi = dailyActivityViewModel.stubMvi(DailyActivityUiState())
         syncInfoViewModel.stubMvi(SyncInfoUiState())
         settingsMvi = settingsViewModel.stubMvi(SETTINGS)
@@ -176,7 +173,7 @@ class DashboardFragmentMainTest {
 
     @Test
     fun `signed in the shell shows the main screen with the cards and no nested Fragments`() {
-        projectDetailsMvi.state.value = ProjectDetailsUiState(isLoaded = true, title = "Project", lastUser = "user")
+        projectDetailsMvi.state.value = ProjectDetailsUiState.Loaded(title = "Project", lastUser = "user")
         dailyActivityMvi.state.value = DailyActivityUiState(DailyActivityUiState.DailyActivityUi(1, 0, 0, "Today"))
 
         shell.launch()
@@ -259,7 +256,11 @@ class DashboardFragmentMainTest {
         shell.idle()
 
         assertThat(shell.navController.currentDestination?.id).isEqualTo(PrivacyR.id.privacyNoticeFragment)
-        assertThat(shell.navController.previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(
+            shell.navController.previousBackStackEntry
+                ?.destination
+                ?.id,
+        ).isEqualTo(R.id.dashboardFragment)
     }
 
     // Settings is the host's Navigation 3 entry (CP-M6), so the XML destination does not change
@@ -350,7 +351,7 @@ class DashboardFragmentMainTest {
         shell.launch()
         verifyCardLoads(times = 1)
 
-        projectDetailsMvi.state.value = ProjectDetailsUiState(isLoaded = true, title = "Project", lastUser = "user")
+        projectDetailsMvi.state.value = ProjectDetailsUiState.Loaded(title = "Project", lastUser = "user")
         dailyActivityMvi.state.value = DailyActivityUiState(DailyActivityUiState.DailyActivityUi(1, 2, 3, "Today"))
         shell.idle()
 
@@ -537,8 +538,16 @@ class DashboardFragmentMainTest {
         shell.idle()
 
         assertThat(shell.navController.currentDestination?.id).isEqualTo(TroubleshootingR.id.troubleshootingFragment)
-        assertThat(shell.navController.currentDestination?.parent?.id).isEqualTo(TroubleshootingR.id.graph_troubleshooting)
-        assertThat(shell.navController.previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(
+            shell.navController.currentDestination
+                ?.parent
+                ?.id,
+        ).isEqualTo(TroubleshootingR.id.graph_troubleshooting)
+        assertThat(
+            shell.navController.previousBackStackEntry
+                ?.destination
+                ?.id,
+        ).isEqualTo(R.id.dashboardFragment)
     }
 
     // Back from troubleshooting re-creates the shell's view: About is still on top

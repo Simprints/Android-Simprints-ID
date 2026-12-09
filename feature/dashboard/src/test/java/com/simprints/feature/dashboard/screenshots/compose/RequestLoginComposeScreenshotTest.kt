@@ -8,7 +8,7 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.simprints.feature.dashboard.requestlogin.LogoutReason
-import com.simprints.feature.dashboard.requestlogin.RequestLoginScreen
+import com.simprints.feature.dashboard.requestlogin.RequestLoginScreenContent
 import com.simprints.infra.composecommon.SimComposeRoot
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +65,7 @@ class RequestLoginComposeScreenshotTest {
     private fun setScreen(logoutReason: LogoutReason?) {
         composeTestRule.setContent {
             SimComposeRoot {
-                RequestLoginScreen(
+                RequestLoginScreenContent(
                     deviceId = "deviceId",
                     versionName = "version",
                     logoutReason = logoutReason,

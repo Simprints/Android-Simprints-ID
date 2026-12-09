@@ -243,17 +243,6 @@ internal class ObserveSyncInfoUseCaseTest {
     }
 
     @Test
-    fun `should show correct login prompt visibility when not logged in`() = runTest {
-        every { authStore.observeSignedInProjectId() } returns MutableStateFlow("")
-        createUseCase()
-
-        val result = useCase().first()
-
-        assertThat(result.isLoggedIn).isFalse()
-    }
-
-    // S-15
-    @Test
     fun `image sync section is visible when sample upload is enabled in the project`() = runTest {
         every { any<ProjectConfiguration>().isSampleUploadEnabledInProject() } returns true
 
@@ -262,7 +251,6 @@ internal class ObserveSyncInfoUseCaseTest {
         assertThat(result.isImageSyncSectionVisible).isTrue()
     }
 
-    // S-15
     @Test
     fun `image sync section is hidden when sample upload is not enabled in the project`() = runTest {
         every { any<ProjectConfiguration>().isSampleUploadEnabledInProject() } returns false
@@ -272,7 +260,6 @@ internal class ObserveSyncInfoUseCaseTest {
         assertThat(result.isImageSyncSectionVisible).isFalse()
     }
 
-    // S-15
     @Test
     fun `when records progress ends the next emission is held for one second`() = runTest {
         val syncingState = mockk<EventSyncState>(relaxed = true)
@@ -308,7 +295,7 @@ internal class ObserveSyncInfoUseCaseTest {
         }
         every { observeConfigurationFlow.invoke() } returns flowOf(
             createConfigurationState(
-                selectedModules = listOf(ModuleCount(TEST_MODULE_NAME, 50)),
+                moduleCounts = listOf(ModuleCount(TEST_MODULE_NAME, 50)),
                 projectConfig = mockProjectConfigWithModules,
             ),
         )
@@ -319,8 +306,8 @@ internal class ObserveSyncInfoUseCaseTest {
         val result = useCase().first()
 
         assertThat(result.syncInfoSectionModules.isSectionAvailable).isTrue()
-        assertThat(result.syncInfoSectionModules.moduleCounts).hasSize(2) // total + module
-        assertThat(result.syncInfoSectionModules.moduleCounts[0].count).isEqualTo(50)
+        assertThat(result.syncInfoSectionModules.moduleCounts).containsExactly(ModuleCount(TEST_MODULE_NAME, 50))
+        assertThat(result.syncInfoSectionModules.totalCount).isEqualTo(50)
     }
 
     @Test
@@ -333,7 +320,7 @@ internal class ObserveSyncInfoUseCaseTest {
         }
         every { observeConfigurationFlow.invoke() } returns flowOf(
             createConfigurationState(
-                selectedModules = listOf(
+                moduleCounts = listOf(
                     ModuleCount("module_1", 15),
                     ModuleCount("module_2", 25),
                 ),
@@ -347,17 +334,10 @@ internal class ObserveSyncInfoUseCaseTest {
         val result = useCase().first()
 
         assertThat(result.syncInfoSectionModules.isSectionAvailable).isTrue()
-        assertThat(result.syncInfoSectionModules.moduleCounts).hasSize(3) // sum of modules + the 2 modules
-        // sum of modules
-        assertThat(result.syncInfoSectionModules.moduleCounts[0].count).isEqualTo(40)
-        // module_1
-        assertThat(result.syncInfoSectionModules.moduleCounts[1]).isEqualTo(
-            ModuleCount(name = "module_1", count = 15),
-        )
-        // module_2
-        assertThat(result.syncInfoSectionModules.moduleCounts[2]).isEqualTo(
-            ModuleCount(name = "module_2", count = 25),
-        )
+        assertThat(result.syncInfoSectionModules.moduleCounts)
+            .containsExactly(ModuleCount(name = "module_1", count = 15), ModuleCount(name = "module_2", count = 25))
+            .inOrder()
+        assertThat(result.syncInfoSectionModules.totalCount).isEqualTo(40)
     }
 
     @Test
@@ -426,15 +406,12 @@ internal class ObserveSyncInfoUseCaseTest {
         every { authStore.observeSignedInProjectId() } returns authFlow
         createUseCase()
 
-        val loggedOutResult = useCase().first()
-
-        assertThat(loggedOutResult.isLoggedIn).isFalse()
-
+        useCase().first()
         authFlow.value = TEST_PROJECT_ID // changed to signed in
+        useCase().first()
 
-        val loggedInResult = useCase().first()
-
-        assertThat(loggedInResult.isLoggedIn).isTrue()
+        verify { getSyncInfoSectionRecords(any(), any(), "", any(), any(), any(), any(), any(), any(), any()) }
+        verify { getSyncInfoSectionRecords(any(), any(), TEST_PROJECT_ID, any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -545,7 +522,7 @@ internal class ObserveSyncInfoUseCaseTest {
         }
         val deviceConfigFlow = MutableStateFlow(
             createConfigurationState(
-                selectedModules = emptyList(), // started without selected modules
+                moduleCounts = emptyList(), // started without selected modules
                 projectConfig = projectConfig,
             ),
         )
@@ -558,7 +535,7 @@ internal class ObserveSyncInfoUseCaseTest {
 
         deviceConfigFlow.emit(
             createConfigurationState(
-                selectedModules = listOf(ModuleCount(TEST_MODULE_NAME, 0)), // now with selected modules
+                moduleCounts = listOf(ModuleCount(TEST_MODULE_NAME, 0)), // now with selected modules
                 projectConfig = projectConfig,
             ),
         )
@@ -628,7 +605,7 @@ internal class ObserveSyncInfoUseCaseTest {
     private fun createConfigurationState(
         isRefreshing: Boolean = false,
         isProjectRunning: Boolean = true,
-        selectedModules: List<ModuleCount> = emptyList(),
+        moduleCounts: List<ModuleCount> = emptyList(),
         projectConfig: ProjectConfiguration = mockProjectConfiguration,
-    ) = ConfigurationState(isRefreshing, isProjectRunning, selectedModules, projectConfig)
+    ) = ConfigurationState(isRefreshing, isProjectRunning, moduleCounts, projectConfig)
 }

@@ -1,7 +1,6 @@
 package com.simprints.feature.dashboard.settings.syncinfo
 
 import com.google.common.truth.Truth.*
-import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoRenderRules.ErrorPopupMessage
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoRenderRules.ProgressLine
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
@@ -67,19 +66,17 @@ class SyncInfoRenderRulesTest {
     }
 
     @Test
-    fun `image sync button is a red stop button while images sync`() {
+    fun `image sync button reads stop while images sync`() {
         val syncing = SyncInfoSectionImages(isProgressVisible = true)
 
         assertThat(SyncInfoRenderRules.imageSyncButtonText(syncing)).isEqualTo(IDR.string.sync_info_button_images_sync_stop)
-        assertThat(SyncInfoRenderRules.imageSyncButtonColor(syncing)).isEqualTo(IDR.color.button_sync_images_background_red)
     }
 
     @Test
-    fun `image sync button is the default sync button while images do not sync`() {
+    fun `image sync button reads sync images while images do not sync`() {
         val idle = SyncInfoSectionImages(isProgressVisible = false)
 
         assertThat(SyncInfoRenderRules.imageSyncButtonText(idle)).isEqualTo(IDR.string.sync_info_button_sync_images)
-        assertThat(SyncInfoRenderRules.imageSyncButtonColor(idle)).isEqualTo(IDR.color.button_sync_images_background_default)
     }
 
     @Test
@@ -140,53 +137,16 @@ class SyncInfoRenderRulesTest {
         ).isEqualTo(ProgressLine.Ongoing(current = 3, total = 10))
     }
 
-    @Test
-    fun `results are read from the destination of each host`() {
-        assertThat(SyncInfoRenderRules.currentDestinationId(LOGOUT)).isEqualTo(R.id.logOutSyncFragment)
-        assertThat(SyncInfoRenderRules.currentDestinationId(STANDALONE)).isEqualTo(R.id.syncInfoFragment)
-        assertThat(SyncInfoRenderRules.currentDestinationId(MAIN)).isEqualTo(R.id.mainFragment)
-    }
-
-    @Test
-    fun `logout on complete wins over a visible toolbar for the result destination`() {
-        assertThat(
-            SyncInfoRenderRules.currentDestinationId(LOGOUT.copy(isSyncInfoToolbarVisible = true)),
-        ).isEqualTo(R.id.logOutSyncFragment)
-    }
-
     private fun modules(
         available: Boolean,
         counts: List<ModuleCount>,
     ) = SyncInfoSectionModules(isSectionAvailable = available, moduleCounts = counts)
 
     private companion object {
-        // Standalone syncInfoFragment destination: no container, defaults
-        val STANDALONE = SyncInfoFragmentConfig()
+        val STANDALONE = SyncInfoPlacement.Standalone
+        val MAIN = SyncInfoPlacement.MainCard
+        val LOGOUT = SyncInfoPlacement.LogoutPanel
 
-        // Container attributes in fragment_main.xml
-        val MAIN = SyncInfoFragmentConfig(
-            isSyncInfoToolbarVisible = false,
-            isSyncInfoStatusHeaderVisible = true,
-            isSyncInfoStatusHeaderSettingsButtonVisible = true,
-            areSyncInfoSectionHeadersVisible = false,
-            isSyncInfoImageSyncVisible = false,
-            isSyncInfoRecordsImagesCombined = false,
-            isSyncInfoLogoutOnComplete = false,
-            isSyncInfoModuleListVisible = false,
-        )
-
-        // Container attributes in fragment_logout_sync.xml
-        val LOGOUT = SyncInfoFragmentConfig(
-            isSyncInfoToolbarVisible = false,
-            isSyncInfoStatusHeaderVisible = true,
-            isSyncInfoStatusHeaderSettingsButtonVisible = false,
-            areSyncInfoSectionHeadersVisible = false,
-            isSyncInfoImageSyncVisible = false,
-            isSyncInfoRecordsImagesCombined = true,
-            isSyncInfoLogoutOnComplete = true,
-            isSyncInfoModuleListVisible = false,
-        )
-
-        val MODULE_COUNTS = listOf(ModuleCount(name = "", count = 3), ModuleCount(name = "module", count = 3))
+        val MODULE_COUNTS = listOf(ModuleCount(name = "module", count = 3))
     }
 }

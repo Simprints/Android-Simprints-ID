@@ -3,11 +3,11 @@ package com.simprints.feature.dashboard.settings.about
 import com.simprints.infra.config.store.models.SettingsPasswordConfig
 
 internal data class AboutUiState(
-    // null: not loaded yet, the sync & search summary keeps its XML default (none).
+    // null: not loaded yet, no sync & search summary.
     val syncAndSearchConfig: SyncAndSearchConfig? = null,
-    // Fingerprint modality configured. null: not loaded yet, the scanner version preference keeps its XML default (hidden).
+    // Fingerprint modality configured. null: not loaded yet, the scanner version row is hidden.
     val isScannerVersionVisible: Boolean? = null,
-    // null: not loaded yet, the scanner version summary keeps its XML default (none).
+    // null: not loaded yet, no scanner version summary.
     val lastScannerVersion: String? = null,
     val passwordConfig: SettingsPasswordConfig = SettingsPasswordConfig.NotSet,
     // State, not an effect, so the dialog comes back after view re-creation (rotation).

@@ -30,13 +30,11 @@ import androidx.compose.ui.unit.LayoutDirection
 /**
  * Compose equivalent of `View.INVISIBLE`: while [hidden], [content] keeps its measured size and position but draws nothing,
  * exposes no semantics (accessibility, tests) and receives no input. Touches and drags in its area reach whatever is beneath
- * or around it (siblings drawn below, a clickable or scrollable parent), as with an invisible View; the legacy sync info screen
- * stacks invisible blocks over clickable instruction links.
+ * or around it (siblings drawn below, a clickable or scrollable parent); the sync info screen stacks invisible blocks over
+ * clickable instruction links.
  *
  * Hidden content also cannot take keyboard or D-pad focus (focus traversal and `FocusRequester.requestFocus()` skip it), and
- * content that has focus loses it when [hidden] turns true, as an invisible View does.
- *
- * Use it where the legacy layout uses `INVISIBLE`; for `GONE`, leave the element out of the composition instead.
+ * content that has focus loses it when [hidden] turns true.
  *
  * [modifier] may carry only layout modifiers (size, padding, alignment, weight) and the test tag, which stays on the node while
  * hidden ("present without semantics"). Backgrounds, borders, click handlers and other drawing or input modifiers belong in

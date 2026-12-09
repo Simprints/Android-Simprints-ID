@@ -24,9 +24,9 @@ class SettingsUiStateTest {
     }
 
     @Test
-    fun `update config summary keeps an empty last updated value as it comes from the cache`() {
-        // The cache returns "" when no update was ever recorded; the summary then reads "Last updated: " as before.
-        assertThat(SettingsUiState(configLastUpdated = "").updateConfigSummary).isEqualTo(UpdateConfigSummary.LastUpdated(""))
+    fun `update config summary has no last updated line when no update was ever recorded`() {
+        // The cache returns "" when no update was ever recorded
+        assertThat(SettingsUiState(configLastUpdated = "").updateConfigSummary).isEqualTo(UpdateConfigSummary.Empty)
     }
 
     @Test

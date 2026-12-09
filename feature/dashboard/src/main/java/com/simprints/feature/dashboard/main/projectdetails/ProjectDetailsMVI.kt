@@ -1,12 +1,18 @@
 package com.simprints.feature.dashboard.main.projectdetails
 
-internal data class ProjectDetailsUiState(
-    // null: not loaded yet, the card keeps its XML default (visible, empty).
-    val isLoaded: Boolean? = null,
-    val title: String = "",
-    val lastUser: String = "",
-    val lastScanner: String = "",
-)
+internal sealed interface ProjectDetailsUiState {
+    // Before the first load: the card is shown with empty lines.
+    data object NotLoaded : ProjectDetailsUiState
+
+    // No project, or the load failed: no card.
+    data object Hidden : ProjectDetailsUiState
+
+    data class Loaded(
+        val title: String,
+        val lastUser: String,
+        val lastScanner: String = "",
+    ) : ProjectDetailsUiState
+}
 
 internal sealed interface ProjectDetailsUiAction {
     data object Load : ProjectDetailsUiAction

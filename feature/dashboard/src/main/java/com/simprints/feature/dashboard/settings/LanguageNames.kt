@@ -6,8 +6,8 @@ import androidx.compose.ui.res.stringArrayResource
 import com.simprints.feature.dashboard.R
 
 /**
- * Language code → display name, from `R.array.language_values` / `R.array.language_array` (handoff section 6.1), as the legacy
- * `SettingsFragment.getLanguageMaps()`. Codes without a name are not shown: no summary, no dialog option.
+ * Language code → display name, from `R.array.language_values` / `R.array.language_array`. Codes without a name are not shown:
+ * no summary, no dialog option.
  */
 @Composable
 @ReadOnlyComposable
@@ -15,7 +15,7 @@ internal fun languageNames(): Map<String, String> = stringArrayResource(R.array.
     .zip(stringArrayResource(R.array.language_array))
     .toMap()
 
-/** The configured codes that have a name, in configuration order, with their names (legacy `computeAvailableLanguageCodeAndName`). */
+/** The configured codes that have a name, in configuration order, with their names. */
 internal fun availableLanguages(
     languageOptions: List<String>,
     names: Map<String, String>,

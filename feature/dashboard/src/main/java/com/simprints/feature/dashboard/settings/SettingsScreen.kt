@@ -3,6 +3,7 @@ package com.simprints.feature.dashboard.settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +39,7 @@ import com.simprints.infra.composecommon.testtag.TestTagScope
 import com.simprints.infra.composecommon.theme.SimTheme
 import com.simprints.infra.resources.R as IDR
 
-/** Test tags of the settings screen (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the settings screen; exposed as resource IDs for Appium. */
 internal object SettingsTags : TestTagScope("settings") {
     val TOOLBAR = label("toolbar")
     val UP_BUTTON = button("up")
@@ -66,20 +68,11 @@ internal object SettingsTags : TestTagScope("settings") {
 }
 
 /**
- * Settings route, the content of the `SettingsKey` Navigation 3 entry of the dashboard host (handoff sections 5.5, 7.2; legacy
- * destination `settingsFragment`).
+ * Settings route, the content of the `SettingsKey` entry.
  *
- * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
- *   while the entry is STARTED, as the legacy `repeatOnLifecycle(STARTED)`.
- * - `ScreenStarted` each time the entry starts: on entry, on return from another destination (the shell's view is re-created) and
- *   when the app comes back to the foreground, as the legacy Fragment sent it from its view's `repeatOnLifecycle(STARTED)` (CP-T6).
- * - Effects (`ObserveEffects`): the password dialog, the toast and the relaunch go to the shell ([actions], CP-T5).
- * - [onNavigateUp], [onOpenFingerSelection], [onOpenSyncInfo] and [onOpenAbout]: the host's Navigation 3 pop of this entry and
- *   pushes of the `FingerSelectionKey` (PR-8), `SyncInfoKey` and `AboutKey` (PR-9) entries, not shell calls.
- * - The shell's password unlocks for the `language` key ([SettingsShellActions.passwordUnlocks], P2-D4); each unlock is
- *   `PasswordUnlocked`, as the legacy `registerForResult(onSuccess = { fromKey(it)?.let(PasswordUnlocked) })`. Collected with
- *   `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death) waits in
- *   the bridge's buffer (BR-7).
+ * `ScreenStarted` is sent each time the entry starts, so the "last updated" text is current on return and after the app comes back
+ * to the foreground. Password unlocks ([SettingsShellActions.passwordUnlocks]) are collected with `ObserveEffects`, so an unlock
+ * delivered while the entry is stopped or not composed yet (rotation, process death) waits in the bridge's buffer.
  */
 @Composable
 internal fun SettingsScreen(
@@ -119,21 +112,10 @@ internal fun SettingsScreen(
 }
 
 /**
- * The settings screen for [state] (`fragment_settings.xml` + `preference_general.xml`, CP-T1): white background, blue toolbar
- * "Settings" with up, and the AndroidX preference list: category "GENERAL" with Language, View default fingers, Sync Information, the
- * audio alert and face auto-capture switches and Update configuration (trailing `ic_config_update`); the divider and category
- * "APP DETAILS" with About.
+ * The settings screen for [state]: a "General" category (language, finger selection, sync information, the two switches, update
+ * configuration) and an "App details" category (about).
  *
- * - Visibility (CP-T2, D-3 XML defaults): finger selection iff `isFingerprintSettingsVisible == true`, the audio switch iff it is not
- *   `false` (shown while unknown), face auto-capture iff `isFaceAutoCaptureVisible == true`.
- * - Summaries: the language name (none while unknown or without a name); update configuration per [UpdateConfigSummary] (CP-T3:
- *   the XML summary, "started", or the XML summary with "Last updated: x", also for an empty x, O-10).
- * - Switches render the stored values and send the new value (`AudioAlertToggled` / `FaceAutoCaptureToggled`, CP-T7).
- * - Clicks: language → `LanguageClicked`; update configuration → `UpdateConfigClicked`; finger selection and about (the host's
- *   entries since PR-8 / PR-9) and sync information (the shell) → their lambdas (CP-T8).
- * - The language dialog: see [LanguageDialog] (CP-T4).
- * - Insets: the scaffold's safe drawing padding (status bar under the toolbar, navigation bar) is applied to the scrolling list.
- * - [layout]: full width (legacy) or, on expanded windows, the list at most 500dp wide and centred (section 11.3, P2-D11).
+ * While the configuration is not loaded yet the audio alert switch is shown and finger selection and face auto-capture are hidden.
  */
 @Composable
 internal fun SettingsScreenContent(
@@ -167,7 +149,7 @@ internal fun SettingsScreenContent(
     }
 }
 
-// preference_general.xml, in order; hidden preferences are not composed (AndroidX removes them from the list)
+// Hidden preferences are not composed.
 @Composable
 private fun ColumnScope.SettingsPreferences(
     state: SettingsUiState,
@@ -186,7 +168,7 @@ private fun ColumnScope.SettingsPreferences(
         onClick = { onAction(SettingsUiAction.LanguageClicked) },
         modifier = Modifier.testTag(SettingsTags.LANGUAGE_BUTTON),
     )
-    // XML default: hidden (`isPreferenceVisible="false"`)
+    // Hidden until loaded
     if (state.isFingerprintSettingsVisible == true) {
         SimPreferenceItem(
             title = stringResource(IDR.string.dashboard_preference_view_fingers_title),
@@ -201,7 +183,7 @@ private fun ColumnScope.SettingsPreferences(
         onClick = onOpenSyncInfo,
         modifier = Modifier.testTag(SettingsTags.SYNC_INFO_BUTTON),
     )
-    // XML default: shown
+    // Shown until loaded
     if (state.isFingerprintSettingsVisible != false) {
         SimSwitchPreference(
             title = stringResource(IDR.string.dashboard_preference_enable_audio_on_scan_complete),
@@ -211,7 +193,7 @@ private fun ColumnScope.SettingsPreferences(
             modifier = Modifier.testTag(SettingsTags.AUDIO_ALERT_BUTTON),
         )
     }
-    // XML default: hidden
+    // Hidden until loaded
     if (state.isFaceAutoCaptureVisible == true) {
         SimSwitchPreference(
             title = stringResource(IDR.string.dashboard_preference_enable_auto_capture),
@@ -227,12 +209,13 @@ private fun ColumnScope.SettingsPreferences(
         onClick = { onAction(SettingsUiAction.UpdateConfigClicked) },
         modifier = Modifier.testTag(SettingsTags.UPDATE_CONFIG_BUTTON),
         trailing = {
-            // view_settings_update_config_item.xml: decorative, in its own grey (`simprints_text_grey_light`, untinted)
+            // Decorative, in its own grey (untinted): the 48dp drawable scaled into a 48dp box with 8dp padding
             Image(
                 painter = painterResource(R.drawable.ic_config_update),
                 contentDescription = null,
                 modifier = Modifier
                     .testTag(SettingsTags.UPDATE_CONFIG_ICON)
+                    .size(UPDATE_CONFIG_ICON_SIZE)
                     .padding(SimTheme.spacing.small),
             )
         },
@@ -261,16 +244,12 @@ private fun updateConfigSummary(summary: UpdateConfigSummary): String = when (su
 }
 
 /**
- * The language dialog (`MaterialAlertDialogBuilder.setSingleChoiceItems`, CP-T4) while `isLanguageDialogVisible`: the configured
- * languages that have a name, the current one selected (none when unknown), **no title and no buttons** (O-12).
+ * Single-choice language dialog, without title or buttons, shown while `isLanguageDialogVisible`.
  *
- * - A pick sends `LanguageSelected(code)` once and closes the dialog at once (P2-D14): the legacy dialog dismissed itself on a pick
- *   ("a second pick during the save would otherwise relaunch the app twice"), before the state confirmed it.
- * - Back and a touch outside send `LanguageDialogDismissed` and close it at once too, as the legacy dialog closed on cancel before
- *   the state hid it; a second back is not reported again (the legacy cancel listener fired once).
- * - Closed by the state (`isLanguageDialogVisible` false) nothing is reported. The local "closed" flag is cleared when the state
- *   hides the dialog, so the next `LanguageClicked` opens it again. It is saveable, so a rotation in between does not bring a
- *   picked dialog back (handoff section 11.3).
+ * A pick, back or a touch outside closes it at once through a local "closed by user" flag, before the state hides it, and is
+ * reported only once: a second pick during the save would otherwise relaunch the app twice. The flag is cleared when the state
+ * hides the dialog, so the next `LanguageClicked` opens it again. It is saveable, so a rotation in between does not bring a closed
+ * dialog back.
  */
 @Composable
 private fun LanguageDialog(
@@ -306,8 +285,7 @@ private fun LanguageDialog(
     )
 }
 
-// Previews (section 6.3): fingerprint (last updated), face, update scheduled, nothing loaded yet, language dialog, each at every
-// window size.
+// Previews: fingerprint (last updated), face, update scheduled, nothing loaded yet, language dialog, each at every window size.
 
 @SimWindowSizePreviews
 @Composable
@@ -344,3 +322,5 @@ private class SettingsPreviewStates : PreviewParameterProvider<SettingsUiState> 
         fingerprint.copy(isLanguageDialogVisible = true),
     )
 }
+
+private val UPDATE_CONFIG_ICON_SIZE = 48.dp

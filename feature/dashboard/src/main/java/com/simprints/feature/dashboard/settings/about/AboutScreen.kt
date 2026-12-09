@@ -2,6 +2,7 @@ package com.simprints.feature.dashboard.settings.about
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -19,10 +20,9 @@ import com.simprints.infra.composecommon.components.SimAlertDialog
 import com.simprints.infra.composecommon.components.SimPreferenceItem
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
-import java.util.Locale
 import com.simprints.infra.resources.R as IDR
 
-/** Test tags of the about screen (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the about screen; exposed as resource IDs for Appium. */
 internal object AboutTags : TestTagScope("about") {
     val TOOLBAR = label("toolbar")
     val UP_BUTTON = button("up")
@@ -44,19 +44,11 @@ internal object AboutTags : TestTagScope("about") {
 }
 
 /**
- * About route, the content of the `AboutKey` Navigation 3 entry of the dashboard host (handoff sections 5.6, 7.2; legacy destination
- * `aboutFragment`).
+ * About route, the content of the `AboutKey` entry.
  *
- * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
- *   while the entry is STARTED, as the legacy `repeatOnLifecycle(STARTED)`. It loads once, from its `init` (the legacy Fragment sent
- *   nothing on resume or start), so the route sends no load.
- * - Effects (`ObserveEffects`): the password dialog and troubleshooting go to the shell ([actions], CP-A5); the logout sync is
- *   [onNavigateToLogoutSync], the host's push of the `LogoutSyncKey` entry (legacy `logout_navigation`).
- * - The shell's password unlocks for the `logout` and `troubleshooting` keys ([AboutShellActions.passwordUnlocks], P2-D4); each
- *   unlock is `PasswordUnlocked`, as the legacy `registerForResult(onSuccess = { fromKey(it)?.let(PasswordUnlocked) })`. Collected
- *   with `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death) waits
- *   in the bridge's buffer (BR-7).
- * - [onNavigateUp]: toolbar up, `popBackStack()` in the legacy Fragment; here the host pops this entry (CP-A6).
+ * The ViewModel loads once, from its `init`, so the route sends no load. Password unlocks ([AboutShellActions.passwordUnlocks]) are
+ * collected with `ObserveEffects`, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death)
+ * waits in the bridge's buffer.
  */
 @Composable
 internal fun AboutScreen(
@@ -89,21 +81,11 @@ internal fun AboutScreen(
 }
 
 /**
- * The about screen for [state] (`fragment_settings_about.xml` + `preference_about.xml`, CP-A1): white background, blue toolbar
- * "About" with up, and the AndroidX preference list without categories: App Version ([packageVersionName]), Device ID ([deviceId]),
- * Scanner Version, Sync & Search Configuration and Log Out.
+ * The about screen for [state]: app version, device ID, scanner version (fingerprint projects only), sync & search configuration
+ * and log out.
  *
- * - Scanner Version (D-3 XML default: hidden) iff `isScannerVersionVisible == true`; its summary is `lastScannerVersion` (none while
- *   unknown).
- * - Sync & Search summary: "<Sync> Sync - <Search> Search", an untranslated English template (O-14), none while unknown.
- * - Clicks: Device ID → [onCopyDeviceId] (CP-A2); Sync & Search → `TroubleshootingClicked` (counted in the ViewModel, CP-A3); Log
- *   Out → `LogoutClicked`. App Version and Scanner Version have no click listener, but AndroidX preferences are selectable by
- *   default, so their rows stay clickable without an action (ripple, actionable for TalkBack; kept for parity, O-15).
- * - [AboutUiState.isLogoutConfirmationVisible]: the logout confirmation dialog (`MaterialAlertDialogBuilder`, CP-A4): `LOGOUT` →
- *   `LogoutConfirmed`; `CANCEL`, back and a touch outside → `LogoutConfirmationDismissed`. Driven by the state, so it comes back
- *   after a rotation.
- * - Insets: the scaffold's safe drawing padding (status bar under the toolbar, navigation bar) is applied to the scrolling list.
- * - [layout]: full width (legacy) or, on expanded windows, the list at most 500dp wide and centred (section 11.3, P2-D11).
+ * Clicks on sync & search are counted towards the hidden troubleshooting entry. App version and scanner version are information
+ * only, not clickable.
  */
 @Composable
 internal fun AboutScreenContent(
@@ -124,10 +106,8 @@ internal fun AboutScreenContent(
         layout = layout,
         onNavigateUp = onNavigateUp,
         modifier = modifier,
-        // The logout confirmation dialog (CP-A4, PC-63), in its own window; composed with the screen's content, so the content
-        // composable emits one piece of content. The legacy `MaterialAlertDialogBuilder` dialog (title, message, `CANCEL` and
-        // `LOGOUT`), as the Decline screen's (CP-X2): `LOGOUT` sends `LogoutConfirmed`, whose reduce hides the dialog; the legacy
-        // cancel button calls `DialogInterface.cancel()`, reported like back and a touch outside.
+        // In its own window; composed with the screen's content, so the content composable emits one piece of content.
+        // The cancel button is reported like back and a touch outside.
         dialog = {
             if (state.isLogoutConfirmationVisible) {
                 SimAlertDialog(
@@ -144,12 +124,10 @@ internal fun AboutScreenContent(
             }
         },
     ) {
-        // preference_about.xml, in order; hidden preferences are not composed (AndroidX removes them from the list)
+        // Hidden preferences are not composed.
         SimPreferenceItem(
             title = stringResource(IDR.string.dashboard_preference_app_version_title),
             summary = packageVersionName,
-            // Selectable without a listener (O-15)
-            onClick = {},
             modifier = Modifier.testTag(AboutTags.APP_VERSION_BUTTON),
         )
         SimPreferenceItem(
@@ -158,19 +136,17 @@ internal fun AboutScreenContent(
             onClick = onCopyDeviceId,
             modifier = Modifier.testTag(AboutTags.DEVICE_ID_BUTTON),
         )
-        // XML default: hidden (`isPreferenceVisible="false"`)
+        // Hidden until loaded
         if (state.isScannerVersionVisible == true) {
             SimPreferenceItem(
                 title = stringResource(IDR.string.dashboard_preference_scanner_version_title),
                 summary = state.lastScannerVersion,
-                // Selectable without a listener (O-15)
-                onClick = {},
                 modifier = Modifier.testTag(AboutTags.SCANNER_VERSION_BUTTON),
             )
         }
         SimPreferenceItem(
             title = stringResource(IDR.string.dashboard_preference_sync_and_search_title),
-            summary = state.syncAndSearchConfig?.let(::syncAndSearchSummary),
+            summary = state.syncAndSearchConfig?.let { syncAndSearchSummary(it) },
             onClick = { onAction(AboutUiAction.TroubleshootingClicked) },
             modifier = Modifier.testTag(AboutTags.SYNC_AND_SEARCH_BUTTON),
         )
@@ -182,17 +158,15 @@ internal fun AboutScreenContent(
     }
 }
 
-/**
- * The legacy summary, an untranslated English template (O-14): each configuration name lower-cased and capitalised with the
- * default locale, as `AboutFragment.lowerCaseCapitalized` ("PROJECT", "MODULE" → "Project Sync - Module Search").
- */
-internal fun syncAndSearchSummary(config: SyncAndSearchConfig): String =
-    "${config.sync.lowerCaseCapitalized()} Sync - ${config.search.lowerCaseCapitalized()} Search"
+@Composable
+@ReadOnlyComposable
+internal fun syncAndSearchSummary(config: SyncAndSearchConfig): String = stringResource(
+    IDR.string.dashboard_preference_sync_and_search_summary,
+    stringResource(config.sync.label),
+    stringResource(config.search.label),
+)
 
-private fun String.lowerCaseCapitalized() =
-    lowercase(Locale.getDefault()).replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-
-// Previews (section 6.3): fingerprint, no scanner, nothing loaded yet, logout confirmation, each at every window size.
+// Previews: fingerprint, no scanner, nothing loaded yet, logout confirmation, each at every window size.
 
 @SimWindowSizePreviews
 @Composable
@@ -214,7 +188,7 @@ private fun AboutScreenPreview(
 
 private class AboutPreviewStates : PreviewParameterProvider<AboutUiState> {
     private val fingerprint = AboutUiState(
-        syncAndSearchConfig = SyncAndSearchConfig(sync = "PROJECT", search = "MODULE"),
+        syncAndSearchConfig = SyncAndSearchConfig(sync = RecordScope.PROJECT, search = RecordScope.MODULE),
         isScannerVersionVisible = true,
         lastScannerVersion = "SP424242",
     )

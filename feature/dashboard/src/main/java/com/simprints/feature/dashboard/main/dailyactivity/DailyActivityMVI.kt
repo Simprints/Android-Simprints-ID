@@ -1,7 +1,7 @@
 package com.simprints.feature.dashboard.main.dailyactivity
 
 internal data class DailyActivityUiState(
-    // null: no load finished yet, the card keeps its XML default (gone).
+    // null: no load finished yet; no card is shown.
     val activity: DailyActivityUi? = null,
 ) {
     internal data class DailyActivityUi(

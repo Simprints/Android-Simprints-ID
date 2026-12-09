@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -34,11 +36,11 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -64,7 +66,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Tests for the dashboard Compose layout helpers: [InvisibleBox] (`View.INVISIBLE`: no drawing, semantics, touch or keyboard
- * input) and [overlapNext] (negative margin).
+ * input), [overlapNext] (negative margin) and [maxContentWidth].
  */
 @OptIn(ExperimentalTestApi::class) // performKeyInput
 @RunWith(AndroidJUnit4::class)
@@ -102,7 +104,11 @@ class ModifiersTest {
         }
 
         composeTestRule.onNodeWithText("hidden label").assertDoesNotExist()
-        composeTestRule.onNodeWithTag(HIDDEN).assertExists().onChildren().assertCountEquals(0)
+        composeTestRule
+            .onNodeWithTag(HIDDEN)
+            .assertExists()
+            .onChildren()
+            .assertCountEquals(0)
     }
 
     @Test
@@ -284,7 +290,13 @@ class ModifiersTest {
         val focusRequester = FocusRequester()
         setKeyboardContent {
             InvisibleBox(hidden = true) {
-                Box(Modifier.size(100.dp).focusRequester(focusRequester).onFocusChanged { focused = it.isFocused }.clickable { })
+                Box(
+                    Modifier
+                        .size(100.dp)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { focused = it.isFocused }
+                        .clickable { },
+                )
             }
         }
 
@@ -395,6 +407,29 @@ class ModifiersTest {
     @Test
     fun `overlapNext rejects a negative overlap`() {
         assertThrows(IllegalArgumentException::class.java) { Modifier.overlapNext((-1).dp) }
+    }
+
+    @Test
+    fun `maxContentWidth fills a narrow parent`() {
+        composeTestRule.setContent {
+            SimComposeRoot {
+                Box(Modifier.width(300.dp)) { Box(Modifier.testTag(NEXT).maxContentWidth().height(10.dp)) }
+            }
+        }
+
+        composeTestRule.onNodeWithTag(NEXT).assertWidthIsEqualTo(300.dp)
+    }
+
+    @Test
+    fun `maxContentWidth is at most the content max width in a wide parent`() {
+        composeTestRule.setContent {
+            SimComposeRoot {
+                // Wider than the test window
+                Box(Modifier.requiredWidth(800.dp)) { Box(Modifier.testTag(NEXT).maxContentWidth().height(10.dp)) }
+            }
+        }
+
+        composeTestRule.onNodeWithTag(NEXT).assertWidthIsEqualTo(DashboardDimens.contentMaxWidth)
     }
 
     private fun assertHiddenContentIsNotClickable(size: Dp) {

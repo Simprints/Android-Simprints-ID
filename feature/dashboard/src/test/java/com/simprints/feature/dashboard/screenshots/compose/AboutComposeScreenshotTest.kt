@@ -14,6 +14,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.simprints.feature.dashboard.compose.contentWidthLayoutFor
 import com.simprints.feature.dashboard.settings.about.AboutScreenContent
 import com.simprints.feature.dashboard.settings.about.AboutUiState
+import com.simprints.feature.dashboard.settings.about.RecordScope
 import com.simprints.feature.dashboard.settings.about.SyncAndSearchConfig
 import com.simprints.feature.dashboard.tools.di.FakeCoreModule
 import com.simprints.infra.composecommon.SimComposeRoot
@@ -26,7 +27,7 @@ import com.simprints.infra.resources.R as IDR
 
 // The legacy AboutScreenshotTest state; the version and device ID are the legacy test's (FakeCoreModule)
 private val ABOUT_LOADED = AboutUiState(
-    syncAndSearchConfig = SyncAndSearchConfig(sync = "PROJECT", search = "MODULE"),
+    syncAndSearchConfig = SyncAndSearchConfig(sync = RecordScope.PROJECT, search = RecordScope.MODULE),
     isScannerVersionVisible = true,
     lastScannerVersion = "SP424242",
 )

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -22,10 +21,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simprints.feature.dashboard.compose.DashboardDimens
 import com.simprints.feature.dashboard.compose.DashboardScaffold
 import com.simprints.feature.dashboard.compose.InvisibleBox
+import com.simprints.feature.dashboard.compose.maxContentWidth
 import com.simprints.feature.dashboard.settings.syncinfo.RecordSyncVisibleState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoContent
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPlacement
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionRecords
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
@@ -39,10 +39,9 @@ import com.simprints.infra.composecommon.components.SimTextButtonStyles
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
 import com.simprints.infra.composecommon.theme.SimTheme
-import kotlinx.coroutines.flow.emptyFlow
 import com.simprints.infra.resources.R as IDR
 
-/** Test tags of the logout sync screen (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the logout sync screen; exposed as resource IDs for Appium. */
 internal object LogoutSyncTags : TestTagScope("logout_sync") {
     val TOOLBAR = label("toolbar")
     val UP_BUTTON = button("up")
@@ -57,12 +56,8 @@ internal object LogoutSyncTags : TestTagScope("logout_sync") {
 }
 
 /**
- * Logout sync screen route, the content of the `LogoutSyncKey` Navigation 3 entry (destination `logOutSyncFragment`).
- *
- * The ViewModel comes from the entry (`hiltViewModel()`, section 7.4); its state is collected while the entry is STARTED, as the
- * legacy `repeatOnLifecycle(STARTED)`. `LogoutSyncUiAction` and `LogoutSyncUiEffect` have no subtypes: nothing is sent, and the
- * effects are observed so the ViewModel keeps one collector (section 5). Up and "log out without sync" call the shell lambdas
- * (static navigation, D-4). The sync card is the shell's slot [syncInfoPanel] (P2-D3).
+ * Content of the [LogoutSyncKey] entry. The ViewModel has no actions or effects; the effects are still observed so it keeps one
+ * collector. The sync card content is the [syncInfoPanel] slot.
  */
 @Composable
 internal fun LogoutSyncScreen(
@@ -86,20 +81,11 @@ internal fun LogoutSyncScreen(
 }
 
 /**
- * The logout sync screen for [state] (`fragment_logout_sync.xml`): blue toolbar "Logout" with up, and on the blue background a
- * scrolling column (at most [DashboardDimens.contentMaxWidth] wide, centred) with the info text and the sync card, above the
- * grey "log out without sync" text button pinned to the bottom (CP-L1).
+ * A scrolling column (at most [DashboardDimens.contentMaxWidth] wide, centred) with the info text and the sync card, above the
+ * "log out without sync" button pinned to the bottom; in landscape the column shrinks and the button stays visible.
  *
- * - [LogoutSyncUiState.isLogoutWithoutSyncVisible]: `null` (no value yet) keeps the XML defaults, the button shown and the info
- *   text invisible; `true` shows both; `false` hides both. Hidden is `INVISIBLE`: the space stays, and nothing is drawn, announced,
- *   focused or clicked there ([InvisibleBox], CP-L2).
- * - Info text: `Text.Body2.White`, 16dp horizontal and 8dp vertical padding, centred (`wrap_content`).
- * - Sync card: 12dp horizontal and 8dp vertical margins; its content is the shell's panel.
- * - Decline button: centred, 16dp from the bottom; the scrolling column ends at the top of its 56dp footprint (the button has no
- *   top constraint, so its top margin has no effect in the legacy layout).
- * - Insets: the scaffold's safe drawing padding (toolbar and system bars) is applied to the column and the button, so the button
- *   sits above the navigation bar and the blue fills the window (section 11.2). The same layout serves every window size: in
- *   landscape the scrolling column shrinks and the button stays visible (section 11.3).
+ * [LogoutSyncUiState.isLogoutWithoutSyncVisible]: `null` (no value yet) shows the button and hides the info text; `true` shows
+ * both; `false` hides both. Hidden keeps the space ([InvisibleBox]).
  */
 @Composable
 internal fun LogoutSyncScreenContent(
@@ -128,13 +114,12 @@ internal fun LogoutSyncScreenContent(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .widthIn(max = DashboardDimens.contentMaxWidth)
-                    .fillMaxWidth()
+                    .maxContentWidth()
                     .testTag(LogoutSyncTags.CONTENT)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // XML default `invisible`: shown only once the state says so
+                // Hidden until the state says so
                 InvisibleBox(hidden = isLogoutWithoutSyncVisible != true) {
                     Text(
                         text = stringResource(IDR.string.dashboard_logout_confirmation_sync_info),
@@ -154,7 +139,7 @@ internal fun LogoutSyncScreenContent(
                     syncInfoPanel()
                 }
             }
-            // XML default visible: hidden only once the state says so
+            // Shown until the state says otherwise
             InvisibleBox(
                 hidden = isLogoutWithoutSyncVisible == false,
                 modifier = Modifier.padding(
@@ -174,8 +159,7 @@ internal fun LogoutSyncScreenContent(
     }
 }
 
-// Previews (section 6.3): no value yet (XML defaults), sync in progress (button shown), ready to log out (button hidden), each
-// at every window size.
+// Previews: no value yet, sync in progress (button shown), ready to log out (button hidden), each at every window size.
 
 @SimWindowSizePreviews
 @Composable
@@ -190,7 +174,7 @@ private fun LogoutSyncScreenPreview(
             syncInfoPanel = {
                 SyncInfoContent(
                     state = SyncInfoUiState(isPreLogoutUpSync = true, syncInfo = preview.syncInfo),
-                    config = SyncInfoHostConfigs.LogoutPanel,
+                    placement = SyncInfoPlacement.LogoutPanel,
                     popup = null,
                     onAction = {},
                     onPopupChange = {},
@@ -218,7 +202,6 @@ private class LogoutSyncPreviewStates : PreviewParameterProvider<LogoutSyncPrevi
 private val PreviewInProgress = SyncInfo(
     syncInfoSectionRecords = SyncInfoSectionRecords(
         isCounterRecordsToDownloadVisible = false,
-        isCounterImagesToUploadVisible = true,
         counterImagesToUpload = "24",
         recordSyncVisibleState = RecordSyncVisibleState.IN_PROGRESS,
         isProgressVisible = true,
@@ -239,7 +222,6 @@ private val PreviewReady = SyncInfo(
         counterTotalRecords = "1250",
         counterRecordsToUpload = "0",
         isCounterRecordsToDownloadVisible = false,
-        isCounterImagesToUploadVisible = true,
         counterImagesToUpload = "0",
         recordSyncVisibleState = RecordSyncVisibleState.NOTHING,
         isSyncButtonVisible = false,
@@ -252,5 +234,4 @@ private val PreviewSyncInfoActions = SyncInfoShellActions(
     onSelectModules = {},
     onOpenAppDetailsSettings = {},
     onOpenWirelessSettings = {},
-    results = emptyFlow(),
 )

@@ -47,7 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 import javax.inject.Inject
 
 /**
- * The logout sync screen in the real [DashboardActivity] with the flag on, at API 35 (PR-1 note: each screen with a top app bar
+ * The logout sync screen in the real [DashboardActivity], at API 35 (PR-1 note: each screen with a top app bar
  * needs its own API 35 check). From API 35 the platform ignores window bar colours, so the blue behind the transparent status bar
  * must come from the Compose top app bar, and the blue behind the navigation bar from the screen background; the legacy
  * Fragment padded itself with `applySystemBarInsets`, which the Compose shell replaces with the scaffold's safe drawing insets.
@@ -102,7 +102,7 @@ class LogoutSyncEdgeToEdgeComposeScreenshotTest : DashboardEdgeToEdgeScreenshotT
         // Signed in: the activity settles on the main screen, from which the test opens the logout screen.
         every { authStore.signedInProjectId } returns "projectId"
         mainViewModel.stubMvi(MainUiState(isConsentRequired = true))
-        projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
         dailyActivityViewModel.stubMvi(DailyActivityUiState())
         syncInfoViewModel.stubMvi(SyncInfoUiState(isPreLogoutUpSync = true, syncInfo = SYNC_INFO_PRE_LOGOUT_IN_PROGRESS))
         logoutSyncViewModel.stubMvi(LogoutSyncUiState(isLogoutWithoutSyncVisible = true))

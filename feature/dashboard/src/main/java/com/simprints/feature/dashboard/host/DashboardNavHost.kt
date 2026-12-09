@@ -2,11 +2,13 @@ package com.simprints.feature.dashboard.host
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
-import com.simprints.feature.dashboard.base.BaseShellActions
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.simprints.feature.dashboard.base.baseEntry
-import com.simprints.feature.dashboard.compose.DashboardNavDisplay
 import com.simprints.feature.dashboard.logout.sync.logoutSyncEntry
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineShellActions
 import com.simprints.feature.dashboard.logout.syncdecline.logoutSyncDeclineEntry
@@ -20,51 +22,60 @@ import com.simprints.feature.dashboard.settings.about.aboutEntry
 import com.simprints.feature.dashboard.settings.fingerselection.fingerSelectionEntry
 import com.simprints.feature.dashboard.settings.settingsEntry
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiAction
 import com.simprints.feature.dashboard.settings.syncinfo.syncInfoEntry
+import kotlinx.coroutines.flow.Flow
 
 /**
- * The dashboard's single Navigation 3 host, the whole content of the `DashboardFragment` shell (handoff sections 6.1, 7.2). Every
- * dashboard screen is an entry, registered by its own package (`<Screen>Entry.kt`: its key, its `<Screen>ShellActions` and its entry
- * function); its ViewModels come from `hiltViewModel()` inside the entry and are cleared when it is popped (section 7.4). Each entry
- * gets only the shell actions it needs: the shell's injected values, navigation to the other modules' XML graphs, platform calls and
- * the bridges that bring Fragment results back to the entries.
+ * The dashboard's Navigation 3 host, the whole content of [DashboardFragment] (docs/migration/compose-ui.md §2). Each screen
+ * registers its entry from its own package (`<Screen>Entry.kt`: key, `<Screen>ShellActions` and entry function).
  *
- * Navigation, mirroring graph_dashboard.xml:
- * - Base and request login replace the whole stack with Main (signed in) or request login, as the legacy actions with `popUpTo` the
- *   graph. A logout re-creates the shell with [startKey] = request login (`DashboardActivity.onLogout`).
- * - Main → Settings → Finger selection / About / Sync information; Main's sync card → Sync information; About → Logout sync →
- *   Decline. Toolbar up pops the entry, and so does back (section 7.5).
- * - Pushes and pops only act while their own entry is on top, as the legacy `navigateSafely` only navigates from the current
- *   destination: a second tap on a leaving screen during the transition does nothing (no duplicate entry, no extra pop). The same
- *   guard covers the leaving entries' navigation to the XML graphs and their password dialogs (an unlock from a leaving screen would
- *   stay buffered and the next visit would act on it).
- * - Back with only one entry (Main, request login) is not handled here: the Activity finishes (CP-M7).
+ * - The back stack comes from `rememberNavBackStack`, so it survives the shell's view being re-created after an XML round trip,
+ *   configuration changes and process death.
+ * - Each entry keeps its saveable state and its own ViewModel store (`hiltViewModel()`) until it is popped, not when the shell's
+ *   view is destroyed.
+ * - Base and request login replace the whole stack with Main or request login on resume ([isSignedIn]). A logout re-creates the
+ *   shell with [startKey] set to request login.
+ * - Main → Settings → Finger selection / About / Sync information; Main's sync card and the logout sync panel → Sync information;
+ *   About → Logout sync → Decline. Toolbar up and back pop the top entry; with a single entry, back is not handled here and falls
+ *   through to the Activity, which finishes.
+ * - Navigation and shell actions only act while their entry is on top (see `BackStackGuards.kt`).
  *
- * Sync info: each host of the sync info panel (Main's card, the standalone screen, the logout panel) owns a `SyncInfoViewModel` in
- * its entry (`SyncInfoHost`), and all of them share the shell's [syncInfo] actions.
+ * Each sync info host (Main's card, the standalone screen, the logout panel) owns its own `SyncInfoViewModel` (`SyncInfoHost`); all
+ * share [syncInfo] and [syncInfoResults].
  */
 @Composable
 internal fun DashboardNavHost(
     startKey: NavKey,
-    base: BaseShellActions,
+    isSignedIn: () -> Boolean,
     requestLogin: RequestLoginShellActions,
     main: MainShellActions,
     settings: SettingsShellActions,
     about: AboutShellActions,
     syncInfo: SyncInfoShellActions,
+    syncInfoResults: Flow<SyncInfoUiAction>,
     logoutSyncDecline: LogoutSyncDeclineShellActions,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(startKey)
-    DashboardNavDisplay(backStack = backStack, modifier = modifier) {
-        baseEntry(backStack, base)
-        requestLoginEntry(backStack, requestLogin)
-        mainEntry(backStack, main, syncInfo)
-        settingsEntry(backStack, settings)
-        fingerSelectionEntry(backStack)
-        aboutEntry(backStack, about)
-        syncInfoEntry(backStack, syncInfo)
-        logoutSyncEntry(backStack, syncInfo)
-        logoutSyncDeclineEntry(backStack, logoutSyncDecline)
-    }
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = { backStack.removeLastOrNull() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            baseEntry(backStack, isSignedIn)
+            requestLoginEntry(backStack, isSignedIn, requestLogin)
+            mainEntry(backStack, main, syncInfo, syncInfoResults)
+            settingsEntry(backStack, settings)
+            fingerSelectionEntry(backStack)
+            aboutEntry(backStack, about)
+            syncInfoEntry(backStack, syncInfo, syncInfoResults)
+            logoutSyncEntry(backStack, syncInfo, syncInfoResults)
+            logoutSyncDeclineEntry(backStack, logoutSyncDecline)
+        },
+    )
 }

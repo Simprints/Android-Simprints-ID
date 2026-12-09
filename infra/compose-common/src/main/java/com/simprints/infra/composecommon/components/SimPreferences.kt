@@ -152,7 +152,12 @@ fun SimPreferenceItem(
     trailing: @Composable (() -> Unit)? = null,
 ) {
     PreferenceRow(
-        modifier = if (onClick != null) modifier.clickable(enabled = enabled, onClick = onClick) else modifier,
+        // Without a click the row is still read as one item: title and summary together
+        modifier = if (onClick != null) {
+            modifier.clickable(enabled = enabled, onClick = onClick)
+        } else {
+            modifier.semantics(mergeDescendants = true) {}
+        },
         title = title,
         isTitleSingleLine = false,
         summary = summary,

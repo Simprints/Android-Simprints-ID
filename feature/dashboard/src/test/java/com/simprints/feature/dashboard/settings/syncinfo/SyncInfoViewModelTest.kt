@@ -2,7 +2,7 @@ package com.simprints.feature.dashboard.settings.syncinfo
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import com.google.common.truth.Truth.*
+import com.google.common.truth.Truth.assertThat
 import com.simprints.core.domain.common.Modality
 import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.tools.time.TimeHelper
@@ -30,8 +30,14 @@ import com.simprints.infra.sync.SyncStatus
 import com.simprints.infra.sync.devicestate.DeviceDataState
 import com.simprints.infra.sync.devicestate.DeviceStateDataTracker
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
-import io.mockk.*
+import io.mockk.MockKAnnotations
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -187,7 +193,6 @@ class SyncInfoViewModelTest {
     }
 
     private fun createDefaultSyncInfo() = SyncInfo(
-        isLoggedIn = true,
         isConfigurationLoadingProgressBarVisible = false,
         isLoginPromptSectionVisible = false,
         syncInfoSectionRecords = SyncInfoSectionRecords(
@@ -195,7 +200,6 @@ class SyncInfoViewModelTest {
             counterRecordsToUpload = "0",
             isCounterRecordsToDownloadVisible = false,
             counterRecordsToDownload = "0",
-            isCounterImagesToUploadVisible = false,
             counterImagesToUpload = "0",
             recordSyncVisibleState = RecordSyncVisibleState.ON_STANDBY,
             instructionPopupErrorInfo = SyncInfoError(
@@ -230,9 +234,8 @@ class SyncInfoViewModelTest {
         ),
     )
 
-    // Re-login request: a one-time effect (KI-1 fix)
+    // Re-login request: a one-time effect
 
-    // S-5
     @Test
     fun `each login request sends one navigation effect even with equal params`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -246,7 +249,7 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // KI-1 fix: an effect is consumed once, so a collector that arrives later (a re-created view) gets nothing
+    // An effect is consumed once, so a collector that arrives later (a re-created view) gets nothing
     @Test
     fun `a delivered login request is not replayed to a later collector`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -318,12 +321,12 @@ class SyncInfoViewModelTest {
 
     @Test
     fun `should not emit a logout event when auth store is cleared (handled by DashboardActivity broadcast)`() = runTest {
-        // The view model does not observe the auth store itself: sign-out reaches it through ObserveSyncInfoUseCase, which maps the
-        // signed-in project id to SyncInfo.isLoggedIn. Mocked here with the same mapping.
+        // The view model does not observe the auth store itself: sign-out only reaches it as a new SyncInfo from
+        // ObserveSyncInfoUseCase. Mocked here as a change of the login prompt.
         val projectIdFlow = MutableStateFlow(TEST_PROJECT_ID)
         every { authStore.observeSignedInProjectId() } returns projectIdFlow
         every { observeSyncInfo(any()) } returns authStore.observeSignedInProjectId().map { projectId ->
-            createDefaultSyncInfo().copy(isLoggedIn = projectId.isNotEmpty())
+            createDefaultSyncInfo().copy(isLoginPromptSectionVisible = projectId.isEmpty())
         }
         attachHost(isPreLogoutUpSync = false)
 
@@ -333,7 +336,7 @@ class SyncInfoViewModelTest {
             projectIdFlow.value = ""
             advanceUntilIdle()
 
-            assertThat(awaitItem()).isEqualTo(createDefaultSyncInfo().copy(isLoggedIn = false))
+            assertThat(awaitItem()).isEqualTo(createDefaultSyncInfo().copy(isLoginPromptSectionVisible = true))
             verify(exactly = 0) { syncOrchestrator.execute(any<OneTime>()) }
             expectNoEvents()
         }
@@ -632,7 +635,7 @@ class SyncInfoViewModelTest {
             val initial = awaitItem()
             assertThat(initial).isEqualTo(createDefaultSyncInfo())
             assertThat(initial.syncInfoSectionRecords.isProgressVisible).isFalse()
-            // AP-2: the snapshot is built from the current info, so the sections the click does not touch are kept as they were.
+            // The snapshot is built from the current info, so the sections the click does not touch are kept as they were.
             assertThat(initial.syncInfoSectionImages).isNotEqualTo(SyncInfo().syncInfoSectionImages)
 
             viewModel.onAction(SyncInfoUiAction.SyncRecordsClicked)
@@ -684,7 +687,7 @@ class SyncInfoViewModelTest {
             val initial = awaitItem()
             assertThat(initial).isEqualTo(createDefaultSyncInfo())
             assertThat(initial.syncInfoSectionImages.isProgressVisible).isFalse()
-            // AP-2: the snapshot is built from the current info, so the sections the click does not touch are kept as they were.
+            // The snapshot is built from the current info, so the sections the click does not touch are kept as they were.
             assertThat(initial.syncInfoSectionRecords).isNotEqualTo(SyncInfo().syncInfoSectionRecords)
 
             viewModel.onAction(SyncInfoUiAction.SyncImagesClicked)
@@ -923,7 +926,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-1
     @Test
     fun `pre-logout mode starts images once per events completed transition`() = runTest {
         attachHost(isPreLogoutUpSync = true)
@@ -946,7 +948,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-1
     @Test
     fun `normal mode does not start images when events complete`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -960,7 +961,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-3
     @Test
     fun `pre-logout mode set before the first subscription observes pre-logout sync info and restarts without down sync`() = runTest {
         attachHost(isPreLogoutUpSync = true)
@@ -976,7 +976,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-4
     @Test
     fun `module selection confirmed restarts event sync without forced progress`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -991,7 +990,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-16
     @Test
     fun `initial sync waits until the event sync state is initialised`() = runTest {
         val uninitialisedState = mockk<EventSyncState>(relaxed = true) {
@@ -1017,7 +1015,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-16
     @Test
     fun `should not trigger initial sync when last sync was exactly five minutes ago`() = runTest {
         val fiveMinutesAgo = Timestamp(TEST_TIMESTAMP.ms - 300000)
@@ -1038,7 +1035,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // N-9
     @Test
     fun `two quick sync taps restart event sync twice`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -1050,7 +1046,7 @@ class SyncInfoViewModelTest {
         verify(exactly = 2) { syncOrchestrator.execute(OneTime.Events.restart(isDownSyncAllowed = true)) }
     }
 
-    // S-6 (view model half): the confirmation check moved from the Fragment into the view model
+    // The confirmation check moved from the Fragment into the view model
     @Test
     fun `module selection not confirmed does nothing`() = runTest {
         attachHost(isPreLogoutUpSync = false)
@@ -1065,7 +1061,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // S-13 (view model half), PC-47
     @Test
     fun `before the first data emission the state carries the default sync info`() = runTest {
         every { observeSyncInfo(any()) } returns MutableSharedFlow() // no data emission yet
@@ -1079,7 +1074,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // N-1
     @Test
     fun `sync info is not observed until the host is attached, then once with the attached mode`() = runTest {
         syncInfo().test {
@@ -1101,7 +1095,6 @@ class SyncInfoViewModelTest {
         }
     }
 
-    // N-1
     @Test
     fun `auto logout waits for the host mode and then runs in pre-logout mode`() = runTest {
         syncStatusFlow.value = SyncStatus(eventSyncState = completedEventSyncState(), imageSyncStatus = mockImageSyncStatus)
@@ -1109,6 +1102,8 @@ class SyncInfoViewModelTest {
         verify(exactly = 0) { syncOrchestrator.execute(any<OneTime>()) }
 
         attachHost(isPreLogoutUpSync = true)
+        // The image auto-start (from init) also waits for the host mode, then starts images for the completed events
+        verify(exactly = 1) { syncOrchestrator.execute(OneTime.Images.start()) }
 
         advanceTimeBy(2900L)
         // no sync info collector here, so no pre-logout image auto-start (it runs with the stream)
@@ -1302,7 +1297,7 @@ class SyncInfoViewModelTest {
 
     // The first value after subscribing when the (mocked) data source already has a value. uiState is a conflated StateFlow, so the
     // collector gets the current data-driven info and not the SyncInfo() placeholder; the placeholder is only seen while no data has
-    // arrived (pinned by `before the first data emission the state carries the default sync info` and the N-1 test).
+    // arrived (pinned by `before the first data emission the state carries the default sync info` and the test after it).
     private suspend fun ReceiveTurbine<SyncInfo>.awaitInitialSyncInfo() {
         assertThat(awaitItem()).isEqualTo(createDefaultSyncInfo())
     }

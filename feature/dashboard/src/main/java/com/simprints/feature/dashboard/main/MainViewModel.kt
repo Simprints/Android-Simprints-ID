@@ -25,7 +25,7 @@ internal class MainViewModel @Inject constructor(
     }
 
     // The root check runs first and does not depend on the configuration. A failing configuration read is logged and leaves the
-    // consent requirement unknown (null: the privacy menu item keeps its XML default).
+    // consent requirement unknown (null: the privacy menu item stays shown).
     private suspend fun load() {
         checkIfDeviceIsSafe()
         val isConsentRequired = try {

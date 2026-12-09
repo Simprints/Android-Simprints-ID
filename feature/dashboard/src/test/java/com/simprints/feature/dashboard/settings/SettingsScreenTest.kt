@@ -302,12 +302,10 @@ class SettingsScreenTest : ComposeTestRuleHelpers {
             composeTestRule.activity.getString(IDR.string.dashboard_preference_summary_update_config_last_updated, "0 minutes ago"),
         )
 
-        // Never synced: the relative time is empty and shown as it is (O-10)
+        // Never synced: the relative time is empty, so there is no "Last updated" line
         state = FINGERPRINT.copy(configLastUpdated = "")
         composeTestRule.waitForIdle()
-        assertUpdateConfigSummary(
-            composeTestRule.activity.getString(IDR.string.dashboard_preference_summary_update_config_last_updated, ""),
-        )
+        assertUpdateConfigSummary(string(IDR.string.dashboard_preference_summary_update_config))
 
         state = FINGERPRINT.copy(configLastUpdated = null)
         composeTestRule.waitForIdle()
@@ -721,11 +719,6 @@ class SettingsScreenTest : ComposeTestRuleHelpers {
         assertThat(prefs.getBoolean(AUDIO_ALERT_KEY, true)).isFalse()
         // Unset keys keep their defaults and are not written (SA-R4: the Compose path stores no defaults on first display)
         assertThat(prefs.contains(FACE_AUTO_CAPTURE_KEY)).isFalse()
-
-        // A write by another writer (the legacy AndroidX rows) is shown too
-        prefs.edit().putBoolean(AUDIO_ALERT_KEY, true).commit()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(SettingsTags.AUDIO_ALERT_BUTTON).assert(toggleable(ToggleableState.On))
     }
 
     @Test

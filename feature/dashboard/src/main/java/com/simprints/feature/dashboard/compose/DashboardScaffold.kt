@@ -18,9 +18,8 @@ import com.simprints.infra.composecommon.insets.SimScaffold
 import com.simprints.infra.composecommon.theme.SimTheme
 
 /**
- * The scaffold of a dashboard screen with a toolbar and up navigation: the blue toolbar [title] with up ([onNavigateUp]), tagged
- * [toolbarTag] and its up button [upTag], over [containerColor]. [content] gets the scaffold's padding (toolbar and safe drawing
- * insets, section 11.2).
+ * Scaffold of a dashboard screen with a toolbar and up navigation. [content] gets the scaffold's padding (toolbar and safe drawing
+ * insets).
  */
 @Composable
 internal fun DashboardScaffold(
@@ -48,9 +47,9 @@ internal fun DashboardScaffold(
 }
 
 /**
- * A [DashboardScaffold] around a preference list (Settings, About): on the white background, a scrolling column tagged [contentTag]
- * inside the scaffold's padding, whose [content] is centred and as wide as [layout] allows (the whole width still scrolls). [dialog]
- * is composed after the list, so the screen emits one piece of content while its dialogs open in their own windows.
+ * A [DashboardScaffold] around a scrolling preference list (Settings, About), centred and as wide as [layout] allows; the whole
+ * width still scrolls. [dialog] is composed after the list, so the screen emits one piece of content while its dialogs open in
+ * their own windows.
  */
 @Composable
 internal fun PreferenceListScaffold(

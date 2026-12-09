@@ -13,8 +13,8 @@ import org.junit.runner.RunWith
 import com.simprints.infra.resources.R as IDR
 
 /**
- * The Compose string mappings of the sync info render rules (handoff section 13.1): the same strings the legacy
- * SyncInfoFragment built (progress lines and item names, CP-S8; error popup priority with the formatted outage, CP-S7).
+ * The Compose string mappings of the sync info render rules: the same strings the legacy SyncInfoFragment built (progress lines
+ * and item names; error popup priority with the formatted outage).
  */
 @RunWith(AndroidJUnit4::class)
 class SyncInfoTextsTest {
@@ -81,7 +81,9 @@ class SyncInfoTextsTest {
     @Test
     fun `error popup shows too many requests before maintenance`() {
         val text = compose {
-            syncErrorPopupMessage(SyncInfoError(isBackendMaintenance = true, backendMaintenanceEstimatedOutage = 600, isTooManyRequests = true))
+            syncErrorPopupMessage(
+                SyncInfoError(isBackendMaintenance = true, backendMaintenanceEstimatedOutage = 600, isTooManyRequests = true),
+            )
         }
 
         assertThat(text).isEqualTo(context.getString(IDR.string.sync_info_details_too_many_modules))

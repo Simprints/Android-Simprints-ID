@@ -12,7 +12,7 @@ internal data class SyncInfoUiState(
 )
 
 internal sealed interface SyncInfoUiAction {
-    // Sent from onCreateView with the host container's logout-on-complete flag.
+    // Sent by SyncInfoHost when its entry composes, with whether the placement is the pre-logout panel.
     data class HostAttached(
         val isPreLogoutUpSync: Boolean,
     ) : SyncInfoUiAction

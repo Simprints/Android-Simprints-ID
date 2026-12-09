@@ -27,8 +27,4 @@ internal class DailyActivityViewModel @Inject constructor(
         )
         reduce { it.copy(activity = activity) }
     }
-
-    init {
-        onAction(DailyActivityUiAction.Load)
-    }
 }
