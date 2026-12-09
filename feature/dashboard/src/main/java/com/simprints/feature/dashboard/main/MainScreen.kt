@@ -40,10 +40,10 @@ import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsCardCon
 import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsUiState
 import com.simprints.feature.dashboard.settings.syncinfo.RecordSyncVisibleState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoContent
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionRecords
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.infra.composecommon.ObserveEffects
 import com.simprints.infra.composecommon.SimComposeRoot
@@ -54,6 +54,7 @@ import com.simprints.infra.composecommon.insets.SimScaffold
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
 import com.simprints.infra.composecommon.theme.SimTheme
+import kotlinx.coroutines.flow.emptyFlow
 import com.simprints.infra.resources.R as IDR
 
 /** Test tags of the main screen (handoff section 6.4); exposed as resource IDs for Appium. */
@@ -334,6 +335,7 @@ private fun MainScreenPreviewContent(
                 popup = null,
                 onAction = {},
                 onPopupChange = {},
+                onOpenStandaloneSyncInfo = {},
                 actions = PreviewSyncInfoActions,
             )
         },
@@ -365,13 +367,12 @@ private val PreviewSyncInfo = SyncInfo(
     ),
 )
 
-private val PreviewSyncInfoActions = SyncInfoActions(
-    onNavigateUp = {},
+private val PreviewSyncInfoActions = SyncInfoShellActions(
     onNavigateToLogin = {},
-    onOpenStandaloneSyncInfo = {},
     onSelectModules = {},
     onOpenAppDetailsSettings = {},
     onOpenWirelessSettings = {},
+    results = emptyFlow(),
 )
 
 private class MainPreviewStates : PreviewParameterProvider<MainUiState> {

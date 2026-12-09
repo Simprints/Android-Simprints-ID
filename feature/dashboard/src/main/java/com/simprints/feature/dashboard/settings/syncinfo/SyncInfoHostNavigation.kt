@@ -17,9 +17,9 @@ import com.simprints.infra.uibase.navigation.toBundle
 import com.simprints.feature.login.R as LoginR
 
 /*
- * Navigation, intents and result wiring of a sync info host (handoff section 6.1), shared by the legacy and the Compose variants
- * of every shell that shows sync info, so each exists once. The calls keep their legacy form: `navigate`, not `navigateSafely`
- * (CP-S19, O-8).
+ * Navigation, intents and result wiring of a sync info host (handoff section 6.1). The legacy Fragments navigate with the functions
+ * below; the Compose host (`DashboardFragment`) opens the same intents and registers the results with [registerSyncInfoResults]. The
+ * calls keep their legacy form: `navigate`, not `navigateSafely` (CP-S19, O-8).
  */
 
 internal fun Fragment.openAppDetailsSettings() {
@@ -48,32 +48,21 @@ internal fun Fragment.navigateToLogin(params: LoginParams) {
 
 /**
  * Forwards the module selection and login results, received on the back-stack entry of [destinationId] (the host's
- * destination, `SyncInfoRenderRules.currentDestinationId`), to [viewModel] (CP-S16). Call from `onViewCreated`: the listeners
- * follow the view lifecycle.
+ * destination), to [onAction] as sync info actions (CP-S16). Call from `onViewCreated`: the listeners follow the view lifecycle.
  */
 internal fun Fragment.registerSyncInfoResults(
-    viewModel: SyncInfoViewModel,
     @IdRes destinationId: Int,
+    onAction: (SyncInfoUiAction) -> Unit,
 ) {
     findNavController().handleResult<ModuleSelectorResult>(
         viewLifecycleOwner,
         destinationId,
         ModuleSelectorContract.DESTINATION,
-    ) { result -> viewModel.onAction(SyncInfoUiAction.ModuleSelectionResultReceived(result)) }
+    ) { result -> onAction(SyncInfoUiAction.ModuleSelectionResultReceived(result)) }
 
     findNavController().handleResult<LoginResult>(
         viewLifecycleOwner,
         destinationId,
         LoginContract.DESTINATION,
-    ) { result -> viewModel.onAction(SyncInfoUiAction.LoginResultReceived(result)) }
+    ) { result -> onAction(SyncInfoUiAction.LoginResultReceived(result)) }
 }
-
-/** The shell lambdas of the Compose sync info screen and panels, wired to the functions above. */
-internal fun Fragment.syncInfoActions(): SyncInfoActions = SyncInfoActions(
-    onNavigateUp = { findNavController().popBackStack() },
-    onNavigateToLogin = { params -> navigateToLogin(params) },
-    onOpenStandaloneSyncInfo = { navigateToStandaloneSyncInfo() },
-    onSelectModules = { navigateToModuleSelection() },
-    onOpenAppDetailsSettings = { openAppDetailsSettings() },
-    onOpenWirelessSettings = { openWirelessSettings() },
-)

@@ -59,7 +59,7 @@ import com.simprints.infra.resources.R as IDR
  * Finger selection content and route (handoff sections 4.9, 5.7, 11, 13.1): toolbar and up (CP-F1), the fixed header row and the
  * sections in order with localised names and counts (CP-F1, CP-F2), the header row alone while nothing is loaded or nothing is
  * configured (CP-F3), `Load` on each entry into composition (CP-F4), insets, the landscape and expanded layouts (section 11.3) and the
- * route's collection while STARTED. Up's pop is the host's (MainNavHostTest, CP-F5).
+ * route's collection while STARTED. Up's pop is the host's (DashboardNavHostTest, CP-F5).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel5)

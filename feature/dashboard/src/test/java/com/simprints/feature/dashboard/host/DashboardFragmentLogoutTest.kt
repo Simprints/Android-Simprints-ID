@@ -1,13 +1,7 @@
-package com.simprints.feature.dashboard.logout.sync
+package com.simprints.feature.dashboard.host
 
-import android.app.Application
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.os.Looper
 import android.provider.Settings
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -16,13 +10,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
-import androidx.navigation.Navigation
-import androidx.navigation.testing.TestNavHostController
-import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
@@ -36,13 +25,29 @@ import com.google.common.truth.Truth.assertThat
 import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
-import com.simprints.feature.dashboard.compose.disableAnimations
-import com.simprints.feature.dashboard.compose.installViewTreeOwnersOnNewActivities
+import com.simprints.feature.dashboard.logout.sync.LogoutSyncTags
+import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiEffect
+import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiState
+import com.simprints.feature.dashboard.logout.sync.LogoutSyncViewModel
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineTags
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineUiAction
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineUiEffect
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineUiState
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineViewModel
+import com.simprints.feature.dashboard.main.MainUiState
+import com.simprints.feature.dashboard.main.MainViewModel
+import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityUiState
+import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityViewModel
+import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsUiState
+import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsViewModel
+import com.simprints.feature.dashboard.settings.SettingsUiAction
+import com.simprints.feature.dashboard.settings.SettingsUiState
+import com.simprints.feature.dashboard.settings.SettingsViewModel
+import com.simprints.feature.dashboard.settings.about.AboutTags
+import com.simprints.feature.dashboard.settings.about.AboutUiAction
+import com.simprints.feature.dashboard.settings.about.AboutUiEffect
+import com.simprints.feature.dashboard.settings.about.AboutUiState
+import com.simprints.feature.dashboard.settings.about.AboutViewModel
 import com.simprints.feature.dashboard.settings.syncinfo.RecordSyncVisibleState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionModules
@@ -61,17 +66,15 @@ import com.simprints.feature.login.LoginParams
 import com.simprints.feature.login.LoginResult
 import com.simprints.feature.moduleselector.ModuleSelectorContract
 import com.simprints.feature.moduleselector.ModuleSelectorResult
+import com.simprints.infra.authstore.AuthStore
 import com.simprints.infra.uibase.navigation.toBundle
 import com.simprints.infra.uibase.password.SettingsPasswordDialogFragment
-import com.simprints.testtools.hilt.HiltTestActivity
-import com.simprints.testtools.hilt.testNavController
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -80,25 +83,30 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import javax.inject.Inject
 import com.simprints.feature.login.R as LoginR
 import com.simprints.feature.module.selector.R as ModuleSelectorR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Compose wiring of the [LogoutSyncFragment] shell (handoff section 13.2, flag on): the Logout Navigation 3 host with the
- * `LogoutSyncKey` entry; the shell-owned pre-logout sync info (`HostAttached(true)` before any collection and again for a
- * re-created view, results on `logOutSyncFragment`, navigation, intents and the login effect; moved here from
- * SyncInfoFragmentComposeTest, which covered the nested panel of PR-2); the info text and "log out without sync" button for
- * every state (flag-on twins of LogoutSyncFragmentTest, which covers the legacy layout with the flag off); decline (the
- * `LogoutSyncDeclineKey` entry since PR-6: the XML destination stays `logOutSyncFragment`), its password dialog on the shell's
- * child FragmentManager and the shell's unlock bridge (CP-X3, BR-7), up, and back (not consumed at the start entry, popping
- * Decline when it is on top). The auto-logout while Decline is on top runs in LogoutSyncPreLogoutParityTest with the real sync
- * info ViewModel, in both modes; rotation and process death in LogoutNavRoundTripTest.
+ * Wiring of the [DashboardFragment] shell for the logout screens (Compose UI flag on; handoff section 13.2): the `LogoutSyncKey`
+ * entry (the former `logOutSyncFragment`, start of `logout_navigation`), reached from About as in the app, and the
+ * `LogoutSyncDeclineKey` entry. Covers what LogoutSyncFragmentComposeTest asserted for the former Logout shell, adapted to the
+ * single shell (the XML destination stays `dashboardFragment` throughout):
+ * - the screen with its own sync panel in the logout panel configuration and no nested Fragment; the pre-logout sync info attached
+ *   before any collection, again for a re-created view (CP-L4, CP-S17, PC-39); the results registered on `dashboardFragment`
+ *   reaching the logout panel's sync info (CP-S16, PC-42);
+ * - the "log out without sync" info and button for every state (CP-L2);
+ * - Decline, its cancel and up, its password dialog on the shell's child FragmentManager (logout title, no action key) and its
+ *   unlock routed by the shell's bridge (CP-X3, PC-84, BR-7); up and back (CP-L3, PC-82, PC-101): with About below on the single
+ *   back stack, back at the logout sync screen now pops to About instead of reaching the activity;
+ * - the panel's navigation, intents and login effect (CP-S4, CP-S6, CP-S13, CP-S19) and its collection (CP-S18).
+ * The auto-logout while Decline is on top is in LogoutSyncPreLogoutParityTest; LogoutSyncFragmentTest covers the legacy Fragment.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel5)
-class LogoutSyncFragmentComposeTest {
+class DashboardFragmentLogoutTest {
     @get:Rule(order = 0)
     var hiltRule = HiltAndroidRule(this)
 
@@ -107,75 +115,96 @@ class LogoutSyncFragmentComposeTest {
 
     @BindValue
     @JvmField
-    internal val logoutSyncViewModel = mockk<LogoutSyncViewModel>(relaxed = true)
+    internal val mainViewModel = mockk<MainViewModel>(relaxed = true)
 
     @BindValue
     @JvmField
-    internal val syncInfoViewModel = mockk<SyncInfoViewModel>(relaxed = true)
+    internal val projectDetailsViewModel = mockk<ProjectDetailsViewModel>(relaxed = true)
+
+    @BindValue
+    @JvmField
+    internal val dailyActivityViewModel = mockk<DailyActivityViewModel>(relaxed = true)
+
+    @BindValue
+    @JvmField
+    internal val settingsViewModel = mockk<SettingsViewModel>(relaxed = true)
+
+    @BindValue
+    @JvmField
+    internal val aboutViewModel = mockk<AboutViewModel>(relaxed = true)
+
+    @BindValue
+    @JvmField
+    internal val logoutSyncViewModel = mockk<LogoutSyncViewModel>(relaxed = true)
 
     @BindValue
     @JvmField
     internal val logoutSyncDeclineViewModel = mockk<LogoutSyncDeclineViewModel>(relaxed = true)
 
+    private val mainCardSync = mockk<SyncInfoViewModel>(relaxed = true)
+    private val logoutPanelSync = mockk<SyncInfoViewModel>(relaxed = true)
+
+    // Unscoped: read each time an entry asks for its sync info ViewModel; the logout panel's is set before About opens it
+    @BindValue
+    @JvmField
+    internal var syncInfoViewModel: SyncInfoViewModel = mainCardSync
+
+    @Inject
+    lateinit var authStore: AuthStore
+
     private lateinit var mvi: MviStubs<LogoutSyncUiState, LogoutSyncUiEffect>
     private lateinit var syncMvi: MviStubs<SyncInfoUiState, SyncInfoUiEffect>
     private lateinit var declineMvi: MviStubs<LogoutSyncDeclineUiState, LogoutSyncDeclineUiEffect>
-    private val context: Context = ApplicationProvider.getApplicationContext()
-    private var scenario: ActivityScenario<HiltTestActivity>? = null
-    private var viewTreeOwners: AutoCloseable? = null
-    private lateinit var hostActivity: FragmentActivity
-    private lateinit var fragment: LogoutSyncFragment
-    private lateinit var navController: TestNavHostController
+    private lateinit var aboutMvi: MviStubs<AboutUiState, AboutUiEffect>
+    private lateinit var shell: DashboardShellHarness
 
-    // Sync info state collectors at the moment each HostAttached action arrived
+    // Logout panel sync info state collectors at the moment each of its HostAttached actions arrived
     private val collectorsAtHostAttached = mutableListOf<Int>()
 
     @Before
     fun setUp() {
         assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
-        WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
-        // The sync panel shows indeterminate spinners while its counters are blank (see disableAnimations)
-        context.disableAnimations()
-        viewTreeOwners = (context as Application).installViewTreeOwnersOnNewActivities()
+        every { authStore.signedInProjectId } returns "project"
+        mainViewModel.stubMvi(MainUiState())
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        dailyActivityViewModel.stubMvi(DailyActivityUiState())
+        settingsViewModel.stubMvi(SettingsUiState())
+        aboutMvi = aboutViewModel.stubMvi(AboutUiState())
+        mainCardSync.stubMvi(SyncInfoUiState())
         mvi = logoutSyncViewModel.stubMvi(LogoutSyncUiState())
-        syncMvi = syncInfoViewModel.stubMvi(SyncInfoUiState())
+        syncMvi = logoutPanelSync.stubMvi(SyncInfoUiState())
         declineMvi = logoutSyncDeclineViewModel.stubMvi(LogoutSyncDeclineUiState())
-        every { syncInfoViewModel.onAction(any<SyncInfoUiAction.HostAttached>()) } answers {
+        every { logoutPanelSync.onAction(any<SyncInfoUiAction.HostAttached>()) } answers {
             collectorsAtHostAttached += syncMvi.state.subscriptionCount.value
         }
-        // Reached from About, as in the app (`action_aboutFragment_to_logout_navigation`)
-        navController = testNavController(R.navigation.graph_dashboard, R.id.aboutFragment).also {
-            it.navigate(R.id.action_aboutFragment_to_logout_navigation)
-        }
+        shell = DashboardShellHarness(composeTestRule)
+        WorkManagerTestInitHelper.initializeTestWorkManager(shell.context, Configuration.Builder().build())
     }
 
     @After
     fun tearDown() {
-        scenario?.close()
-        scenario = null
-        viewTreeOwners?.close()
+        if (::shell.isInitialized) shell.close()
     }
 
-    // Shell (sections 7.2, 8)
+    // Logout sync entry (sections 7.2, 8)
 
     @Test
-    fun `shell hosts the Compose logout screen with its own sync panel and no nested Fragments`() {
-        launch()
+    fun `about's logout opens the logout screen with its own sync panel and no nested Fragments`() {
+        launchAtLogoutSync()
 
-        assertThat(fragment.requireView()).isInstanceOf(ComposeView::class.java)
-        assertThat(fragment.childFragmentManager.fragments).isEmpty()
+        shell.assertXmlDestinationIsShell()
+        assertThat(shell.fragment.childFragmentManager.fragments).isEmpty()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         composeTestRule
             .onNode(hasTestTag(SyncInfoTags.STATUS_HEADER) and hasAnyAncestor(hasTestTag(LogoutSyncTags.SYNC_CARD)))
             .assertIsDisplayed()
     }
 
-    // Moved from SyncInfoFragmentComposeTest (`logout panel nests the Compose panel in pre-logout mode`): the panel has the
-    // logout panel configuration of fragment_logout_sync.xml
+    // The logout panel configuration of fragment_logout_sync.xml
     @Test
     fun `logout card shows the sync panel with the logout panel config`() {
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.STATUS_HEADER).assertIsDisplayed()
         composeTestRule.onNodeWithTag(SyncInfoTags.COMBO_IMAGES_TO_UPLOAD).assertExists()
@@ -188,55 +217,62 @@ class LogoutSyncFragmentComposeTest {
 
     // CP-L4, CP-S17, PC-39: pre-logout mode is attached before anything collects
     @Test
-    fun `shell attaches the sync info in pre-logout mode before any collection`() {
-        launch()
+    fun `the logout panel sync info is attached in pre-logout mode before any collection`() {
+        launchAtLogoutSync()
 
-        verify(exactly = 1) { syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = true)) }
-        verify(exactly = 0) { syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = false)) }
+        verify(exactly = 1) { logoutPanelSync.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = true)) }
+        verify(exactly = 0) { logoutPanelSync.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = false)) }
         assertThat(collectorsAtHostAttached).containsExactly(0)
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(1)
+        // Main's card keeps its own sync info, never in pre-logout mode
+        verify(exactly = 0) { mainCardSync.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = true)) }
     }
 
     @Test
-    fun `re-created view attaches again in pre-logout mode before collecting`() {
-        launch()
-        val firstView = fragment.requireView()
+    fun `re-created view attaches the logout panel sync info again in pre-logout mode before collecting`() {
+        launchAtLogoutSync()
+        val firstView = shell.fragment.requireView()
 
-        recreateView()
+        shell.recreateView()
 
-        assertThat(fragment.requireView()).isNotSameInstanceAs(firstView)
-        assertThat(fragment.requireView()).isInstanceOf(ComposeView::class.java)
+        assertThat(shell.fragment.requireView()).isNotSameInstanceAs(firstView)
+        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         assertThat(collectorsAtHostAttached).containsExactly(0, 0).inOrder()
-        verify(exactly = 0) { syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = false)) }
+        verify(exactly = 0) { logoutPanelSync.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = false)) }
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(1)
     }
 
-    // Results (CP-S16, PC-42); moved from SyncInfoFragmentComposeTest
+    // Results (CP-S16, PC-42): registered on the shell's destination, delivered to the entry on top
 
     @Test
-    fun `module selection and login results on the logout sync entry reach the shell's sync info after attaching`() {
-        navController.seedNavigationResult(
-            R.id.logOutSyncFragment,
-            ModuleSelectorContract.DESTINATION,
-            ModuleSelectorResult(isConfirmed = true),
-        )
-        navController.seedNavigationResult(R.id.logOutSyncFragment, LoginContract.DESTINATION, LoginResult(isSuccess = true))
+    fun `module selection and login results reach the logout panel sync info, not the main card`() {
+        syncMvi.state.value = SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        launchAtLogoutSync()
 
-        launch()
+        composeTestRule.onNodeWithTag(SyncInfoTags.SELECT_MODULES_BUTTON).performClick()
+        shell.idle()
+        assertModuleSelectionOpened()
+        returnWithResult(ModuleSelectorContract.DESTINATION, ModuleSelectorResult(isConfirmed = true))
 
-        verifyOrder {
-            syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = true))
-            syncInfoViewModel.onAction(SyncInfoUiAction.ModuleSelectionResultReceived(ModuleSelectorResult(isConfirmed = true)))
+        sendLoginRequest()
+        assertLoginNavigations(count = 1)
+        returnWithResult(LoginContract.DESTINATION, LoginResult(isSuccess = true))
+
+        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
+        verify(exactly = 1) {
+            logoutPanelSync.onAction(SyncInfoUiAction.ModuleSelectionResultReceived(ModuleSelectorResult(isConfirmed = true)))
         }
-        verify(exactly = 1) { syncInfoViewModel.onAction(SyncInfoUiAction.LoginResultReceived(LoginResult(isSuccess = true))) }
+        verify(exactly = 1) { logoutPanelSync.onAction(SyncInfoUiAction.LoginResultReceived(LoginResult(isSuccess = true))) }
+        verify(exactly = 0) { mainCardSync.onAction(ofType<SyncInfoUiAction.ModuleSelectionResultReceived>()) }
+        verify(exactly = 0) { mainCardSync.onAction(ofType<SyncInfoUiAction.LoginResultReceived>()) }
     }
 
-    // CP-L2 (flag-on twins of LogoutSyncFragmentTest)
+    // CP-L2
 
     @Test
     fun `instant logout button and instructions are visible when ready to be seen`() {
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = true)
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(LogoutSyncTags.INFO).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncTags.DECLINE_BUTTON).assertIsDisplayed().assertHasClickAction()
@@ -245,11 +281,11 @@ class LogoutSyncFragmentComposeTest {
     @Test
     fun `instant logout button and instructions are not visible when not ready to be seen`() {
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = true)
-        launch()
+        launchAtLogoutSync()
         val cardTop = cardTop()
 
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = false)
-        idle()
+        shell.idle()
 
         // INVISIBLE, not GONE: the layout keeps its space
         composeTestRule.onNodeWithTag(LogoutSyncTags.INFO).assertDoesNotExist()
@@ -260,119 +296,148 @@ class LogoutSyncFragmentComposeTest {
     @Test
     fun `visibility is re-rendered on every value including visible to hidden and back`() {
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = true)
-        launch()
+        launchAtLogoutSync()
         assertLogoutWithoutSyncShown(true)
 
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = false)
-        idle()
+        shell.idle()
         assertLogoutWithoutSyncShown(false)
 
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = true)
-        idle()
+        shell.idle()
         assertLogoutWithoutSyncShown(true)
     }
 
     @Test
     fun `before the first value the button keeps its visible and the info text its invisible xml default`() {
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(LogoutSyncTags.DECLINE_BUTTON).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncTags.INFO).assertDoesNotExist()
     }
 
+    // Compose test rules only see resumed roots, so the state rendered while only STARTED is read from the shell's composition
     @Test
     fun `state is rendered once the view is started without waiting for resume`() {
+        launchAtLogoutSync()
+        shell.moveActivityTo(Lifecycle.State.CREATED)
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = true)
-        launch(initialState = Lifecycle.State.STARTED)
 
-        // Compose test rules only see resumed roots: check the collection while only STARTED, then that the value it rendered
-        // is shown on resume without another emission
+        shell.moveActivityTo(Lifecycle.State.STARTED)
+
         assertThat(mvi.state.subscriptionCount.value).isEqualTo(1)
-        moveTo(Lifecycle.State.RESUMED)
-        composeTestRule.onNodeWithTag(LogoutSyncTags.INFO).assertIsDisplayed()
+        assertThat(shell.composedTestTags()).contains(LogoutSyncTags.INFO)
     }
 
     // Section 5.8: the entry collects the logout state while STARTED, as the legacy repeatOnLifecycle(STARTED)
     @Test
     fun `logout state is collected only while the screen is started and its view exists`() {
-        launch()
+        launchAtLogoutSync()
         assertThat(mvi.state.subscriptionCount.value).isEqualTo(1)
 
-        moveTo(Lifecycle.State.CREATED)
+        shell.moveActivityTo(Lifecycle.State.CREATED)
         assertThat(mvi.state.subscriptionCount.value).isEqualTo(0)
 
-        moveTo(Lifecycle.State.RESUMED)
+        shell.moveActivityTo(Lifecycle.State.STARTED)
         assertThat(mvi.state.subscriptionCount.value).isEqualTo(1)
 
+        shell.moveActivityTo(Lifecycle.State.RESUMED)
+        val fragment = shell.fragment
         fragment.parentFragmentManager.commitNow { detach(fragment) }
-        idle()
+        shell.idle()
         assertThat(mvi.state.subscriptionCount.value).isEqualTo(0)
         fragment.parentFragmentManager.commitNow { attach(fragment) }
-        idle()
+        shell.idle()
         assertThat(mvi.state.subscriptionCount.value).isEqualTo(1)
     }
 
     // Navigation (CP-L3, PC-82, PC-101)
 
-    // Twin of LogoutSyncFragmentTest `logout without sync button opens the decline screen`: with the flag on Decline is the
-    // host's Navigation 3 entry, so the XML destination does not change
+    // Decline is the host's Navigation 3 entry, so the XML destination does not change
     @Test
     fun `logout without sync button opens the decline screen`() {
         mvi.state.value = LogoutSyncUiState(isLogoutWithoutSyncVisible = true)
-        launch()
+        launchAtLogoutSync()
 
-        openDecline()
+        shell.openDecline()
 
-        assertThat(navController.currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        shell.assertXmlDestinationIsShell()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
-        assertThat(fragment.childFragmentManager.fragments).isEmpty()
+        assertThat(shell.fragment.childFragmentManager.fragments).isEmpty()
     }
 
     @Test
     fun `decline cancel and up go back to the logout sync screen without logging out`() {
-        launch()
-        openDecline()
+        launchAtLogoutSync()
+        shell.openDecline()
 
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.CANCEL_BUTTON).performClick()
-        idle()
+        shell.idle()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
 
-        openDecline()
+        shell.openDecline()
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.UP_BUTTON).performClick()
-        idle()
+        shell.idle()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
 
-        assertThat(navController.currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        shell.assertXmlDestinationIsShell()
         verify(exactly = 0) { logoutSyncDeclineViewModel.onAction(any()) }
     }
 
-    // Section 7.5: back pops Decline first (Navigation 3), then falls through at the start entry
+    // Section 7.5: back pops Decline first (Navigation 3)
     @Test
     fun `system back with decline on top pops only the decline entry`() {
-        launch()
-        openDecline()
+        launchAtLogoutSync()
+        shell.openDecline()
 
-        assertThat(hostActivity.onBackPressedDispatcher.hasEnabledCallbacks()).isTrue()
-        hostActivity.onBackPressedDispatcher.onBackPressed()
-        idle()
+        assertThat(shell.activity.onBackPressedDispatcher.hasEnabledCallbacks()).isTrue()
+        shell.activity.onBackPressedDispatcher.onBackPressed()
+        shell.idle()
 
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
-        assertThat(hostActivity.isFinishing).isFalse()
-        assertThat(navController.currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
-        assertThat(hostActivity.onBackPressedDispatcher.hasEnabledCallbacks()).isFalse()
+        assertThat(shell.activity.isFinishing).isFalse()
+        shell.assertXmlDestinationIsShell()
+    }
+
+    // The legacy `popBackStack()` from `logOutSyncFragment`: back to About, now an entry pop
+    @Test
+    fun `toolbar up pops one level to about`() {
+        launchAtLogoutSync()
+
+        composeTestRule.onNodeWithTag(LogoutSyncTags.UP_BUTTON).performClick()
+        shell.idle()
+
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
+        shell.assertXmlDestinationIsShell()
+    }
+
+    // The former logout graph's start destination left back to Navigation's default, which popped to About: About is now the
+    // entry below on the single back stack, so the host pops to it
+    @Test
+    fun `system back at the logout sync screen pops to about`() {
+        launchAtLogoutSync()
+
+        assertThat(shell.activity.onBackPressedDispatcher.hasEnabledCallbacks()).isTrue()
+        shell.activity.onBackPressedDispatcher.onBackPressed()
+        shell.idle()
+
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
+        assertThat(shell.activity.isFinishing).isFalse()
+        shell.assertXmlDestinationIsShell()
     }
 
     // CP-X3: the Decline entry's password effect shows the settings password dialog on the shell's child FragmentManager, with the
     // logout title and no action key, as the legacy Decline Fragment
     @Test
     fun `decline password effect shows the password dialog with the logout title`() {
-        launch()
-        openDecline()
+        launchAtLogoutSync()
+        shell.openDecline()
 
         declineMvi.effects.trySend(LogoutSyncDeclineUiEffect.ShowPasswordDialog(PASSWORD))
-        idle()
+        shell.idle()
 
-        val dialog = checkNotNull(fragment.childFragmentManager.findFragmentByTag(SettingsPasswordDialogFragment.TAG))
+        val dialog = checkNotNull(shell.fragment.childFragmentManager.findFragmentByTag(SettingsPasswordDialogFragment.TAG))
         assertThat(dialog.requireArguments().getInt("titleRes")).isEqualTo(IDR.string.dashboard_password_lock_title_logout)
         assertThat(dialog.requireArguments().getString("toMatch")).isEqualTo(PASSWORD)
         assertThat(dialog.requireArguments().getString("action")).isNull()
@@ -380,77 +445,59 @@ class LogoutSyncFragmentComposeTest {
     }
 
     // CP-X3, PC-84, BR-7: the shell's bridge registration. The real dialog on the shell's child FragmentManager reaches the Decline
-    // entry, which confirms the logout once; a wrong password confirms nothing.
+    // entry, which confirms the logout once; a wrong password confirms nothing, and no other entry is unlocked.
     @Test
     fun `the correct password in the decline password dialog confirms the logout`() {
-        launch()
-        openDecline()
+        launchAtLogoutSync()
+        shell.openDecline()
         declineMvi.effects.trySend(LogoutSyncDeclineUiEffect.ShowPasswordDialog(PASSWORD))
-        idle()
+        shell.idle()
 
         enterSettingsPassword("9999")
-        idle()
+        shell.idle()
         verify(exactly = 0) { logoutSyncDeclineViewModel.onAction(LogoutSyncDeclineUiAction.LogoutConfirmed) }
 
         enterSettingsPassword(PASSWORD)
-        idle()
+        shell.idle()
         verify(exactly = 1) { logoutSyncDeclineViewModel.onAction(LogoutSyncDeclineUiAction.LogoutConfirmed) }
+        verify(exactly = 0) { aboutViewModel.onAction(ofType<AboutUiAction.PasswordUnlocked>()) }
+        verify(exactly = 0) { settingsViewModel.onAction(ofType<SettingsUiAction.PasswordUnlocked>()) }
     }
 
-    // The registration follows the view: after the shell's view is re-created (an XML round trip) the unlock still arrives once
+    // The registration follows the Fragment: after the shell's view is re-created (an XML round trip) the unlock still arrives once
     @Test
     fun `the decline password dialog still confirms the logout after the view is re-created`() {
-        launch()
-        recreateView()
-        openDecline()
+        launchAtLogoutSync()
+        shell.recreateView()
+        shell.openDecline()
         declineMvi.effects.trySend(LogoutSyncDeclineUiEffect.ShowPasswordDialog(PASSWORD))
-        idle()
+        shell.idle()
 
         enterSettingsPassword(PASSWORD)
-        idle()
+        shell.idle()
 
         verify(exactly = 1) { logoutSyncDeclineViewModel.onAction(LogoutSyncDeclineUiAction.LogoutConfirmed) }
-    }
-
-    @Test
-    fun `toolbar up pops one level`() {
-        launch()
-
-        composeTestRule.onNodeWithTag(LogoutSyncTags.UP_BUTTON).performClick()
-        idle()
-
-        assertThat(navController.currentDestination?.id).isEqualTo(R.id.aboutFragment)
-    }
-
-    @Test
-    fun `system back at the logout sync screen is not consumed by the screen`() {
-        launch()
-
-        assertThat(hostActivity.onBackPressedDispatcher.hasEnabledCallbacks()).isFalse()
-        hostActivity.onBackPressedDispatcher.onBackPressed()
-        idle()
-
-        assertThat(hostActivity.isFinishing).isTrue()
     }
 
     // Sync info: collection (CP-S18), navigation and intents (CP-S6, CP-S13, CP-S19), login effect (CP-S4)
 
     @Test
     fun `sync info is collected only while the logout screen is started and its view exists`() {
-        launch()
+        launchAtLogoutSync()
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(1)
 
-        moveTo(Lifecycle.State.CREATED)
+        shell.moveActivityTo(Lifecycle.State.CREATED)
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(0)
 
-        moveTo(Lifecycle.State.RESUMED)
+        shell.moveActivityTo(Lifecycle.State.RESUMED)
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(1)
 
+        val fragment = shell.fragment
         fragment.parentFragmentManager.commitNow { detach(fragment) }
-        idle()
+        shell.idle()
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(0)
         fragment.parentFragmentManager.commitNow { attach(fragment) }
-        idle()
+        shell.idle()
         assertThat(syncMvi.state.subscriptionCount.value).isEqualTo(1)
     }
 
@@ -462,51 +509,52 @@ class LogoutSyncFragmentComposeTest {
                 syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true),
             ),
         )
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.NO_MODULES_ERROR)).performClick()
-        idle()
-        assertThat(navController.currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
+        shell.idle()
+        assertModuleSelectionOpened()
 
-        navController.popBackStack()
-        idle()
+        shell.navController.popBackStack()
+        shell.recreateView()
         composeTestRule.onNodeWithTag(SyncInfoTags.SELECT_MODULES_BUTTON).performClick()
-        idle()
-        assertThat(navController.currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
+        shell.idle()
+        assertModuleSelectionOpened()
     }
 
     @Test
     fun `commcare permission and offline instructions open the system settings`() {
         renderRecords(RecordSyncVisibleState.COMM_CARE_ERROR)
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.COMM_CARE_ERROR)).performClick()
-        val appDetails = shadowOf(hostActivity).nextStartedActivity
+        val appDetails = shadowOf(shell.activity).nextStartedActivity
         assertThat(appDetails.action).isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-        assertThat(appDetails.data).isEqualTo(Uri.fromParts("package", context.packageName, null))
+        assertThat(appDetails.data).isEqualTo(Uri.fromParts("package", shell.context.packageName, null))
 
         renderRecords(RecordSyncVisibleState.OFFLINE_ERROR)
-        idle()
+        shell.idle()
         composeTestRule.onNodeWithTag(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.OFFLINE_ERROR)).performClick()
-        assertThat(shadowOf(hostActivity).nextStartedActivity.action).isEqualTo(Settings.ACTION_WIRELESS_SETTINGS)
+        assertThat(shadowOf(shell.activity).nextStartedActivity.action).isEqualTo(Settings.ACTION_WIRELESS_SETTINGS)
     }
 
     @Test
-    fun `sync and login buttons send their actions to the shell's sync info`() {
+    fun `sync and login buttons send their actions to the logout panel sync info`() {
         syncMvi.state.value = SyncInfoUiState(
             syncInfo = SyncInfo(
                 isLoginPromptSectionVisible = true,
                 syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = true, isSyncButtonEnabled = true),
             ),
         )
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.SYNC_RECORDS_BUTTON).performClick()
         composeTestRule.onNodeWithTag(SyncInfoTags.LOGIN_BUTTON).performClick()
-        idle()
+        shell.idle()
 
-        verify(exactly = 1) { syncInfoViewModel.onAction(SyncInfoUiAction.SyncRecordsClicked) }
-        verify(exactly = 1) { syncInfoViewModel.onAction(SyncInfoUiAction.RequestLogin) }
+        verify(exactly = 1) { logoutPanelSync.onAction(SyncInfoUiAction.SyncRecordsClicked) }
+        verify(exactly = 1) { logoutPanelSync.onAction(SyncInfoUiAction.RequestLogin) }
+        verify(exactly = 0) { mainCardSync.onAction(SyncInfoUiAction.SyncRecordsClicked) }
     }
 
     // The logout host hides the records button unless the state shows it (SyncInfoRenderRules.isSyncButtonVisible)
@@ -515,14 +563,14 @@ class LogoutSyncFragmentComposeTest {
         syncMvi.state.value = SyncInfoUiState(
             syncInfo = SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false, isSyncButtonEnabled = true)),
         )
-        launch()
+        launchAtLogoutSync()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.SYNC_RECORDS_BUTTON).assertDoesNotExist()
     }
 
     @Test
     fun `login effect navigates to login once with the login params`() {
-        launch()
+        launchAtLogoutSync()
 
         sendLoginRequest()
 
@@ -531,50 +579,40 @@ class LogoutSyncFragmentComposeTest {
 
     @Test
     fun `login effect sent while the logout screen is stopped navigates once it starts again`() {
-        launch()
-        moveTo(Lifecycle.State.CREATED)
+        launchAtLogoutSync()
+        shell.moveActivityTo(Lifecycle.State.CREATED)
         sendLoginRequest()
         assertLoginNavigations(count = 0)
 
-        moveTo(Lifecycle.State.RESUMED)
+        shell.moveActivityTo(Lifecycle.State.RESUMED)
 
         assertLoginNavigations(count = 1)
     }
 
-    // Like launchFragmentInHiltContainer, but keeps the scenario so the activity can be paused and stopped with the view kept.
-    private fun launch(initialState: Lifecycle.State = Lifecycle.State.RESUMED) {
-        val intent = Intent.makeMainActivity(ComponentName(context, HiltTestActivity::class.java))
-        scenario = ActivityScenario.launch<HiltTestActivity>(intent).onActivity { activity ->
-            val logoutFragment = LogoutSyncFragment()
-            logoutFragment.viewLifecycleOwnerLiveData.observeForever { owner ->
-                if (owner != null) Navigation.setViewNavController(logoutFragment.requireView(), navController)
-            }
-            activity.supportFragmentManager.commitNow { add(android.R.id.content, logoutFragment) }
-            hostActivity = activity
-            fragment = logoutFragment
-        }
-        if (initialState != Lifecycle.State.RESUMED) checkNotNull(scenario).moveToState(initialState)
-        idle()
+    /** Signed in: Main → Settings → About → logout sync, with the logout panel's sync info mock for the new entry. */
+    private fun launchAtLogoutSync() {
+        shell.launch()
+        syncInfoViewModel = logoutPanelSync
+        shell.openLogoutSync(aboutMvi.effects)
     }
 
-    // Destroys and re-creates the view while the Fragment (and its ViewModels) stays, as when going to another destination and
-    // coming back.
-    private fun recreateView() {
-        fragment.parentFragmentManager.commitNow { detach(fragment) }
-        idle()
-        fragment.parentFragmentManager.commitNow { attach(fragment) }
-        idle()
+    /**
+     * Back from another module's graph as in the app: [result] is set for the shell's entry, the graph is popped and the shell's
+     * view is re-created (its result listeners read the result when registered).
+     */
+    private fun returnWithResult(
+        targetDestinationId: Int,
+        result: java.io.Serializable,
+    ) {
+        shell.navController.seedNavigationResult(R.id.dashboardFragment, targetDestinationId, result)
+        shell.navController.popBackStack()
+        shell.recreateView()
+        shell.assertXmlDestinationIsShell()
     }
 
-    private fun moveTo(state: Lifecycle.State) {
-        checkNotNull(scenario).moveToState(state)
-        idle()
-    }
-
-    private fun openDecline() {
-        composeTestRule.onNodeWithTag(LogoutSyncTags.DECLINE_BUTTON).performClick()
-        idle()
-        composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertIsDisplayed()
+    private fun assertModuleSelectionOpened() {
+        assertThat(shell.navController.currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
+        assertThat(shell.navController.previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
     }
 
     private fun cardTop() = composeTestRule.onNodeWithTag(LogoutSyncTags.SYNC_CARD).getUnclippedBoundsInRoot().top
@@ -596,22 +634,15 @@ class LogoutSyncFragmentComposeTest {
 
     private fun sendLoginRequest() {
         syncMvi.effects.trySend(SyncInfoUiEffect.NavigateToLogin(LOGIN_PARAMS))
-        idle()
+        shell.idle()
     }
 
     @Suppress("DEPRECATION")
     private fun assertLoginNavigations(count: Int) {
-        val loginEntries = navController.backStack.filter { it.destination.id == LoginR.id.loginFormFragment }
+        val loginEntries = shell.navController.backStack.filter { it.destination.id == LoginR.id.loginFormFragment }
         assertThat(loginEntries).hasSize(count)
         val paramsKey = LOGIN_PARAMS.toBundle().keySet().single()
         loginEntries.forEach { assertThat(it.arguments?.getSerializable(paramsKey)).isEqualTo(LOGIN_PARAMS) }
-    }
-
-    // The v2 Compose test rule runs Dispatchers.Main on its test scheduler (effect collection, recomposition), so settle through
-    // the rule as well as the main looper.
-    private fun idle() {
-        shadowOf(Looper.getMainLooper()).idle()
-        composeTestRule.waitForIdle()
     }
 
     private companion object {

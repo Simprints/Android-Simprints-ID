@@ -2,7 +2,6 @@ package com.simprints.feature.dashboard.settings.about
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -20,7 +19,6 @@ import com.simprints.infra.composecommon.components.SimAlertDialog
 import com.simprints.infra.composecommon.components.SimPreferenceItem
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
-import kotlinx.coroutines.flow.Flow
 import java.util.Locale
 import com.simprints.infra.resources.R as IDR
 
@@ -46,47 +44,25 @@ internal object AboutTags : TestTagScope("about") {
 }
 
 /**
- * Shell values and lambdas of the About entry (handoff sections 5.6, 7.3). `MainFragment` builds them, so every navigation and
- * platform call exists once (D-4).
- *
- * - [packageVersionName], [deviceId]: injected into the Main shell (`@PackageVersionName`, `@DeviceID`), as the legacy
- *   `AboutFragment`'s fields.
- * - [onShowPasswordDialog]: the settings password dialog (default title) with the gated action's key (`logout` /
- *   `troubleshooting`), on the shell's child FragmentManager; its unlocks come back through the route's `passwordUnlocks`.
- * - [onNavigateToLogoutSync]: `logout_navigation` by destination ID; [onNavigateToTroubleshooting]: `graph_troubleshooting` by
- *   destination ID (section 7.3, no new action; the legacy actions carry no options).
- * - [onCopyDeviceId]: the "Copied to clipboard" toast and the device ID on the clipboard (CP-A2).
- */
-@Immutable
-internal class AboutShellActions(
-    val packageVersionName: String,
-    val deviceId: String,
-    val onShowPasswordDialog: (password: String, actionKey: String) -> Unit,
-    val onNavigateToLogoutSync: () -> Unit,
-    val onNavigateToTroubleshooting: () -> Unit,
-    val onCopyDeviceId: () -> Unit,
-)
-
-/**
- * About route, the content of the `AboutKey` Navigation 3 entry of the Main host (handoff sections 5.6, 7.2; legacy destination
+ * About route, the content of the `AboutKey` Navigation 3 entry of the dashboard host (handoff sections 5.6, 7.2; legacy destination
  * `aboutFragment`).
  *
  * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
  *   while the entry is STARTED, as the legacy `repeatOnLifecycle(STARTED)`. It loads once, from its `init` (the legacy Fragment sent
  *   nothing on resume or start), so the route sends no load.
- * - Effects (`ObserveEffects`): the password dialog, the logout sync and troubleshooting navigation go to the shell ([actions],
- *   CP-A5).
- * - [passwordUnlocks]: the shell's password unlock bridge for the `logout` and `troubleshooting` keys (P2-D4); each unlock is
- *   `PasswordUnlocked`, as the legacy `registerForResult(onSuccess = { fromKey(it)?.let(PasswordUnlocked) })`. Collected with
- *   `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death) waits in
- *   the bridge's buffer (BR-7).
+ * - Effects (`ObserveEffects`): the password dialog and troubleshooting go to the shell ([actions], CP-A5); the logout sync is
+ *   [onNavigateToLogoutSync], the host's push of the `LogoutSyncKey` entry (legacy `logout_navigation`).
+ * - The shell's password unlocks for the `logout` and `troubleshooting` keys ([AboutShellActions.passwordUnlocks], P2-D4); each
+ *   unlock is `PasswordUnlocked`, as the legacy `registerForResult(onSuccess = { fromKey(it)?.let(PasswordUnlocked) })`. Collected
+ *   with `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death) waits
+ *   in the bridge's buffer (BR-7).
  * - [onNavigateUp]: toolbar up, `popBackStack()` in the legacy Fragment; here the host pops this entry (CP-A6).
  */
 @Composable
 internal fun AboutScreen(
     onNavigateUp: () -> Unit,
+    onNavigateToLogoutSync: () -> Unit,
     actions: AboutShellActions,
-    passwordUnlocks: Flow<AboutGatedAction>,
     modifier: Modifier = Modifier,
     viewModel: AboutViewModel = hiltViewModel(),
 ) {
@@ -94,11 +70,11 @@ internal fun AboutScreen(
     ObserveEffects(viewModel.uiEffect) { effect ->
         when (effect) {
             is AboutUiEffect.ShowPasswordDialog -> actions.onShowPasswordDialog(effect.password, effect.action.key)
-            AboutUiEffect.NavigateToLogoutSync -> actions.onNavigateToLogoutSync()
+            AboutUiEffect.NavigateToLogoutSync -> onNavigateToLogoutSync()
             AboutUiEffect.NavigateToTroubleshooting -> actions.onNavigateToTroubleshooting()
         }
     }
-    ObserveEffects(passwordUnlocks) { action -> viewModel.onAction(AboutUiAction.PasswordUnlocked(action)) }
+    ObserveEffects(actions.passwordUnlocks) { action -> viewModel.onAction(AboutUiAction.PasswordUnlocked(action)) }
 
     AboutScreenContent(
         state = state,

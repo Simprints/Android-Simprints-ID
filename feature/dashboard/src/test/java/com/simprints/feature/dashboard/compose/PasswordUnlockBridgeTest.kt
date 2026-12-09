@@ -32,12 +32,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
 /**
- * The shell's password unlock bridge (handoff sections 6.1, 13.1, P2-D4, BR-7): action keys are routed to the Settings and
- * About flows as the legacy Fragments' `fromKey` did; unknown keys are dropped; unlocks wait in a buffer until collected and are
- * delivered once; the real `SettingsPasswordDialogFragment` on the registered Fragment's `childFragmentManager` reaches the
- * bridge, also after the Fragment is re-created with the dialog open (rotation). The Logout shell's registration
- * ([PasswordUnlockBridge.registerForDecline], PR-6) sends every unlock to the Decline flow, whatever its key, as the legacy
- * Decline Fragment listened; the keyed routing never feeds that flow.
+ * The shell's password unlock bridge (handoff sections 6.1, 13.1, P2-D4, BR-7): the `DashboardFragment` shell registers one listener
+ * ([PasswordUnlockBridge.register]) and the bridge routes each unlock by its action key, as the legacy Fragments did: `language` to
+ * Settings, `logout` / `troubleshooting` to About, no key to Decline (its dialog has no key; the legacy Decline Fragment took every
+ * unlock of its own FragmentManager); unknown keys are dropped. Unlocks wait in a buffer until collected and are delivered once; the
+ * real `SettingsPasswordDialogFragment` on the registered Fragment's `childFragmentManager` reaches the bridge, also after the
+ * Fragment is re-created with the dialog open (rotation).
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -70,27 +70,29 @@ class PasswordUnlockBridgeTest {
     }
 
     @Test
-    fun `unknown and missing action keys are dropped`() {
+    fun `unknown action keys are dropped`() {
         bridge.onUnlocked("unknown")
-        bridge.onUnlocked(null)
 
         assertThat(nothingIn(bridge.settingsUnlocks)).isTrue()
         assertThat(nothingIn(bridge.aboutUnlocks)).isTrue()
+        assertThat(nothingIn(bridge.declineUnlocks)).isTrue()
     }
 
     @Test
     fun `keyed unlocks never reach the decline flow`() {
         bridge.onUnlocked(SettingsGatedAction.LANGUAGE.key)
         bridge.onUnlocked(AboutGatedAction.LOGOUT.key)
-        bridge.onUnlocked(null)
+        bridge.onUnlocked(AboutGatedAction.TROUBLESHOOTING.key)
+        bridge.onUnlocked("unknown")
 
         assertThat(nothingIn(bridge.declineUnlocks)).isTrue()
     }
 
+    // The Decline dialog has no action key: a missing key is Decline's
     @Test
-    fun `decline unlocks go to the decline flow only, buffered and once each`() {
-        bridge.onDeclineUnlocked()
-        bridge.onDeclineUnlocked()
+    fun `unlocks without an action key go to the decline flow only, buffered and once each`() {
+        bridge.onUnlocked(null)
+        bridge.onUnlocked(null)
 
         assertThat(next(bridge.declineUnlocks, count = 2)).hasSize(2)
         assertThat(nothingIn(bridge.declineUnlocks)).isTrue()
@@ -148,41 +150,9 @@ class PasswordUnlockBridgeTest {
         scenario.close()
     }
 
-    // PR-6: the Logout shell shows the dialog without an action key (the legacy Decline arguments); any unlock is Decline's
+    // The Decline dialog is shown on the same shell without an action key (the legacy Decline arguments): its unlock is Decline's
     @Test
-    fun `the decline password dialog shown on a logout shell reaches the decline flow`() {
-        val scenario = launchRecreatableInHiltContainer { DeclineBridgeHostFragment() }
-        val host = scenario.hostedFragment<DeclineBridgeHostFragment>()
-        showDialog(host, action = null)
-
-        enterSettingsPassword(PASSWORD)
-        idle()
-
-        assertThat(next(host.bridge.declineUnlocks)).isEqualTo(Unit)
-        assertThat(nothingIn(host.bridge.declineUnlocks)).isTrue()
-        assertThat(nothingIn(host.bridge.settingsUnlocks)).isTrue()
-        assertThat(nothingIn(host.bridge.aboutUnlocks)).isTrue()
-        scenario.close()
-    }
-
-    // Whatever the key: the legacy Decline listener ignored it
-    @Test
-    fun `a logout shell sends a keyed unlock to the decline flow too`() {
-        val scenario = launchRecreatableInHiltContainer { DeclineBridgeHostFragment() }
-        val host = scenario.hostedFragment<DeclineBridgeHostFragment>()
-        showDialog(host, action = AboutGatedAction.LOGOUT.key)
-
-        enterSettingsPassword(PASSWORD)
-        idle()
-
-        assertThat(next(host.bridge.declineUnlocks)).isEqualTo(Unit)
-        assertThat(nothingIn(host.bridge.aboutUnlocks)).isTrue()
-        scenario.close()
-    }
-
-    // The Main shell's keyed registration drops the Decline dialog's unlock (no key): the Logout shell must use registerForDecline
-    @Test
-    fun `a keyed registration drops the decline dialog's unlock`() {
+    fun `the decline password dialog shown on the shell reaches the decline flow only`() {
         val scenario = launchRecreatableInHiltContainer { BridgeHostFragment() }
         val host = scenario.hostedFragment<BridgeHostFragment>()
         showDialog(host, action = null)
@@ -190,21 +160,37 @@ class PasswordUnlockBridgeTest {
         enterSettingsPassword(PASSWORD)
         idle()
 
+        assertThat(next(host.bridge.declineUnlocks)).isEqualTo(Unit)
         assertThat(nothingIn(host.bridge.declineUnlocks)).isTrue()
         assertThat(nothingIn(host.bridge.settingsUnlocks)).isTrue()
         assertThat(nothingIn(host.bridge.aboutUnlocks)).isTrue()
         scenario.close()
     }
 
-    // BR-7 for the Logout shell
+    // One registration serves every entry: a keyed dialog on the same shell never feeds the Decline flow
     @Test
-    fun `a decline unlock in a dialog restored after rotation reaches the re-created logout shell's bridge`() {
-        val scenario = launchRecreatableInHiltContainer { DeclineBridgeHostFragment() }
+    fun `a keyed password dialog shown on the shell does not reach the decline flow`() {
+        val scenario = launchRecreatableInHiltContainer { BridgeHostFragment() }
+        val host = scenario.hostedFragment<BridgeHostFragment>()
+        showDialog(host, action = AboutGatedAction.LOGOUT.key)
+
+        enterSettingsPassword(PASSWORD)
+        idle()
+
+        assertThat(next(host.bridge.aboutUnlocks)).isEqualTo(AboutGatedAction.LOGOUT)
+        assertThat(nothingIn(host.bridge.declineUnlocks)).isTrue()
+        scenario.close()
+    }
+
+    // BR-7 for the Decline dialog
+    @Test
+    fun `a decline unlock in a dialog restored after rotation reaches the re-created shell's bridge`() {
+        val scenario = launchRecreatableInHiltContainer { BridgeHostFragment() }
         showDialog(scenario.hostedFragment(), action = null)
 
         scenario.recreate()
         idle()
-        val recreated = scenario.hostedFragment<DeclineBridgeHostFragment>()
+        val recreated = scenario.hostedFragment<BridgeHostFragment>()
         enterSettingsPassword(PASSWORD)
         idle()
 
@@ -244,7 +230,7 @@ class PasswordUnlockBridgeTest {
     }
 }
 
-/** A shell stand-in: registers its own bridge from `onViewCreated`, as `MainFragment` does with the flag on. */
+/** A shell stand-in: registers its own bridge from `onViewCreated`, as `DashboardFragment` does. */
 internal class BridgeHostFragment : Fragment() {
     val bridge = PasswordUnlockBridge()
 
@@ -260,24 +246,5 @@ internal class BridgeHostFragment : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
         bridge.register(this)
-    }
-}
-
-/** A Logout shell stand-in: registers its own bridge for Decline from `onViewCreated`, as `LogoutSyncFragment` does with the flag on. */
-internal class DeclineBridgeHostFragment : Fragment() {
-    val bridge = PasswordUnlockBridge()
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View = FrameLayout(requireContext())
-
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?,
-    ) {
-        super.onViewCreated(view, savedInstanceState)
-        bridge.registerForDecline(this)
     }
 }

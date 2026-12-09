@@ -28,20 +28,22 @@ import com.simprints.infra.composecommon.SimComposeRoot
 import com.simprints.infra.composecommon.components.SimCard
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.theme.SimTheme
+import kotlinx.coroutines.flow.emptyFlow
 import com.simprints.infra.resources.R as IDR
 
 /**
  * Standalone sync info screen (destination `syncInfoFragment`, Settings > Sync information and the main card's "Details" link).
  *
- * Route: the shell owns [viewModel] (it sends `HostAttached` and forwards the module selection and login results). State and
- * effects are collected only while the shell's view is STARTED, as the legacy Fragment did, so the ViewModel's stop timeout and
+ * Route: the entry owns [viewModel] (it sends `HostAttached` and forwards the module selection and login results). State and
+ * effects are collected only while the entry is STARTED, as the legacy Fragment did, so the ViewModel's stop timeout and
  * initial-sync re-check run on the same returns (CP-S18, O-11). The info popup is saved across configuration changes (P2-D6).
  */
 @Composable
 internal fun SyncInfoScreen(
     viewModel: SyncInfoViewModel,
     config: SyncInfoFragmentConfig,
-    actions: SyncInfoActions,
+    onNavigateUp: () -> Unit,
+    actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -58,6 +60,7 @@ internal fun SyncInfoScreen(
         popup = popup,
         onAction = viewModel::onAction,
         onPopupChange = { popup = it },
+        onNavigateUp = onNavigateUp,
         actions = actions,
         modifier = modifier,
     )
@@ -71,7 +74,8 @@ internal fun SyncInfoScreen(
 internal fun SyncInfoPanel(
     viewModel: SyncInfoViewModel,
     config: SyncInfoFragmentConfig,
-    actions: SyncInfoActions,
+    onOpenStandaloneSyncInfo: () -> Unit,
+    actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +92,7 @@ internal fun SyncInfoPanel(
         popup = popup,
         onAction = viewModel::onAction,
         onPopupChange = { popup = it },
+        onOpenStandaloneSyncInfo = onOpenStandaloneSyncInfo,
         actions = actions,
         modifier = modifier,
     )
@@ -106,14 +111,15 @@ internal fun SyncInfoScreenContent(
     popup: SyncInfoPopup?,
     onAction: (SyncInfoUiAction) -> Unit,
     onPopupChange: (SyncInfoPopup?) -> Unit,
-    actions: SyncInfoActions,
+    onNavigateUp: () -> Unit,
+    actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
     DashboardScaffold(
         title = stringResource(IDR.string.sync_info_title),
         toolbarTag = SyncInfoTags.TOOLBAR,
         upTag = SyncInfoTags.UP_BUTTON,
-        onNavigateUp = actions.onNavigateUp,
+        onNavigateUp = onNavigateUp,
         containerColor = SimTheme.extendedColors.neutral,
         modifier = modifier,
     ) { innerPadding ->
@@ -131,6 +137,8 @@ internal fun SyncInfoScreenContent(
                 popup = popup,
                 onAction = onAction,
                 onPopupChange = onPopupChange,
+                // The standalone layout has no details link (the Standalone configuration hides it)
+                onOpenStandaloneSyncInfo = {},
                 actions = actions,
                 modifier = Modifier.widthIn(max = DashboardDimens.contentMaxWidth),
             )
@@ -152,6 +160,7 @@ private fun SyncInfoScreenPreview(
             popup = null,
             onAction = {},
             onPopupChange = {},
+            onNavigateUp = {},
             actions = PreviewActions,
         )
     }
@@ -167,6 +176,7 @@ private fun SyncInfoScreenPopupPreview() {
             popup = SyncInfoPopup.RecordsInfo,
             onAction = {},
             onPopupChange = {},
+            onNavigateUp = {},
             actions = PreviewActions,
         )
     }
@@ -213,6 +223,7 @@ private fun SyncInfoPanelPreview(
                     popup = null,
                     onAction = {},
                     onPopupChange = {},
+                    onOpenStandaloneSyncInfo = {},
                     actions = PreviewActions,
                 )
             }
@@ -220,13 +231,12 @@ private fun SyncInfoPanelPreview(
     }
 }
 
-private val PreviewActions = SyncInfoActions(
-    onNavigateUp = {},
+private val PreviewActions = SyncInfoShellActions(
     onNavigateToLogin = {},
-    onOpenStandaloneSyncInfo = {},
     onSelectModules = {},
     onOpenAppDetailsSettings = {},
     onOpenWirelessSettings = {},
+    results = emptyFlow(),
 )
 
 private val PreviewRecordsIdle = SyncInfoSectionRecords(

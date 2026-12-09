@@ -600,8 +600,10 @@ class LogoutSyncDeclineScreenTest : ComposeTestRuleHelpers {
                     if (isComposed()) {
                         LogoutSyncDeclineScreen(
                             onNavigateBack = { backNavigations++ },
-                            onShowPasswordDialog = { passwordDialogs += it },
-                            passwordUnlocks = passwordUnlocks,
+                            actions = LogoutSyncDeclineShellActions(
+                                onShowPasswordDialog = { passwordDialogs += it },
+                                passwordUnlocks = passwordUnlocks,
+                            ),
                             viewModel = viewModel,
                         )
                     }

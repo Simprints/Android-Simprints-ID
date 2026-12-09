@@ -67,7 +67,7 @@ internal object FingerSelectionTags : TestTagScope("finger_selection") {
 }
 
 /**
- * Finger selection route, the content of the `FingerSelectionKey` Navigation 3 entry of the Main host (handoff sections 5.7, 7.2;
+ * Finger selection route, the content of the `FingerSelectionKey` Navigation 3 entry of the dashboard host (handoff sections 5.7, 7.2;
  * legacy destination `fingerSelectionFragment`).
  *
  * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
