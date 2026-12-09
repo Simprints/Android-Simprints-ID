@@ -77,10 +77,22 @@ data class ErrorCallbackEvent(
                     AppErrorReason.FACE_CONFIGURATION_ERROR -> FACE_CONFIGURATION_ERROR
                     AppErrorReason.BACKEND_MAINTENANCE_ERROR -> BACKEND_MAINTENANCE_ERROR
                     AppErrorReason.PROJECT_PAUSED -> PROJECT_PAUSED
-                    AppErrorReason.ROOTED_DEVICE -> throw Throwable("Can't convert from rooted device")
                     AppErrorReason.PROJECT_ENDING -> PROJECT_ENDING
                     AppErrorReason.BLUETOOTH_NO_PERMISSION -> BLUETOOTH_NO_PERMISSION
                     AppErrorReason.AGE_GROUP_NOT_SUPPORTED -> AGE_GROUP_NOT_SUPPORTED
+
+                    // Rooted device and invalid requests have no dedicated callback reason in the events API
+                    AppErrorReason.ROOTED_DEVICE,
+                    AppErrorReason.INVALID_INTENT_ACTION,
+                    AppErrorReason.INVALID_STATE_FOR_INTENT_ACTION,
+                    AppErrorReason.INVALID_METADATA,
+                    AppErrorReason.INVALID_MODULE_ID,
+                    AppErrorReason.INVALID_PROJECT_ID,
+                    AppErrorReason.INVALID_SELECTED_ID,
+                    AppErrorReason.INVALID_SESSION_ID,
+                    AppErrorReason.INVALID_USER_ID,
+                    AppErrorReason.INVALID_VERIFY_ID,
+                    -> UNEXPECTED_ERROR
                 }
             }
         }

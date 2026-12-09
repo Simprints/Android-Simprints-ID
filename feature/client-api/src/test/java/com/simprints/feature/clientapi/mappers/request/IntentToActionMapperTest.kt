@@ -5,6 +5,7 @@ import com.simprints.core.tools.time.TimeHelper
 import com.simprints.core.tools.time.Timestamp
 import com.simprints.feature.clientapi.exceptions.InvalidRequestException
 import com.simprints.feature.clientapi.models.ClientApiConstants
+import com.simprints.feature.clientapi.models.ClientApiError
 import com.simprints.feature.clientapi.usecases.GetCurrentSessionIdUseCase
 import com.simprints.infra.config.store.ConfigRepository
 import com.simprints.infra.config.store.tokenization.TokenizationProcessor
@@ -95,9 +96,10 @@ class IntentToActionMapperTest {
 
     @Test
     fun `throws exception for invalid ODK intent actions`() = runTest {
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             mapper("com.simprints.simodkadapter.INVALID", defaultExtras, any())
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_INTENT_ACTION)
     }
 
     @Test
@@ -143,9 +145,10 @@ class IntentToActionMapperTest {
 
     @Test
     fun `throws exception for invalid CommCare intent actions`() = runTest {
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             mapper("com.simprints.commcare.INVALID", defaultExtras, any())
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_INTENT_ACTION)
     }
 
     @Test
@@ -163,23 +166,26 @@ class IntentToActionMapperTest {
 
     @Test
     fun `throws exception for invalid LibSimprints intent actions`() = runTest {
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             mapper("com.simprints.id.INVALID", defaultExtras, any())
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_INTENT_ACTION)
     }
 
     @Test
     fun `throws exception for invalid package intent actions`() = runTest {
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             mapper("com.unknown.package.INVALID", defaultExtras, any())
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_INTENT_ACTION)
     }
 
     @Test
     fun `throws exception for empty package intent actions`() = runTest {
-        assertThrows<InvalidRequestException> {
+        val exception = assertThrows<InvalidRequestException> {
             mapper("", defaultExtras, any())
         }
+        assertThat(exception.error).isEqualTo(ClientApiError.INVALID_INTENT_ACTION)
     }
 
     @Test

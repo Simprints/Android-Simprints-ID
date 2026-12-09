@@ -17,7 +17,7 @@ internal abstract class RequestActionValidator(
 
     protected open fun validateProjectId() {
         if (extractor.getProjectId().isBlank()) {
-            throw InvalidRequestException("Missing Project ID")
+            throw InvalidRequestException("Missing Project ID", ClientApiError.INVALID_PROJECT_ID)
         } else if (extractor.getProjectId().length != PROJECT_ID_LENGTH) {
             throw InvalidRequestException("Project ID has invalid length", ClientApiError.INVALID_PROJECT_ID)
         }

@@ -20,12 +20,27 @@ internal class AlertConfigurationMapper @Inject constructor() {
         image = IDR.drawable.ic_alert_default
         messageRes = getMessage(clientApiError)
         eventType = getEventType(clientApiError)
-        appErrorReason = AppErrorReason.UNEXPECTED_ERROR
+        appErrorReason = getAppReason(clientApiError)
         leftButton = AlertButtonConfig.Close
     }
 
+    private fun getAppReason(clientApiError: ClientApiError) = when (clientApiError) {
+        ClientApiError.INVALID_INTENT_ACTION -> AppErrorReason.INVALID_INTENT_ACTION
+        ClientApiError.INVALID_STATE_FOR_INTENT_ACTION -> AppErrorReason.INVALID_STATE_FOR_INTENT_ACTION
+        ClientApiError.INVALID_METADATA -> AppErrorReason.INVALID_METADATA
+        ClientApiError.INVALID_MODULE_ID -> AppErrorReason.INVALID_MODULE_ID
+        ClientApiError.INVALID_PROJECT_ID -> AppErrorReason.INVALID_PROJECT_ID
+        ClientApiError.INVALID_SELECTED_ID -> AppErrorReason.INVALID_SELECTED_ID
+        ClientApiError.INVALID_SESSION_ID -> AppErrorReason.INVALID_SESSION_ID
+        ClientApiError.INVALID_USER_ID -> AppErrorReason.INVALID_USER_ID
+        ClientApiError.INVALID_VERIFY_ID -> AppErrorReason.INVALID_VERIFY_ID
+    }
+
     private fun getMessage(clientApiError: ClientApiError) = when (clientApiError) {
-        ClientApiError.INVALID_STATE_FOR_INTENT_ACTION -> IDR.string.orcehstrator_invalid_action_error_message
+        ClientApiError.INVALID_INTENT_ACTION,
+        ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
+        -> IDR.string.orcehstrator_invalid_action_error_message
+
         ClientApiError.INVALID_METADATA -> IDR.string.orchestrator_invalid_metadata_error_message
         ClientApiError.INVALID_MODULE_ID -> IDR.string.orchestrator_invalid_module_id_error_message
         ClientApiError.INVALID_PROJECT_ID -> IDR.string.orchestrator_invalid_project_id_error_message
@@ -89,7 +104,10 @@ internal class AlertConfigurationMapper @Inject constructor() {
     }
 
     private fun getEventType(clientApiError: ClientApiError) = when (clientApiError) {
-        ClientApiError.INVALID_STATE_FOR_INTENT_ACTION -> AlertScreenEvent.AlertScreenPayload.AlertScreenEventType.INVALID_INTENT_ACTION
+        ClientApiError.INVALID_INTENT_ACTION,
+        ClientApiError.INVALID_STATE_FOR_INTENT_ACTION,
+        -> AlertScreenEvent.AlertScreenPayload.AlertScreenEventType.INVALID_INTENT_ACTION
+
         ClientApiError.INVALID_METADATA -> AlertScreenEvent.AlertScreenPayload.AlertScreenEventType.INVALID_METADATA
         ClientApiError.INVALID_MODULE_ID -> AlertScreenEvent.AlertScreenPayload.AlertScreenEventType.INVALID_MODULE_ID
         ClientApiError.INVALID_PROJECT_ID -> AlertScreenEvent.AlertScreenPayload.AlertScreenEventType.INVALID_PROJECT_ID
