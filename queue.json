@@ -151,6 +151,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/enrol-last-duplicate-check-missing-match-after-mfid-verified",
+        "pr_url": null,
+        "reason": "Already fixed on main. The analysis says the duplicate check ignores the credential search result, but MapStepsForLastBiometricEnrolUseCase (feature/orchestrator/.../usecases/MapStepsForLastBiometricEnrolUseCase.kt) maps ExternalCredentialSearchResult.Complete.matchResults into an EnrolLastBiometricStepResult.MatchResult since 3bf2fbcccd ([MS-1426], #1648, first in v2026.2.0). removeMatcherStepIfRequired only drops matcher steps when goodMatches > 0, and goodMatches is a subset of matchResults, so the credential step always provides a non-empty MatchResult and CheckForDuplicateEnrolmentsUseCase no longer returns NO_MATCH_RESULTS on that path. The only affected version listed in the item is 2025.4.2, which predates that change.",
+        "review": null,
+        "status": "failed",
+        "summary": "No change: main already feeds MF-ID credential match results into the enrol-last duplicate check."
+      },
       "impact": "medium",
       "issue_ids": [
         "24f14b4a78c9b9d51835aceed5ac992b"
@@ -182,9 +190,10 @@
           "warning": null
         }
       ],
+      "pr_url": null,
       "root_cause": "When a multi-factor ID (external credential) search verifies a candidate, OrchestratorViewModel.removeMatcherStepIfRequired drops the matcher steps from the IDENTIFY flow. A follow-up REGISTER_LAST_BIOMETRICS therefore has no MatchResult, and with duplicateBiometricEnrolmentCheck on, CheckForDuplicateEnrolmentsUseCase returns NO_MATCH_RESULTS. Enrolment fails and MissingMatchResultException is logged (seen in the logs: 'Matcher steps removed because External Credential search verified [1] candidate(s)', then EnrolLast). main still has this path: the duplicate check ignores the credential search result. Seen on builds up to 2026.3.0+173.1; no open PR.",
       "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
-      "status": "in_progress"
+      "status": "failed"
     },
     {
       "attempts": 0,
