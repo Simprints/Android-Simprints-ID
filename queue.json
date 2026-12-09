@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -138,7 +138,7 @@
       ],
       "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds, similar volume (426 vs 419). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
