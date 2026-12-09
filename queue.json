@@ -2,15 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 1,
-      "fix": {
-        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
-        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
-        "reason": "PR #1886 on head branch crashbunny/sync-worker-cancellation-logged-as-error already exists (MERGED); fix confirmed present on main (Simber.kt:189, EventUpSyncTask.kt:179).",
-        "review": null,
-        "status": "skipped_existing",
-        "summary": "Already fixed by PR #1886 (merged): Simber skips CancellationException and EventUpSyncTask rethrows it; events persist only until a release containing it ships."
-      },
+      "attempts": 0,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -23,8 +15,8 @@
         {
           "crashlytics_issue_id": "9d98adfcb32c5f9f91ead1e93f12e219",
           "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/9d98adfcb32c5f9f91ead1e93f12e219",
-          "events_90d": 20389,
-          "events_window": 419,
+          "events_90d": 21385,
+          "events_window": 426,
           "external_owner": null,
           "files": [
             "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt",
@@ -34,7 +26,7 @@
           "impact": "medium",
           "module": "infra:logging",
           "projects": null,
-          "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds; volume similar (419 vs 375). WorkManager cancels sync workers, and their JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+          "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds, similar volume (426 vs 419). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
           "root_cause_id": "sync-worker-cancellation-logged-as-error",
           "tier": "open_non_fatal",
           "title": "b22 (Job was cancelled)",
@@ -48,8 +40,8 @@
         {
           "crashlytics_issue_id": "9cf671682a5dec83266ee9ff26fd44d8",
           "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/9cf671682a5dec83266ee9ff26fd44d8",
-          "events_90d": 1234,
-          "events_window": 23,
+          "events_90d": 1355,
+          "events_window": 80,
           "external_owner": null,
           "files": [
             "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
@@ -58,22 +50,23 @@
           "impact": "medium",
           "module": "infra:logging",
           "projects": null,
-          "root_cause": "Re-check: the same sync-worker JobCancellationException as b22/hg.q1 on 2026.3.2, similar volume (23 vs 27). PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+          "root_cause": "Re-check: the same sync-worker JobCancellationException as b22 on 2026.3.1/2026.3.2. Volume rose from 23 to 80 as more devices updated to 2026.3.x. WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
           "root_cause_id": "sync-worker-cancellation-logged-as-error",
           "tier": "open_non_fatal",
           "title": "a22 (Job was cancelled)",
-          "users_window": 11,
+          "users_window": 17,
           "verdict": "app_bug",
           "versions": [
-            "2026.3.2"
+            "2026.3.2",
+            "2026.3.1"
           ],
           "warning": null
         },
         {
           "crashlytics_issue_id": "0e77edd7d946c5332d1101b9aee1d710",
           "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/0e77edd7d946c5332d1101b9aee1d710",
-          "events_90d": 484,
-          "events_window": 17,
+          "events_90d": 510,
+          "events_window": 14,
           "external_owner": null,
           "files": [
             "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt",
@@ -83,11 +76,11 @@
           "impact": "low",
           "module": "infra:logging",
           "projects": null,
-          "root_cause": "Re-check: same 2026.3.0 build, similar volume (17 vs 12). FirebaseAuthManager.getCurrentToken times out after 10000 ms and catch (ex: Exception) reports the TimeoutCancellationException via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+          "root_cause": "Re-check: same 2026.3.0 build, similar volume (14 vs 17). FirebaseAuthManager.getCurrentToken times out after 10000 ms and the TimeoutCancellationException is reported via Simber.e. WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
           "root_cause_id": "sync-worker-cancellation-logged-as-error",
           "tier": "open_non_fatal",
           "title": "kotlinx.coroutines.TimeoutKt.TimeoutCancellationException",
-          "users_window": 16,
+          "users_window": 11,
           "verdict": "app_bug",
           "versions": [
             "2026.3.0"
@@ -97,8 +90,8 @@
         {
           "crashlytics_issue_id": "02ca2632210c8f37647cffa1a9b52347",
           "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/02ca2632210c8f37647cffa1a9b52347",
-          "events_90d": 4860,
-          "events_window": 6,
+          "events_90d": 4894,
+          "events_window": 2,
           "external_owner": null,
           "files": [
             "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
@@ -107,22 +100,22 @@
           "impact": "low",
           "module": "infra:logging",
           "projects": null,
-          "root_cause": "Re-check: the same sync-worker JobCancellationException as b22/a22, on 2026.2.1+167.1 (6 events, down from 14). PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+          "root_cause": "Re-check: the same sync-worker JobCancellationException, now with 2 events on 2026.2.0+157.1 (down from 6). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
           "root_cause_id": "sync-worker-cancellation-logged-as-error",
           "tier": "open_non_fatal",
           "title": "hg.q1 (Job was cancelled)",
-          "users_window": 4,
+          "users_window": 1,
           "verdict": "app_bug",
           "versions": [
-            "2026.2.1"
+            "2026.2.0"
           ],
           "warning": null
         },
         {
           "crashlytics_issue_id": "0552d941bebf05f77676957643d1ad90",
           "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/0552d941bebf05f77676957643d1ad90",
-          "events_90d": 350,
-          "events_window": 3,
+          "events_90d": 353,
+          "events_window": 1,
           "external_owner": null,
           "files": [
             "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
@@ -131,11 +124,11 @@
           "impact": "low",
           "module": "infra:logging",
           "projects": null,
-          "root_cause": "Re-check: the same sync-worker JobCancellationException reported via Simber.e, on the old 2025.1.0+76.1 build (3 events, 2 devices). PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+          "root_cause": "Re-check: the same sync-worker JobCancellationException on the old 2025.1.0+76.1 build (1 event). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
           "root_cause_id": "sync-worker-cancellation-logged-as-error",
           "tier": "open_non_fatal",
           "title": "S6.t0 (Job was cancelled)",
-          "users_window": 2,
+          "users_window": 1,
           "verdict": "app_bug",
           "versions": [
             "2025.1.0"
@@ -143,21 +136,49 @@
           "warning": null
         }
       ],
-      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
-      "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds; volume similar (419 vs 375). WorkManager cancels sync workers, and their JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+      "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds, similar volume (426 vs 419). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "done"
+      "status": "pending"
     },
     {
-      "attempts": 1,
-      "fix": {
-        "branch": "crashbunny/firebase-core-app-deleted-race",
-        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
-        "reason": "PR #1888 on branch crashbunny/firebase-core-app-deleted-race was merged on 2026-11-12 and its fix is on main. The remaining events come from the old 2024.1.5 build (3 events, 1 user in the window).",
-        "review": null,
-        "status": "skipped_existing",
-        "summary": "Already fixed by merged PR #1888, which synchronises getCurrentToken's getIdToken task creation with tryToDeleteCoreApp in FirebaseAuthManager"
-      },
+      "attempts": 0,
+      "impact": "medium",
+      "issue_ids": [
+        "24f14b4a78c9b9d51835aceed5ac992b"
+      ],
+      "issues": [
+        {
+          "crashlytics_issue_id": "24f14b4a78c9b9d51835aceed5ac992b",
+          "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/24f14b4a78c9b9d51835aceed5ac992b",
+          "events_90d": 233,
+          "events_window": 1,
+          "external_owner": null,
+          "files": [
+            "feature/enrol-last-biometric/src/main/java/com/simprints/feature/enrollast/screen/usecase/CheckForDuplicateEnrolmentsUseCase.kt",
+            "feature/orchestrator/src/main/java/com/simprints/feature/orchestrator/OrchestratorViewModel.kt"
+          ],
+          "forward_message": null,
+          "impact": "medium",
+          "module": "feature:enrol-last-biometric",
+          "projects": null,
+          "root_cause": "When a multi-factor ID (external credential) search verifies a candidate, OrchestratorViewModel.removeMatcherStepIfRequired drops the matcher steps from the IDENTIFY flow. A follow-up REGISTER_LAST_BIOMETRICS therefore has no MatchResult, and with duplicateBiometricEnrolmentCheck on, CheckForDuplicateEnrolmentsUseCase returns NO_MATCH_RESULTS. Enrolment fails and MissingMatchResultException is logged (seen in the logs: 'Matcher steps removed because External Credential search verified [1] candidate(s)', then EnrolLast). main still has this path: the duplicate check ignores the credential search result. Seen on builds up to 2026.3.0+173.1; no open PR.",
+          "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
+          "tier": "open_non_fatal",
+          "title": "com.simprints.feature.enrollast.screen.usecase.CheckForDuplicateEnrolmentsUseCase.invoke",
+          "users_window": 1,
+          "verdict": "app_bug",
+          "versions": [
+            "2025.4.2"
+          ],
+          "warning": null
+        }
+      ],
+      "root_cause": "When a multi-factor ID (external credential) search verifies a candidate, OrchestratorViewModel.removeMatcherStepIfRequired drops the matcher steps from the IDENTIFY flow. A follow-up REGISTER_LAST_BIOMETRICS therefore has no MatchResult, and with duplicateBiometricEnrolmentCheck on, CheckForDuplicateEnrolmentsUseCase returns NO_MATCH_RESULTS. Enrolment fails and MissingMatchResultException is logged (seen in the logs: 'Matcher steps removed because External Credential search verified [1] candidate(s)', then EnrolLast). main still has this path: the duplicate check ignores the credential search result. Seen on builds up to 2026.3.0+173.1; no open PR.",
+      "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
+      "status": "pending"
+    },
+    {
+      "attempts": 0,
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -166,7 +187,7 @@
         {
           "crashlytics_issue_id": "4cddb74671504f936037c6481d4d08d2",
           "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/4cddb74671504f936037c6481d4d08d2",
-          "events_90d": 988,
+          "events_90d": 992,
           "events_window": 3,
           "external_owner": null,
           "files": [
@@ -176,190 +197,33 @@
           "impact": "low",
           "module": "infra:auth-store",
           "projects": null,
-          "root_cause": "Re-check: unchanged verdict. FirebaseAuthManager.getCurrentToken calls into a project-specific FirebaseApp that was deleted concurrently (e.g. on sign-out), throwing IllegalStateException 'FirebaseApp was deleted'; 3 events from one device on the old 2024.1.5 build.",
+          "root_cause": "Re-check: FirebaseAuthManager.getCurrentToken uses a project FirebaseApp that is deleted concurrently, which throws 'FirebaseApp was deleted'. 3 events from one device on old builds. Fixed on main by PR #1888 (merged), which creates the token task under the core-app lock; no release contains it yet.",
           "root_cause_id": "firebase-core-app-deleted-race",
           "tier": "open_non_fatal",
           "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend",
           "users_window": 1,
           "verdict": "app_bug",
           "versions": [
+            "2025.4.2",
             "2024.1.5"
           ],
           "warning": null
         }
       ],
-      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
-      "root_cause": "Re-check: unchanged verdict. FirebaseAuthManager.getCurrentToken calls into a project-specific FirebaseApp that was deleted concurrently (e.g. on sign-out), throwing IllegalStateException 'FirebaseApp was deleted'; 3 events from one device on the old 2024.1.5 build.",
+      "root_cause": "Re-check: FirebaseAuthManager.getCurrentToken uses a project FirebaseApp that is deleted concurrently, which throws 'FirebaseApp was deleted'. 3 events from one device on old builds. Fixed on main by PR #1888 (merged), which creates the token task under the core-app lock; no release contains it yet.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "done"
-    },
-    {
-      "attempts": 1,
-      "fix": {
-        "branch": "crashbunny/mlkit-barcode-module-not-predownloaded",
-        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1943",
-        "reason": "PR #1943 on branch crashbunny/mlkit-barcode-module-not-predownloaded is already merged and its fix is present on origin/main; nothing left to do.",
-        "review": null,
-        "status": "skipped_existing",
-        "summary": "Already fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode meta-data in infra/camera AndroidManifest.xml); issue d6f876e8 is the same defect seen in 2026.3.2, which predates the fix."
-      },
-      "impact": "low",
-      "issue_ids": [
-        "d6f876e8130c1cb3fd674e6ea6902c28"
-      ],
-      "issues": [
-        {
-          "crashlytics_issue_id": "d6f876e8130c1cb3fd674e6ea6902c28",
-          "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/d6f876e8130c1cb3fd674e6ea6902c28",
-          "events_90d": 5,
-          "events_window": 2,
-          "external_owner": null,
-          "files": [
-            "infra/camera/src/main/AndroidManifest.xml"
-          ],
-          "forward_message": null,
-          "impact": "low",
-          "module": "infra:camera",
-          "projects": null,
-          "root_cause": "New issue id (2026.3.2 obfuscation) for the same defect as 3a78dfd4: the unbundled ML Kit barcode model is not downloaded at install time, so login QR scanning fails with 'Waiting for the barcode module to be downloaded' on first use. Fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode in infra/camera AndroidManifest.xml), which is not in any release tag yet.",
-          "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-          "tier": "open_non_fatal",
-          "title": "com.google.android.gms:play-services-mlkit-barcode-scanning@@18.3.1 - com.google.mlkit.vision.barcode.internal.zzo.zzc",
-          "users_window": 1,
-          "verdict": "app_bug",
-          "versions": [
-            "2026.3.2"
-          ],
-          "warning": null
-        }
-      ],
-      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1943",
-      "root_cause": "New issue id (2026.3.2 obfuscation) for the same defect as 3a78dfd4: the unbundled ML Kit barcode model is not downloaded at install time, so login QR scanning fails with 'Waiting for the barcode module to be downloaded' on first use. Fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode in infra/camera AndroidManifest.xml), which is not in any release tag yet.",
-      "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-      "status": "done"
-    },
-    {
-      "attempts": 1,
-      "fix": {
-        "branch": "crashbunny/login-check-cached-request-lost-on-process-death",
-        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1961",
-        "reason": null,
-        "review": "Three review rounds with no high/medium findings; fixed two lows (tests now round-trip saved state through a real Parcel; request removed from saved state once handled to avoid a duplicate copy), dismissed one suggestion that relied on OrchestratorViewModel's request, which is null during login.",
-        "status": "pr_opened",
-        "summary": "Keep LoginCheckViewModel's pending request and login-attempted flag in SavedStateHandle so a login result after process death returns LOGIN_NOT_COMPLETE (or proceeds) instead of showing UNEXPECTED_LOGIN_ERROR."
-      },
-      "impact": "low",
-      "issue_ids": [
-        "838c2915fb6e7dceb4f0b25f0c23e59b"
-      ],
-      "issues": [
-        {
-          "crashlytics_issue_id": "838c2915fb6e7dceb4f0b25f0c23e59b",
-          "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/838c2915fb6e7dceb4f0b25f0c23e59b",
-          "events_90d": 32,
-          "events_window": 1,
-          "external_owner": null,
-          "files": [
-            "feature/login-check/src/main/java/com/simprints/feature/logincheck/LoginCheckViewModel.kt"
-          ],
-          "forward_message": null,
-          "impact": "low",
-          "module": "feature:login-check",
-          "projects": null,
-          "root_cause": "New in window. After process death the orchestrator is restored directly onto LoginFormFragment ('Restored steps:' empty); when the user backs out (LoginNotCompleted), LoginCheckViewModel.handleLoginResult finds cachedRequest null (plain var, not saved state) and shows UNEXPECTED_LOGIN_ERROR instead of returning LOGIN_NOT_COMPLETE to the caller. Still present on main.",
-          "root_cause_id": "login-check-cached-request-lost-on-process-death",
-          "tier": "open_non_fatal",
-          "title": "com.simprints.feature.alert.screen.AlertViewModel$saveAlertEvent$1.invokeSuspend",
-          "users_window": 1,
-          "verdict": "app_bug",
-          "versions": [
-            "2026.3.2"
-          ],
-          "warning": null
-        }
-      ],
-      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1961",
-      "root_cause": "New in window. After process death the orchestrator is restored directly onto LoginFormFragment ('Restored steps:' empty); when the user backs out (LoginNotCompleted), LoginCheckViewModel.handleLoginResult finds cachedRequest null (plain var, not saved state) and shows UNEXPECTED_LOGIN_ERROR instead of returning LOGIN_NOT_COMPLETE to the caller. Still present on main.",
-      "root_cause_id": "login-check-cached-request-lost-on-process-death",
-      "status": "done"
-    },
-    {
-      "attempts": 1,
-      "fix": {
-        "branch": "crashbunny/fingerprint-capture-null-scanner-on-cleared",
-        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1962",
-        "reason": null,
-        "review": "Independent review found no concrete problems; nothing changed",
-        "status": "pr_opened",
-        "summary": "FingerprintCaptureViewModel.onCleared catches NullScannerException when disconnecting, so exiting capture without an initialised scanner no longer reports a non-fatal"
-      },
-      "impact": "low",
-      "issue_ids": [
-        "b90297a5aeaa4065406b9800f319a3d8"
-      ],
-      "issues": [
-        {
-          "crashlytics_issue_id": "b90297a5aeaa4065406b9800f319a3d8",
-          "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/b90297a5aeaa4065406b9800f319a3d8",
-          "events_90d": 83,
-          "events_window": 1,
-          "external_owner": null,
-          "files": [
-            "fingerprint/capture/src/main/java/com/simprints/fingerprint/capture/screen/FingerprintCaptureViewModel.kt"
-          ],
-          "forward_message": null,
-          "impact": "low",
-          "module": "fingerprint:capture",
-          "projects": null,
-          "root_cause": "FingerprintCaptureViewModel.onCleared calls scannerManager.scanner.disconnect() in externalScope, but ScannerManagerImpl.scanner throws NullScannerException when no scanner was ever initialised (here: scanner not paired, user exited via the refusal form); AppCoroutineExceptionHandler reports it. Window event is on 2024.1.5 but main still has the same unguarded call; harmless on exit.",
-          "root_cause_id": "fingerprint-capture-null-scanner-on-cleared",
-          "tier": "open_non_fatal",
-          "title": "com.simprints.fingerprint.infra.scanner.ScannerManagerImpl.getScanner",
-          "users_window": 1,
-          "verdict": "app_bug",
-          "versions": [
-            "2024.1.5"
-          ],
-          "warning": null
-        }
-      ],
-      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1962",
-      "root_cause": "FingerprintCaptureViewModel.onCleared calls scannerManager.scanner.disconnect() in externalScope, but ScannerManagerImpl.scanner throws NullScannerException when no scanner was ever initialised (here: scanner not paired, user exited via the refusal form); AppCoroutineExceptionHandler reports it. Window event is on 2024.1.5 but main still has the same unguarded call; harmless on exit.",
-      "root_cause_id": "fingerprint-capture-null-scanner-on-cleared",
-      "status": "done"
+      "status": "pending"
     }
   ],
-  "night_id": "2026-12-09",
-  "reported": true,
+  "night_id": "2026-12-10",
+  "reported": false,
   "triage": {
     "issues": [
       {
-        "crashlytics_issue_id": "0055b5565d49825afb5c19d78ab58fd4",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/0055b5565d49825afb5c19d78ab58fd4",
-        "events_90d": 8,
-        "events_window": 1,
-        "external_owner": null,
-        "files": [],
-        "forward_message": null,
-        "impact": "low",
-        "module": null,
-        "projects": null,
-        "root_cause": "Re-check: unchanged. One fatal RemoteServiceException on the old 2024.1.4 build (Samsung, Android 9): WorkManager's SystemForegroundService was started with startForegroundService() but did not call startForeground() in time while the app was in the background. OS-level timing on an old build; no project id in the event.",
-        "root_cause_id": "workmanager-foreground-service-start-timeout-android9",
-        "tier": "open_crash",
-        "title": "android.app.ActivityThread$H.handleMessage",
-        "users_window": 1,
-        "verdict": "noise",
-        "versions": [
-          "2024.1.4"
-        ],
-        "warning": null
-      },
-      {
         "crashlytics_issue_id": "9d98adfcb32c5f9f91ead1e93f12e219",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/9d98adfcb32c5f9f91ead1e93f12e219",
-        "events_90d": 20389,
-        "events_window": 419,
+        "events_90d": 21385,
+        "events_window": 426,
         "external_owner": null,
         "files": [
           "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt",
@@ -369,7 +233,7 @@
         "impact": "medium",
         "module": "infra:logging",
         "projects": null,
-        "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds; volume similar (419 vs 375). WorkManager cancels sync workers, and their JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+        "root_cause": "Re-check: same 2026.3.0 (+173.1/+174.1) builds, similar volume (426 vs 419). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
         "root_cause_id": "sync-worker-cancellation-logged-as-error",
         "tier": "open_non_fatal",
         "title": "b22 (Job was cancelled)",
@@ -383,19 +247,21 @@
       {
         "crashlytics_issue_id": "a50da44960bd13762948632b986d56d8",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/a50da44960bd13762948632b986d56d8",
-        "events_90d": 9271,
-        "events_window": 99,
+        "events_90d": 9706,
+        "events_window": 146,
         "external_owner": null,
-        "files": [],
+        "files": [
+          "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
+        ],
         "forward_message": null,
         "impact": "low",
-        "module": "face:capture",
+        "module": "infra:logging",
         "projects": null,
-        "root_cause": "Re-check: same 2026.3.0 builds, volume up (99 vs 49) but same mechanism. The face image analysis job is cancelled when the capture screen closes, a harmless cancellation reported as an error; the Simber CancellationException filter from PR #1886 on main suppresses it once released.",
+        "root_cause": "Re-check: unchanged, same 2026.3.0 (+173.1/+174.1) builds. Face capture's image-analysis coroutine is cancelled when the camera screen closes, and the cancellation is reported as an error; harmless, and suppressed by the Simber CancellationException filter from PR #1886 once released.",
         "root_cause_id": "face-image-analysis-cancellation-logged-as-error",
         "tier": "open_non_fatal",
         "title": "b22 (bp3 was cancelled)",
-        "users_window": 27,
+        "users_window": 39,
         "verdict": "noise",
         "versions": [
           "2026.3.0"
@@ -403,43 +269,23 @@
         "warning": null
       },
       {
-        "crashlytics_issue_id": "05ae5e1d98686e7494af8e5dd8342c03",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/05ae5e1d98686e7494af8e5dd8342c03",
-        "events_90d": 3623,
-        "events_window": 52,
-        "external_owner": null,
-        "files": [],
-        "forward_message": null,
-        "impact": "low",
-        "module": null,
-        "projects": null,
-        "root_cause": "Re-check: unchanged. All window events come from a handful of devices on the old 2024.1.5 build (mostly no Project_ID, 4 from aF5Fj1JJvk62vbAGcINU), which still reports Simber.w/debug logs as non-fatal exceptions; current Simber does not.",
-        "root_cause_id": "old-build-error-level-debug-logging",
-        "tier": "open_non_fatal",
-        "title": "com.simprints.infra.logging.Simber.w",
-        "users_window": 2,
-        "verdict": "noise",
-        "versions": [
-          "2024.1.5"
-        ],
-        "warning": null
-      },
-      {
         "crashlytics_issue_id": "6c769d7aebf3190ac83979e563e17219",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/6c769d7aebf3190ac83979e563e17219",
-        "events_90d": 530,
-        "events_window": 40,
+        "events_90d": 721,
+        "events_window": 108,
         "external_owner": null,
-        "files": [],
+        "files": [
+          "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
+        ],
         "forward_message": null,
         "impact": "low",
-        "module": "face:capture",
+        "module": "infra:logging",
         "projects": null,
-        "root_cause": "Re-check: same 2026.3.2+178.1 build, volume up (40 vs 4) as 2026.3.2 rolls out. Face image analysis job cancellation (a22/ap3 is the obfuscated name of b22/bp3); harmless, and suppressed on main by the PR #1886 Simber filter.",
+        "root_cause": "Re-check: same image-analysis cancellation as b22/bp3, obfuscated differently in 2026.3.2. Harmless; suppressed by the Simber CancellationException filter from PR #1886 once released.",
         "root_cause_id": "face-image-analysis-cancellation-logged-as-error",
         "tier": "open_non_fatal",
         "title": "a22 (ap3 was cancelled)",
-        "users_window": 10,
+        "users_window": 15,
         "verdict": "noise",
         "versions": [
           "2026.3.2"
@@ -449,8 +295,8 @@
       {
         "crashlytics_issue_id": "9cf671682a5dec83266ee9ff26fd44d8",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/9cf671682a5dec83266ee9ff26fd44d8",
-        "events_90d": 1234,
-        "events_window": 23,
+        "events_90d": 1355,
+        "events_window": 80,
         "external_owner": null,
         "files": [
           "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
@@ -459,33 +305,57 @@
         "impact": "medium",
         "module": "infra:logging",
         "projects": null,
-        "root_cause": "Re-check: the same sync-worker JobCancellationException as b22/hg.q1 on 2026.3.2, similar volume (23 vs 27). PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+        "root_cause": "Re-check: the same sync-worker JobCancellationException as b22 on 2026.3.1/2026.3.2. Volume rose from 23 to 80 as more devices updated to 2026.3.x. WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
         "root_cause_id": "sync-worker-cancellation-logged-as-error",
         "tier": "open_non_fatal",
         "title": "a22 (Job was cancelled)",
-        "users_window": 11,
+        "users_window": 17,
         "verdict": "app_bug",
         "versions": [
-          "2026.3.2"
+          "2026.3.2",
+          "2026.3.1"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "05ae5e1d98686e7494af8e5dd8342c03",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/05ae5e1d98686e7494af8e5dd8342c03",
+        "events_90d": 3676,
+        "events_window": 39,
+        "external_owner": null,
+        "files": [],
+        "forward_message": null,
+        "impact": "low",
+        "module": null,
+        "projects": null,
+        "root_cause": "Re-check: unchanged. Old builds (2024.1.5, 2022.4.6) report warning-level logs as non-fatal exceptions. There is no defect on current code, and 39 events come from a single device.",
+        "root_cause_id": "old-build-error-level-debug-logging",
+        "tier": "open_non_fatal",
+        "title": "com.simprints.infra.logging.Simber.w",
+        "users_window": 1,
+        "verdict": "noise",
+        "versions": [
+          "2024.1.5",
+          "2022.4.6"
         ],
         "warning": null
       },
       {
         "crashlytics_issue_id": "a2394bd2ba2548001d130928b4b1cd74",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/a2394bd2ba2548001d130928b4b1cd74",
-        "events_90d": 1017,
-        "events_window": 21,
+        "events_90d": 1090,
+        "events_window": 27,
         "external_owner": null,
         "files": [],
         "forward_message": null,
         "impact": "low",
         "module": "infra:camera",
         "projects": null,
-        "root_cause": "Re-check: unchanged. CameraX aborts the pending capture with 'Camera is closed' when the lifecycle stops; this is expected.",
+        "root_cause": "Re-check: unchanged, same 2026.3.0+173.1 build and similar volume. CameraX aborts a pending capture when the lifecycle stops ('Camera is closed') and the app handles it.",
         "root_cause_id": "camerax-capture-aborted-on-lifecycle-stop",
         "tier": "open_non_fatal",
         "title": "androidx.camera.core.imagecapture.TakePictureManagerImpl.abortRequests",
-        "users_window": 9,
+        "users_window": 15,
         "verdict": "noise",
         "versions": [
           "2026.3.0"
@@ -493,35 +363,33 @@
         "warning": null
       },
       {
-        "crashlytics_issue_id": "c8fb8d920f6f95a4b4cfa70fc66e8a41",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/c8fb8d920f6f95a4b4cfa70fc66e8a41",
-        "events_90d": 515,
-        "events_window": 20,
+        "crashlytics_issue_id": "2845a07a2b8a5f7f6b32fc6d505b74d0",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/2845a07a2b8a5f7f6b32fc6d505b74d0",
+        "events_90d": 742,
+        "events_window": 15,
         "external_owner": null,
-        "files": [
-          "feature/orchestrator/src/main/java/com/simprints/feature/orchestrator/usecases/steps/FallbackToCommCareDataSourceIfNeededUseCase.kt"
-        ],
+        "files": [],
         "forward_message": null,
         "impact": "low",
-        "module": "feature:orchestrator",
+        "module": "infra:auth-store",
         "projects": null,
-        "root_cause": "Re-check: same mechanism, volume up (20 vs 1) from the CommCare project aF5Fj1JJvk62vbAGcINU. A deliberate visibility log ('Fallback to CommCare just-in-time reading') recorded as a non-fatal; expected behaviour.",
-        "root_cause_id": "commcare-fallback-visibility-warning",
+        "root_cause": "Re-check: unchanged. Firebase Auth token refresh fails with a network error (connection reset), which is a handled network blip.",
+        "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
         "tier": "open_non_fatal",
-        "title": "com.simprints.feature.orchestrator.usecases.steps.FallbackToCommCareDataSourceIfNeededUseCase.shouldFallbackToCommCareDataSource",
-        "users_window": 13,
+        "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
+        "users_window": 10,
         "verdict": "noise",
         "versions": [
-          "2026.3.2",
-          "2026.3.0"
+          "2026.3.0",
+          "2026.3.1"
         ],
         "warning": null
       },
       {
         "crashlytics_issue_id": "0e77edd7d946c5332d1101b9aee1d710",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/0e77edd7d946c5332d1101b9aee1d710",
-        "events_90d": 484,
-        "events_window": 17,
+        "events_90d": 510,
+        "events_window": 14,
         "external_owner": null,
         "files": [
           "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt",
@@ -531,12 +399,34 @@
         "impact": "low",
         "module": "infra:logging",
         "projects": null,
-        "root_cause": "Re-check: same 2026.3.0 build, similar volume (17 vs 12). FirebaseAuthManager.getCurrentToken times out after 10000 ms and catch (ex: Exception) reports the TimeoutCancellationException via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
+        "root_cause": "Re-check: same 2026.3.0 build, similar volume (14 vs 17). FirebaseAuthManager.getCurrentToken times out after 10000 ms and the TimeoutCancellationException is reported via Simber.e. WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
         "root_cause_id": "sync-worker-cancellation-logged-as-error",
         "tier": "open_non_fatal",
         "title": "kotlinx.coroutines.TimeoutKt.TimeoutCancellationException",
-        "users_window": 16,
+        "users_window": 11,
         "verdict": "app_bug",
+        "versions": [
+          "2026.3.0"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "f4b017e01c0d71ee866047c4e2d712c1",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/f4b017e01c0d71ee866047c4e2d712c1",
+        "events_90d": 270,
+        "events_window": 9,
+        "external_owner": null,
+        "files": [],
+        "forward_message": null,
+        "impact": "low",
+        "module": "infra:camera",
+        "projects": null,
+        "root_cause": "Re-check: unchanged. A high-resolution capture is requested after CameraX unbinds the use case ('Not bound to a valid Camera'), and the app handles the error.",
+        "root_cause_id": "camerax-high-res-capture-after-unbind",
+        "tier": "open_non_fatal",
+        "title": "androidx.camera.core.ImageCapture.sendInvalidCameraError",
+        "users_window": 8,
+        "verdict": "noise",
         "versions": [
           "2026.3.0"
         ],
@@ -545,145 +435,31 @@
       {
         "crashlytics_issue_id": "e36a354f7f859092470e039455d10e7f",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/e36a354f7f859092470e039455d10e7f",
-        "events_90d": 3143,
-        "events_window": 13,
+        "events_90d": 3148,
+        "events_window": 4,
         "external_owner": null,
         "files": [],
         "forward_message": null,
         "impact": "low",
-        "module": null,
+        "module": "infra:auth-store",
         "projects": null,
-        "root_cause": "Re-check: background workers run while signed out and throw RemoteDbNotSignedInException; 13 events from a single user (2026.3.0 and 2024.1.5). Long-standing and harmless, volume driven by one device.",
+        "root_cause": "Re-check: unchanged. A background worker asks for a token while the device is signed out and gets RemoteDbNotSignedInException; this is expected.",
         "root_cause_id": "worker-runs-while-signed-out",
         "tier": "open_non_fatal",
         "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend",
         "users_window": 1,
         "verdict": "noise",
         "versions": [
+          "2024.1.5",
           "2026.3.0",
-          "2024.1.5"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "02ca2632210c8f37647cffa1a9b52347",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/02ca2632210c8f37647cffa1a9b52347",
-        "events_90d": 4860,
-        "events_window": 6,
-        "external_owner": null,
-        "files": [
-          "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
-        ],
-        "forward_message": null,
-        "impact": "low",
-        "module": "infra:logging",
-        "projects": null,
-        "root_cause": "Re-check: the same sync-worker JobCancellationException as b22/a22, on 2026.2.1+167.1 (6 events, down from 14). PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
-        "root_cause_id": "sync-worker-cancellation-logged-as-error",
-        "tier": "open_non_fatal",
-        "title": "hg.q1 (Job was cancelled)",
-        "users_window": 4,
-        "verdict": "app_bug",
-        "versions": [
-          "2026.2.1"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "f4b017e01c0d71ee866047c4e2d712c1",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/f4b017e01c0d71ee866047c4e2d712c1",
-        "events_90d": 254,
-        "events_window": 6,
-        "external_owner": null,
-        "files": [],
-        "forward_message": null,
-        "impact": "low",
-        "module": "infra:camera",
-        "projects": null,
-        "root_cause": "Re-check: unchanged. A high-resolution capture is requested after the CameraX use case was unbound as the screen closed; harmless.",
-        "root_cause_id": "camerax-high-res-capture-after-unbind",
-        "tier": "open_non_fatal",
-        "title": "androidx.camera.core.ImageCapture.sendInvalidCameraError",
-        "users_window": 4,
-        "verdict": "noise",
-        "versions": [
-          "2026.3.0"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "97d5fc613b1b573a93d15b941152c678",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/97d5fc613b1b573a93d15b941152c678",
-        "events_90d": 1400,
-        "events_window": 5,
-        "external_owner": null,
-        "files": [],
-        "forward_message": null,
-        "impact": "low",
-        "module": null,
-        "projects": null,
-        "root_cause": "Re-check: unchanged. A Firebase Auth token refresh fails with a network error ('Software caused connection abort') on 2025.2.x, a handled connectivity blip.",
-        "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
-        "tier": "open_non_fatal",
-        "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
-        "users_window": 5,
-        "verdict": "noise",
-        "versions": [
-          "2025.2.1",
-          "2025.2.0"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "2845a07a2b8a5f7f6b32fc6d505b74d0",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/2845a07a2b8a5f7f6b32fc6d505b74d0",
-        "events_90d": 714,
-        "events_window": 4,
-        "external_owner": null,
-        "files": [],
-        "forward_message": null,
-        "impact": "low",
-        "module": null,
-        "projects": null,
-        "root_cause": "Re-check: unchanged. A Firebase Auth token refresh fails with a network error ('Connection reset'), a handled connectivity blip.",
-        "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
-        "tier": "open_non_fatal",
-        "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
-        "users_window": 3,
-        "verdict": "noise",
-        "versions": [
-          "2026.3.0"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "0552d941bebf05f77676957643d1ad90",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/0552d941bebf05f77676957643d1ad90",
-        "events_90d": 350,
-        "events_window": 3,
-        "external_owner": null,
-        "files": [
-          "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
-        ],
-        "forward_message": null,
-        "impact": "low",
-        "module": "infra:logging",
-        "projects": null,
-        "root_cause": "Re-check: the same sync-worker JobCancellationException reported via Simber.e, on the old 2025.1.0+76.1 build (3 events, 2 devices). PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it; no release tag contains it yet (v2026.3.2 was cut without it), so events continue until the next release ships.",
-        "root_cause_id": "sync-worker-cancellation-logged-as-error",
-        "tier": "open_non_fatal",
-        "title": "S6.t0 (Job was cancelled)",
-        "users_window": 2,
-        "verdict": "app_bug",
-        "versions": [
-          "2025.1.0"
+          "2024.1.4"
         ],
         "warning": null
       },
       {
         "crashlytics_issue_id": "4cddb74671504f936037c6481d4d08d2",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/4cddb74671504f936037c6481d4d08d2",
-        "events_90d": 988,
+        "events_90d": 992,
         "events_window": 3,
         "external_owner": null,
         "files": [
@@ -693,21 +469,94 @@
         "impact": "low",
         "module": "infra:auth-store",
         "projects": null,
-        "root_cause": "Re-check: unchanged verdict. FirebaseAuthManager.getCurrentToken calls into a project-specific FirebaseApp that was deleted concurrently (e.g. on sign-out), throwing IllegalStateException 'FirebaseApp was deleted'; 3 events from one device on the old 2024.1.5 build.",
+        "root_cause": "Re-check: FirebaseAuthManager.getCurrentToken uses a project FirebaseApp that is deleted concurrently, which throws 'FirebaseApp was deleted'. 3 events from one device on old builds. Fixed on main by PR #1888 (merged), which creates the token task under the core-app lock; no release contains it yet.",
         "root_cause_id": "firebase-core-app-deleted-race",
         "tier": "open_non_fatal",
         "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend",
         "users_window": 1,
         "verdict": "app_bug",
         "versions": [
+          "2025.4.2",
           "2024.1.5"
         ],
         "warning": null
       },
       {
-        "crashlytics_issue_id": "31b48f11352ff6771d34c57755604381",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/31b48f11352ff6771d34c57755604381",
-        "events_90d": 35,
+        "crashlytics_issue_id": "97d5fc613b1b573a93d15b941152c678",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/97d5fc613b1b573a93d15b941152c678",
+        "events_90d": 1406,
+        "events_window": 3,
+        "external_owner": null,
+        "files": [],
+        "forward_message": null,
+        "impact": "low",
+        "module": "infra:auth-store",
+        "projects": null,
+        "root_cause": "Re-check: unchanged. Firebase Auth token refresh network error ('Software caused connection abort') on older builds.",
+        "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
+        "tier": "open_non_fatal",
+        "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
+        "users_window": 1,
+        "verdict": "noise",
+        "versions": [
+          "2025.2.1",
+          "2025.2.0"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "c8fb8d920f6f95a4b4cfa70fc66e8a41",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/c8fb8d920f6f95a4b4cfa70fc66e8a41",
+        "events_90d": 535,
+        "events_window": 3,
+        "external_owner": null,
+        "files": [
+          "feature/orchestrator/src/main/java/com/simprints/feature/orchestrator/usecases/steps/FallbackToCommCareDataSourceIfNeededUseCase.kt"
+        ],
+        "forward_message": null,
+        "impact": "low",
+        "module": "feature:orchestrator",
+        "projects": null,
+        "root_cause": "Re-check: unchanged. FallbackToCommCareDataSourceIfNeededUseCase intentionally logs a visibility exception when it falls back to CommCare just-in-time reading.",
+        "root_cause_id": "commcare-fallback-visibility-warning",
+        "tier": "open_non_fatal",
+        "title": "com.simprints.feature.orchestrator.usecases.steps.FallbackToCommCareDataSourceIfNeededUseCase.shouldFallbackToCommCareDataSource",
+        "users_window": 3,
+        "verdict": "noise",
+        "versions": [
+          "2026.3.2",
+          "2026.3.0"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "02ca2632210c8f37647cffa1a9b52347",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/02ca2632210c8f37647cffa1a9b52347",
+        "events_90d": 4894,
+        "events_window": 2,
+        "external_owner": null,
+        "files": [
+          "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
+        ],
+        "forward_message": null,
+        "impact": "low",
+        "module": "infra:logging",
+        "projects": null,
+        "root_cause": "Re-check: the same sync-worker JobCancellationException, now with 2 events on 2026.2.0+157.1 (down from 6). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
+        "root_cause_id": "sync-worker-cancellation-logged-as-error",
+        "tier": "open_non_fatal",
+        "title": "hg.q1 (Job was cancelled)",
+        "users_window": 1,
+        "verdict": "app_bug",
+        "versions": [
+          "2026.2.0"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "8f98c0454bad0c2b8267ffd2d38f77d3",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/8f98c0454bad0c2b8267ffd2d38f77d3",
+        "events_90d": 2,
         "events_window": 2,
         "external_owner": null,
         "files": [],
@@ -715,97 +564,232 @@
         "impact": "low",
         "module": null,
         "projects": null,
-        "root_cause": "Re-check: unchanged. After the user opens the exit form from the face PreparationFragment and returns, the recreated controller cannot navigate Preparation -> LiveFeedback and navigateIfPossible logs 'Navigation not possible'; the flow recovers. Low volume.",
-        "root_cause_id": "fingerprint-reconnect-navigation-after-exit-form",
+        "root_cause": "Vero 2 scanner command sent before Scanner::connect() (NotConnectedException in ScannerWrapperV2.setUiIdle). 2 events from one session on the 4-year-old 2022.4.6 build (SM-X700, project aF5Fj1JJvk62vbAGcINU). That scanner wrapper has since been rewritten, so there is too little signal to act on; see 86e0b8e05d7a9e7ea82772c765571d72 for the outdated-build follow-up.",
+        "root_cause_id": "old-build-vero2-command-before-connect",
         "tier": "open_non_fatal",
-        "title": "com.simprints.infra.uibase.navigation.NavigationResultExtKt.navigateIfPossible",
-        "users_window": 2,
+        "title": "com.simprints.fingerprint.scanner.wrapper.ScannerWrapperV2.setUiIdle",
+        "users_window": 1,
         "verdict": "noise",
         "versions": [
-          "2026.3.2"
+          "2022.4.6"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "da618680ebf6d7d980fa306bed959ee8",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/da618680ebf6d7d980fa306bed959ee8",
+        "events_90d": 1475,
+        "events_window": 2,
+        "external_owner": null,
+        "files": [],
+        "forward_message": null,
+        "impact": "low",
+        "module": null,
+        "projects": null,
+        "root_cause": "Re-check: unchanged. The legacy Firebase Storage image upload fails to get an upload URL on a network failure, and the retry is handled.",
+        "root_cause_id": "legacy-firebase-storage-upload-network-failure",
+        "tier": "open_non_fatal",
+        "title": "com.google.firebase.storage.UploadTask.shouldContinue",
+        "users_window": 1,
+        "verdict": "noise",
+        "versions": [
+          "2025.4.2"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "0552d941bebf05f77676957643d1ad90",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/0552d941bebf05f77676957643d1ad90",
+        "events_90d": 353,
+        "events_window": 1,
+        "external_owner": null,
+        "files": [
+          "infra/logging/src/main/java/com/simprints/infra/logging/Simber.kt"
+        ],
+        "forward_message": null,
+        "impact": "low",
+        "module": "infra:logging",
+        "projects": null,
+        "root_cause": "Re-check: the same sync-worker JobCancellationException on the old 2025.1.0+76.1 build (1 event). WorkManager cancels sync workers and the resulting JobCancellationException is caught and reported via Simber.e. PR #1886 (merged to main 2026-11-12) makes Simber skip CancellationException and EventUpSyncTask rethrow it, but no release tag contains it yet (latest tag v2026.3.2 predates it), so events continue until the next release ships.",
+        "root_cause_id": "sync-worker-cancellation-logged-as-error",
+        "tier": "open_non_fatal",
+        "title": "S6.t0 (Job was cancelled)",
+        "users_window": 1,
+        "verdict": "app_bug",
+        "versions": [
+          "2025.1.0"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "24f14b4a78c9b9d51835aceed5ac992b",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/24f14b4a78c9b9d51835aceed5ac992b",
+        "events_90d": 233,
+        "events_window": 1,
+        "external_owner": null,
+        "files": [
+          "feature/enrol-last-biometric/src/main/java/com/simprints/feature/enrollast/screen/usecase/CheckForDuplicateEnrolmentsUseCase.kt",
+          "feature/orchestrator/src/main/java/com/simprints/feature/orchestrator/OrchestratorViewModel.kt"
+        ],
+        "forward_message": null,
+        "impact": "medium",
+        "module": "feature:enrol-last-biometric",
+        "projects": null,
+        "root_cause": "When a multi-factor ID (external credential) search verifies a candidate, OrchestratorViewModel.removeMatcherStepIfRequired drops the matcher steps from the IDENTIFY flow. A follow-up REGISTER_LAST_BIOMETRICS therefore has no MatchResult, and with duplicateBiometricEnrolmentCheck on, CheckForDuplicateEnrolmentsUseCase returns NO_MATCH_RESULTS. Enrolment fails and MissingMatchResultException is logged (seen in the logs: 'Matcher steps removed because External Credential search verified [1] candidate(s)', then EnrolLast). main still has this path: the duplicate check ignores the credential search result. Seen on builds up to 2026.3.0+173.1; no open PR.",
+        "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
+        "tier": "open_non_fatal",
+        "title": "com.simprints.feature.enrollast.screen.usecase.CheckForDuplicateEnrolmentsUseCase.invoke",
+        "users_window": 1,
+        "verdict": "app_bug",
+        "versions": [
+          "2025.4.2"
         ],
         "warning": null
       },
       {
         "crashlytics_issue_id": "3036d989a965fd16488e1217e61fa1c7",
         "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/3036d989a965fd16488e1217e61fa1c7",
-        "events_90d": 377,
-        "events_window": 2,
+        "events_90d": 383,
+        "events_window": 1,
         "external_owner": "partner",
-        "files": [],
-        "forward_message": "SID is rejecting some 'confirm identity' requests from the DHIS2 app (org.simprints.dhis2) because they arrive without a selected person ID.\nLong-running issue (377 events in 90 days); 2 events in the last 24h on SID 2026.3.0, project q3g2oCFr45hdfflPwF4M.\nIt happens 30-60 s after a completed identification, so the confirmation of who was picked is lost.\nMobile squad view: SID behaves correctly; the calling app's confirm request is incomplete.\nAsk: please have the DHIS2 integration always send the selected GUID, or 'none_selected' when no match was chosen, in the confirm-identity callout.\nCrashlytics: https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/3036d989a965fd16488e1217e61fa1c7",
+        "files": [
+          "feature/client-api/src/main/java/com/simprints/feature/clientapi/mappers/request/validators/ConfirmIdentityValidator.kt"
+        ],
+        "forward_message": "The DHIS2 app (org.simprints.dhis2) sent SID an identity-confirmation request with no selected person ID, and SID rejected it as invalid. There was 1 event in the last 24h (383 in the last 90 days), from project q3g2oCFr45hdfflPwF4M on SID 2026.3.0. SID is working as designed. The integration should always send the selected GUID, or 'none_selected' when no match was chosen. Please pass this to the DHIS2 integration team. https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/3036d989a965fd16488e1217e61fa1c7",
         "impact": "low",
-        "module": "feature:client-api",
+        "module": null,
         "projects": [
           {
-            "events": 2,
+            "events": 1,
             "project_id": "q3g2oCFr45hdfflPwF4M",
             "versions": [
               "2026.3.0"
             ]
           }
         ],
-        "root_cause": "Re-check: unchanged. The calling app (org.simprints.dhis2) sends a CONFIRM_IDENTITY request without a selected GUID ~30-60 s after a completed IDENTIFY, and ConfirmIdentityValidator correctly rejects it with InvalidRequestException.",
+        "root_cause": "Re-check: unchanged. The calling app (org.simprints.dhis2) sends CONFIRM_IDENTITY without a selected GUID, and ConfirmIdentityValidator correctly rejects it as an invalid request.",
         "root_cause_id": "calling-app-invalid-confirm-request",
         "tier": "open_non_fatal",
         "title": "com.simprints.feature.clientapi.mappers.request.validators.ConfirmIdentityValidator.validateSelectedGuid",
-        "users_window": 2,
+        "users_window": 1,
         "verdict": "external",
         "versions": [
           "2026.3.0"
         ],
-        "warning": "The DHIS2 integration (org.simprints.dhis2) should always pass the selected GUID (or 'none_selected') in confirm-identity callouts."
+        "warning": "Ask the DHIS2 integration to always include the selected GUID (or 'none_selected') in CONFIRM_IDENTITY callouts."
       },
       {
-        "crashlytics_issue_id": "d6f876e8130c1cb3fd674e6ea6902c28",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/d6f876e8130c1cb3fd674e6ea6902c28",
-        "events_90d": 5,
-        "events_window": 2,
-        "external_owner": null,
-        "files": [
-          "infra/camera/src/main/AndroidManifest.xml"
-        ],
-        "forward_message": null,
-        "impact": "low",
-        "module": "infra:camera",
-        "projects": null,
-        "root_cause": "New issue id (2026.3.2 obfuscation) for the same defect as 3a78dfd4: the unbundled ML Kit barcode model is not downloaded at install time, so login QR scanning fails with 'Waiting for the barcode module to be downloaded' on first use. Fixed on main by merged PR #1943 (com.google.mlkit.vision.DEPENDENCIES=barcode in infra/camera AndroidManifest.xml), which is not in any release tag yet.",
-        "root_cause_id": "mlkit-barcode-module-not-predownloaded",
-        "tier": "open_non_fatal",
-        "title": "com.google.android.gms:play-services-mlkit-barcode-scanning@@18.3.1 - com.google.mlkit.vision.barcode.internal.zzo.zzc",
-        "users_window": 1,
-        "verdict": "app_bug",
-        "versions": [
-          "2026.3.2"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "f4d996f8d86c76734f04337029b22a24",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/f4d996f8d86c76734f04337029b22a24",
-        "events_90d": 35,
-        "events_window": 2,
+        "crashlytics_issue_id": "315d257c4dc34255d99032683d4f862c",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/315d257c4dc34255d99032683d4f862c",
+        "events_90d": 3675,
+        "events_window": 1,
         "external_owner": null,
         "files": [],
         "forward_message": null,
         "impact": "low",
-        "module": "infra:camera",
+        "module": "infra:auth-store",
         "projects": null,
-        "root_cause": "Re-check: unchanged. CameraX 'Camera is closed' abort when the activity stops, surfaced via BaseActivity.onStop; expected.",
-        "root_cause_id": "camerax-capture-aborted-on-lifecycle-stop",
+        "root_cause": "Re-check: unchanged. Firebase Auth token refresh network error on the older 2025.4.2 build.",
+        "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
         "tier": "open_non_fatal",
-        "title": "com.simprints.core.tools.activity.BaseActivity.onStop",
-        "users_window": 2,
+        "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
+        "users_window": 1,
         "verdict": "noise",
         "versions": [
-          "2026.3.0"
+          "2025.4.2"
         ],
         "warning": null
       },
       {
-        "crashlytics_issue_id": "1e397ff40fcf20f006fc93041dc683da",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/1e397ff40fcf20f006fc93041dc683da",
-        "events_90d": 27,
+        "crashlytics_issue_id": "86e0b8e05d7a9e7ea82772c765571d72",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/86e0b8e05d7a9e7ea82772c765571d72",
+        "events_90d": 1,
+        "events_window": 1,
+        "external_owner": "delivery",
+        "files": [],
+        "forward_message": "At least one Samsung SM-X700 tablet in project aF5Fj1JJvk62vbAGcINU is still running SID 2021.3.0, and another install on the same model runs 2022.4.6. On 9 Dec the 2021.3.0 install failed a secure connection to the Simprints server, so it probably cannot sync records. The same devices also logged scanner errors fixed long ago. This is not a current app bug: these builds are 4-5 years old. Ask: please find these devices, update them to the latest SID release, and confirm that pending data has synced. https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/86e0b8e05d7a9e7ea82772c765571d72",
+        "impact": "low",
+        "module": null,
+        "projects": [
+          {
+            "events": 1,
+            "project_id": "aF5Fj1JJvk62vbAGcINU",
+            "versions": [
+              "2021.3.0"
+            ]
+          }
+        ],
+        "root_cause": "A device on the 5-year-old SID 2021.3.0 build fails TLS to the backend ('Trust anchor for certification path not found'), so it probably cannot sync at all. The same Samsung SM-X700 devices in project aF5Fj1JJvk62vbAGcINU also report old-build scanner errors (f66f8cd8ce68ca1c832968b608589c98 on 2021.3.0, 8f98c0454bad0c2b8267ffd2d38f77d3 on 2022.4.6). Updating the app fixes this; current code is not affected.",
+        "root_cause_id": "outdated-app-build-in-field",
+        "tier": "open_non_fatal",
+        "title": "com.simprints.id.network.DefaultOkHttpClientBuilder$buildVersionInterceptor$$inlined$invoke$1.intercept",
+        "users_window": 1,
+        "verdict": "external",
+        "versions": [
+          "2021.3.0"
+        ],
+        "warning": "Find and update the device(s) in project aF5Fj1JJvk62vbAGcINU still running SID 2021.3.0/2022.4.6 to the current release, and check that they have synced their data."
+      },
+      {
+        "crashlytics_issue_id": "9d8780706fbbd4d2fc9483face1365e8",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/9d8780706fbbd4d2fc9483face1365e8",
+        "events_90d": 118,
+        "events_window": 1,
+        "external_owner": null,
+        "files": [
+          "infra/ui-base/src/main/java/com/simprints/infra/uibase/navigation/NavigationResultExt.kt"
+        ],
+        "forward_message": null,
+        "impact": "low",
+        "module": "infra:ui-base",
+        "projects": null,
+        "root_cause": "navigateIfPossible in infra/ui-base NavigationResultExt.kt intentionally skips a navigation from FingerprintCaptureFragment to OrchestratorFragment when the fragment is no longer current, and logs a warning. Older builds (2025.x) report that warning as a non-fatal. The guard works as intended; on main the same warning surfaces under 31b48f11352ff6771d34c57755604381.",
+        "root_cause_id": "fingerprint-reconnect-navigation-after-exit-form",
+        "tier": "open_non_fatal",
+        "title": "com.simprints.infra.logging.Simber.w",
+        "users_window": 1,
+        "verdict": "noise",
+        "versions": [
+          "2025.2.1"
+        ],
+        "warning": null
+      },
+      {
+        "crashlytics_issue_id": "af7ee95841284372e27d3522979f6960",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/af7ee95841284372e27d3522979f6960",
+        "events_90d": 1524,
+        "events_window": 1,
+        "external_owner": "partner",
+        "files": [
+          "feature/client-api/src/main/java/com/simprints/feature/clientapi/mappers/request/validators/ConfirmIdentityValidator.kt"
+        ],
+        "forward_message": "The eCHIS Ethiopia CommCare app sent SID an identity-confirmation request for a session where no identification was completed, and SID rejected it as invalid. There was 1 event in the last 24h (1,524 in the last 90 days), from project aF5Fj1JJvk62vbAGcINU on SID 2026.3.2. SID is working as designed. The CommCare form likely reuses a stale or wrong session ID, or confirms without a prior identification. Please ask the partner to send confirmations only with the session ID returned by a completed identification. https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/af7ee95841284372e27d3522979f6960",
+        "impact": "low",
+        "module": null,
+        "projects": [
+          {
+            "events": 1,
+            "project_id": "aF5Fj1JJvk62vbAGcINU",
+            "versions": [
+              "2026.3.2"
+            ]
+          }
+        ],
+        "root_cause": "Re-check: unchanged. CommCare (org.commcare.dalvik.echisethiopia) sends CONFIRM_IDENTITY for a session with no identification callback, and ConfirmIdentityValidator correctly rejects it.",
+        "root_cause_id": "calling-app-invalid-confirm-request",
+        "tier": "open_non_fatal",
+        "title": "com.simprints.feature.clientapi.mappers.request.validators.ConfirmIdentityValidator.validateSessionEvents",
+        "users_window": 1,
+        "verdict": "external",
+        "versions": [
+          "2026.3.2"
+        ],
+        "warning": "Ask the eCHIS Ethiopia CommCare app to send CONFIRM_IDENTITY only with the session ID returned by a completed SID identification."
+      },
+      {
+        "crashlytics_issue_id": "f66f8cd8ce68ca1c832968b608589c98",
+        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/f66f8cd8ce68ca1c832968b608589c98",
+        "events_90d": 1,
         "events_window": 1,
         "external_owner": null,
         "files": [],
@@ -813,91 +797,21 @@
         "impact": "low",
         "module": null,
         "projects": null,
-        "root_cause": "Re-check: unchanged. 'database is locked' on the legacy SQLCipher event DB from one Huawei Android 6 device on the old 2024.1.5 build; the event DB stack has since been reworked.",
-        "root_cause_id": "old-build-legacy-sqlcipher-event-db-locked",
+        "root_cause": "The Vero 2 scanner did not respond within 5000 ms, and the error was surfaced as an undeliverable RxJava exception on the 5-year-old 2021.3.0 build (SM-X700, project aF5Fj1JJvk62vbAGcINU). That code has been replaced, so this is not actionable; the outdated device is tracked under 86e0b8e05d7a9e7ea82772c765571d72.",
+        "root_cause_id": "old-build-vero2-scanner-response-timeout",
         "tier": "open_non_fatal",
-        "title": "com.simprints.infra.events.event.local.SessionScopeRoomDao_Impl$8.call",
+        "title": "com.simprints.fingerprintscanner.v2.scanner.errorhandler.ResponseErrorHandler.wrapExceptionsIfNecessary$lambda-3",
         "users_window": 1,
         "verdict": "noise",
         "versions": [
-          "2024.1.5"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "33367b2790f3ed9b97166303ff9105a0",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/33367b2790f3ed9b97166303ff9105a0",
-        "events_90d": 12,
-        "events_window": 1,
-        "external_owner": null,
-        "files": [],
-        "forward_message": null,
-        "impact": "low",
-        "module": null,
-        "projects": null,
-        "root_cause": "New in window. A test user (project aF5Fj1JJvk62vbAGcINU, CommCare REGISTER callout) submitted wrong credentials on the login form; the backend rejected them (AuthRequestInvalidCredentialsException, 'Sign in reason - BadCredentials') and the user signed in successfully after rescanning the QR code. The error is handled and shown to the user.",
-        "root_cause_id": "login-invalid-credentials-user-error",
-        "tier": "open_non_fatal",
-        "title": "com.simprints.infra.authlogic.authenticator.remote.AuthenticationRemoteDataSource.requestAuthToken",
-        "users_window": 1,
-        "verdict": "noise",
-        "versions": [
-          "2026.3.2"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "838c2915fb6e7dceb4f0b25f0c23e59b",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/838c2915fb6e7dceb4f0b25f0c23e59b",
-        "events_90d": 32,
-        "events_window": 1,
-        "external_owner": null,
-        "files": [
-          "feature/login-check/src/main/java/com/simprints/feature/logincheck/LoginCheckViewModel.kt"
-        ],
-        "forward_message": null,
-        "impact": "low",
-        "module": "feature:login-check",
-        "projects": null,
-        "root_cause": "New in window. After process death the orchestrator is restored directly onto LoginFormFragment ('Restored steps:' empty); when the user backs out (LoginNotCompleted), LoginCheckViewModel.handleLoginResult finds cachedRequest null (plain var, not saved state) and shows UNEXPECTED_LOGIN_ERROR instead of returning LOGIN_NOT_COMPLETE to the caller. Still present on main.",
-        "root_cause_id": "login-check-cached-request-lost-on-process-death",
-        "tier": "open_non_fatal",
-        "title": "com.simprints.feature.alert.screen.AlertViewModel$saveAlertEvent$1.invokeSuspend",
-        "users_window": 1,
-        "verdict": "app_bug",
-        "versions": [
-          "2026.3.2"
-        ],
-        "warning": null
-      },
-      {
-        "crashlytics_issue_id": "b90297a5aeaa4065406b9800f319a3d8",
-        "crashlytics_url": "https://console.firebase.google.com/project/simprints-152315/crashlytics/app/android:com.simprints.id/issues/b90297a5aeaa4065406b9800f319a3d8",
-        "events_90d": 83,
-        "events_window": 1,
-        "external_owner": null,
-        "files": [
-          "fingerprint/capture/src/main/java/com/simprints/fingerprint/capture/screen/FingerprintCaptureViewModel.kt"
-        ],
-        "forward_message": null,
-        "impact": "low",
-        "module": "fingerprint:capture",
-        "projects": null,
-        "root_cause": "FingerprintCaptureViewModel.onCleared calls scannerManager.scanner.disconnect() in externalScope, but ScannerManagerImpl.scanner throws NullScannerException when no scanner was ever initialised (here: scanner not paired, user exited via the refusal form); AppCoroutineExceptionHandler reports it. Window event is on 2024.1.5 but main still has the same unguarded call; harmless on exit.",
-        "root_cause_id": "fingerprint-capture-null-scanner-on-cleared",
-        "tier": "open_non_fatal",
-        "title": "com.simprints.fingerprint.infra.scanner.ScannerManagerImpl.getScanner",
-        "users_window": 1,
-        "verdict": "app_bug",
-        "versions": [
-          "2024.1.5"
+          "2021.3.0"
         ],
         "warning": null
       }
     ],
     "tiers": [
       {
-        "scanned": 1,
+        "scanned": 0,
         "tier": "open_crash"
       },
       {
@@ -905,7 +819,7 @@
         "tier": "open_anr"
       },
       {
-        "scanned": 23,
+        "scanned": 24,
         "tier": "open_non_fatal"
       },
       {
@@ -923,6 +837,6 @@
     ]
   },
   "weekly_limit_hit": false,
-  "window_end": "2026-12-08T22:05:47Z",
-  "window_start": "2026-12-07T22:06:45Z"
+  "window_end": "2026-12-09T22:08:06Z",
+  "window_start": "2026-12-08T22:05:47Z"
 }
