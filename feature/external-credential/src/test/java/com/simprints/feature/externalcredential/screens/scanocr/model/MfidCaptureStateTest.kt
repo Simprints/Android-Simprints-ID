@@ -71,7 +71,6 @@ internal class MfidCaptureStateTest {
 
     private fun config(readFaydaBarcode: Boolean) = OcrConfig(
         useHighRes = false,
-        keepHighResDetail = false,
         capturesRequired = 3,
         readFaydaBarcode = readFaydaBarcode,
     )
