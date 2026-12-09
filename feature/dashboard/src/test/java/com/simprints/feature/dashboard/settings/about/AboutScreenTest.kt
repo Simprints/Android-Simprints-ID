@@ -606,15 +606,15 @@ class AboutScreenTest : ComposeTestRuleHelpers {
                     if (isComposed()) {
                         AboutScreen(
                             onNavigateUp = { upClicks++ },
+                            onNavigateToLogoutSync = { shellCalls += "logoutSync" },
                             actions = AboutShellActions(
                                 packageVersionName = VERSION,
                                 deviceId = DEVICE_ID,
                                 onShowPasswordDialog = { password, key -> shellCalls += "password:$password:$key" },
-                                onNavigateToLogoutSync = { shellCalls += "logoutSync" },
                                 onNavigateToTroubleshooting = { shellCalls += "troubleshooting" },
                                 onCopyDeviceId = { shellCalls += "copyDeviceId" },
+                                passwordUnlocks = passwordUnlocks,
                             ),
-                            passwordUnlocks = passwordUnlocks,
                             viewModel = viewModel,
                         )
                     }

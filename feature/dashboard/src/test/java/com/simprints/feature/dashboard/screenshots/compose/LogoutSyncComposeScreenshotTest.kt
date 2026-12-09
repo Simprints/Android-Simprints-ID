@@ -10,11 +10,12 @@ import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiState
 import com.simprints.feature.dashboard.screenshots.SYNC_INFO_PRE_LOGOUT_IN_PROGRESS
 import com.simprints.feature.dashboard.screenshots.SYNC_INFO_PRE_LOGOUT_READY
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoContent
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.infra.composecommon.SimComposeRoot
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +81,7 @@ class LogoutSyncComposeScreenshotTest {
                             popup = null,
                             onAction = {},
                             onPopupChange = {},
+                            onOpenStandaloneSyncInfo = {},
                             actions = NO_SYNC_ACTIONS,
                         )
                     },
@@ -94,13 +96,12 @@ class LogoutSyncComposeScreenshotTest {
     }
 
     private companion object {
-        val NO_SYNC_ACTIONS = SyncInfoActions(
-            onNavigateUp = {},
+        val NO_SYNC_ACTIONS = SyncInfoShellActions(
             onNavigateToLogin = {},
-            onOpenStandaloneSyncInfo = {},
             onSelectModules = {},
             onOpenAppDetailsSettings = {},
             onOpenWirelessSettings = {},
+            results = emptyFlow(),
         )
     }
 }

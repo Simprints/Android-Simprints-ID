@@ -27,6 +27,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +40,9 @@ import com.simprints.infra.resources.R as IDR
  * Pins the terminal step of every logout flow: the logout broadcast received by [DashboardActivity] routes to `requestLoginFragment`.
  *
  * The broadcast is sent with the real [InternalBroadcaster], so the action and extra names are pinned too.
+ *
+ * Legacy UI only (graph_dashboard.xml, the flag off as in release); with the Compose UI flag on the logout re-creates the single
+ * Compose host instead, pinned by DashboardActivityComposeTest.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -59,6 +63,7 @@ class DashboardActivityTest {
 
     @Before
     fun setUp() {
+        assumeFalse(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         LanguageHelper.init(context)
         context.applyDashboardAppTheme()

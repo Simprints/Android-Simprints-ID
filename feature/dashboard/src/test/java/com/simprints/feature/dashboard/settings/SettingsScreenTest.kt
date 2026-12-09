@@ -808,14 +808,14 @@ class SettingsScreenTest : ComposeTestRuleHelpers {
                         SettingsScreen(
                             onNavigateUp = { upClicks++ },
                             onOpenFingerSelection = { shellCalls += "fingerSelection" },
+                            onOpenSyncInfo = { shellCalls += "syncInfo" },
                             onOpenAbout = { shellCalls += "about" },
                             actions = SettingsShellActions(
-                                onOpenSyncInfo = { shellCalls += "syncInfo" },
                                 onShowPasswordDialog = { password, key -> shellCalls += "password:$password:$key" },
                                 onConfigUpdated = { shellCalls += "configUpdated" },
                                 onRelaunchApp = { shellCalls += "relaunch" },
+                                passwordUnlocks = passwordUnlocks,
                             ),
-                            passwordUnlocks = passwordUnlocks,
                             viewModel = viewModel,
                         )
                     }

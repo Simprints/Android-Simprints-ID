@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,17 +26,30 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
 import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
+import com.simprints.feature.dashboard.base.BaseShellActions
 import com.simprints.feature.dashboard.compose.disableAnimations
 import com.simprints.feature.dashboard.compose.installViewTreeOwnersOnNewActivities
+import com.simprints.feature.dashboard.host.DashboardNavHost
+import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineShellActions
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineTags
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineUiState
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineViewModel
+import com.simprints.feature.dashboard.main.MainShellActions
+import com.simprints.feature.dashboard.requestlogin.RequestLoginShellActions
+import com.simprints.feature.dashboard.settings.SettingsShellActions
+import com.simprints.feature.dashboard.settings.about.AboutKey
+import com.simprints.feature.dashboard.settings.about.AboutShellActions
+import com.simprints.feature.dashboard.settings.about.AboutTags
+import com.simprints.feature.dashboard.settings.about.AboutUiEffect
 import com.simprints.feature.dashboard.settings.about.AboutUiState
 import com.simprints.feature.dashboard.settings.about.AboutViewModel
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoViewModel
 import com.simprints.feature.dashboard.settings.syncinfo.usecase.ObserveSyncInfoUseCase
+import com.simprints.feature.dashboard.tools.MviStubs
 import com.simprints.feature.dashboard.tools.stubMvi
+import com.simprints.infra.composecommon.SimComposeRoot
 import com.simprints.infra.eventsync.status.models.EventSyncState
 import com.simprints.infra.sync.ImageSyncStatus
 import com.simprints.infra.sync.OneTime
@@ -56,6 +70,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -69,19 +84,22 @@ import com.google.android.material.R as MR
 
 /**
  * PR-5 stop condition (handoff section 14: "auto-logout or pre-logout gating differs from legacy", PC-37, PC-39, CP-L4), run
- * unguarded with the flag off (legacy layout: the panel is a nested SyncInfoFragment) and on (Compose: the shell owns the sync
- * info ViewModel). Both use the real [SyncInfoViewModel] with fake sync sources, in a real NavHostFragment on the logout graph:
+ * unguarded with the flag off and on. Both use the real [SyncInfoViewModel] with fake sync sources:
+ * - flag off (legacy layout): a real NavHostFragment on the legacy dashboard graph, started at `logout_navigation` or About; the
+ *   panel is a nested SyncInfoFragment of `LogoutSyncFragment`;
+ * - flag on (Compose): the dashboard's Navigation 3 host (`DashboardNavHost`, the content of the `DashboardFragment` shell) started
+ *   at the logout entry or at About; the panel's ViewModel is the logout entry's own (`hiltViewModel()` in the entry).
  *
  * - Pre-logout gating (PC-39): the sync info is only ever observed in pre-logout mode, and the initial sync is an up-sync
  *   (`Events.restart(isDownSyncAllowed = false)`), never a down-sync.
  * - Auto-logout (PC-37): exactly one `Logout.start()` 3 s after the device is ready to log out, none before; also while the
- *   Decline screen is on top (CP-L4, lower bound: the ViewModel lives as long as the logout destination is on the back stack in
- *   both variants). Decline is opened two ways: by the XML action (legacy layout: the logout view is destroyed) and by the
- *   "log out without sync" button, which is what a user does: the XML Decline destination with the flag off, the Logout host's
- *   Decline entry with the flag on (PR-6: the logout view stays, its sync panel is not composed).
+ *   Decline screen is on top (CP-L4, lower bound: the ViewModel lives as long as the logout destination / entry is on the back
+ *   stack). Flag off, Decline is opened two ways: by the XML action (the logout view is destroyed) and by the "log out without
+ *   sync" button, which is what a user does; flag on, both are the button, which pushes the Decline entry over the logout entry
+ *   (its sync panel is no longer composed, its ViewModel store stays).
  * - Upper bound: leaving the logout screen (back to About) clears that ViewModel and no auto-logout follows, in both variants
- *   (legacy: the nested Fragment's ViewModel; Compose: the shell's, not an Activity-scoped one), also when it is left from the
- *   Decline screen with back.
+ *   (legacy: the nested Fragment's ViewModel; Compose: the logout entry's, not an Activity-scoped one), also when it is left from
+ *   the Decline screen with back.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -136,7 +154,12 @@ class LogoutSyncPreLogoutParityTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<HiltTestActivity>? = null
     private var viewTreeOwners: AutoCloseable? = null
+
+    // Flag off: the logout destination's Fragment (LogoutSyncFragment)
     private lateinit var logoutFragment: Fragment
+
+    // Flag on: the About entry's effects, to open the logout entry as About does
+    private lateinit var aboutStubs: MviStubs<AboutUiState, AboutUiEffect>
 
     @Before
     fun setUp() {
@@ -144,11 +167,11 @@ class LogoutSyncPreLogoutParityTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
         // The panel shows indeterminate spinners while its counters are blank (see disableAnimations)
         context.disableAnimations()
-        // The Compose Logout host needs the owners DashboardActivity installs (see installViewTreeOwnersOnNewActivities)
+        // The Compose host needs the owners DashboardActivity installs (see installViewTreeOwnersOnNewActivities)
         viewTreeOwners = (context as Application).installViewTreeOwnersOnNewActivities()
         logoutSyncViewModel.stubMvi(LogoutSyncUiState(isLogoutWithoutSyncVisible = true))
         logoutSyncDeclineViewModel.stubMvi(LogoutSyncDeclineUiState())
-        aboutViewModel.stubMvi(AboutUiState())
+        aboutStubs = aboutViewModel.stubMvi(AboutUiState())
     }
 
     @After
@@ -194,9 +217,7 @@ class LogoutSyncPreLogoutParityTest {
     fun `auto-logout keeps running while the decline screen is on top`() {
         launch()
 
-        navController().navigate(R.id.action_logoutSyncFragment_to_logoutSyncDeclineFragment)
-        idle()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncDeclineFragment)
+        openDeclineWithoutTheButton()
         assertLogoutView(shown = false)
 
         becomeReadyToLogOut()
@@ -219,9 +240,8 @@ class LogoutSyncPreLogoutParityTest {
         var isCleared = false
         createdSyncInfoViewModels.single().addCloseable { isCleared = true }
 
-        navController().popBackStack()
-        idle()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.aboutFragment)
+        leaveTheLogoutScreen()
+        assertAboutShown()
         becomeReadyToLogOut()
         advanceIo(byMillis = 10_000)
 
@@ -258,10 +278,10 @@ class LogoutSyncPreLogoutParityTest {
         openDeclineByItsButton()
 
         pressBack()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertLogoutView(shown = true)
         assertThat(isCleared).isFalse()
         pressBack()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.aboutFragment)
+        assertAboutShown()
         becomeReadyToLogOut()
         advanceIo(byMillis = 10_000)
 
@@ -277,8 +297,7 @@ class LogoutSyncPreLogoutParityTest {
         syncStatus.value = syncStatus(isEventSyncCompleted = true)
         advanceIo(byMillis = 10_000)
 
-        navController().navigate(R.id.action_logoutSyncFragment_to_logoutSyncDeclineFragment)
-        idle()
+        openDeclineWithoutTheButton()
         advanceIo(byMillis = 10_000)
 
         verify(exactly = 0) { syncOrchestrator.execute(OneTime.Logout.start()) }
@@ -286,6 +305,10 @@ class LogoutSyncPreLogoutParityTest {
 
     // Starts on the logout screen; with [fromAbout] on About, then opens the logout screen as About does
     private fun launch(fromAbout: Boolean = false) {
+        if (BuildConfig.COMPOSE_UI_ENABLED) launchComposeHost(fromAbout) else launchLegacyNavHost(fromAbout)
+    }
+
+    private fun launchLegacyNavHost(fromAbout: Boolean) {
         val intent = Intent
             .makeMainActivity(ComponentName(context, HiltTestActivity::class.java))
             .putExtra(
@@ -308,6 +331,91 @@ class LogoutSyncPreLogoutParityTest {
         logoutFragment = checkNotNull(navHost().childFragmentManager.primaryNavigationFragment as? LogoutSyncFragment)
     }
 
+    // The dashboard's Navigation 3 host, as the DashboardFragment shell shows it, started at the logout entry or at About. The shell's
+    // navigation out of the host (XML graphs, dialogs, intents) is not part of this test: its actions do nothing.
+    private fun launchComposeHost(fromAbout: Boolean) {
+        val startKey = if (fromAbout) AboutKey else LogoutSyncKey
+        scenario = ActivityScenario.launch(HiltTestActivity::class.java).onActivity { activity ->
+            activity.setContent {
+                SimComposeRoot {
+                    DashboardNavHost(
+                        startKey = startKey,
+                        base = BaseShellActions(isSignedIn = { true }),
+                        requestLogin = RequestLoginShellActions(
+                            deviceId = "deviceId",
+                            packageVersionName = "version",
+                            isSignedIn = { true },
+                            onOpenTroubleshooting = {},
+                        ),
+                        main = MainShellActions(onPrivacyNotice = {}),
+                        settings = SettingsShellActions(
+                            onShowPasswordDialog = { _, _ -> },
+                            onConfigUpdated = {},
+                            onRelaunchApp = {},
+                            passwordUnlocks = emptyFlow(),
+                        ),
+                        about = AboutShellActions(
+                            packageVersionName = "version",
+                            deviceId = "deviceId",
+                            onShowPasswordDialog = { _, _ -> },
+                            onNavigateToTroubleshooting = {},
+                            onCopyDeviceId = {},
+                            passwordUnlocks = emptyFlow(),
+                        ),
+                        syncInfo = SyncInfoShellActions(
+                            onNavigateToLogin = {},
+                            onSelectModules = {},
+                            onOpenAppDetailsSettings = {},
+                            onOpenWirelessSettings = {},
+                            results = emptyFlow(),
+                        ),
+                        logoutSyncDecline = LogoutSyncDeclineShellActions(onShowPasswordDialog = {}, passwordUnlocks = emptyFlow()),
+                    )
+                }
+            }
+        }
+        advanceIo(byMillis = 0)
+        if (fromAbout) {
+            assertAboutShown()
+            // As About does after the confirmed logout (AboutScreen: NavigateToLogoutSync pushes the logout entry)
+            aboutStubs.effects.trySend(AboutUiEffect.NavigateToLogoutSync)
+            advanceIo(byMillis = 0)
+        }
+        assertLogoutView(shown = true)
+    }
+
+    // Flag off: the XML action to Decline (the logout view is destroyed). Flag on there is no such action: the button, the only
+    // way to the Decline entry.
+    private fun openDeclineWithoutTheButton() {
+        if (BuildConfig.COMPOSE_UI_ENABLED) {
+            openDeclineByItsButton()
+        } else {
+            navController().navigate(R.id.action_logoutSyncFragment_to_logoutSyncDeclineFragment)
+            idle()
+            assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncDeclineFragment)
+        }
+    }
+
+    // Back to About: flag off the XML pop of `logout_navigation`, flag on the logout entry's toolbar up, which pops the entry
+    private fun leaveTheLogoutScreen() {
+        if (BuildConfig.COMPOSE_UI_ENABLED) {
+            composeTestRule.onNodeWithTag(LogoutSyncTags.UP_BUTTON).performClick()
+            advanceIo(byMillis = 0)
+        } else {
+            navController().popBackStack()
+            idle()
+        }
+    }
+
+    private fun assertAboutShown() {
+        if (BuildConfig.COMPOSE_UI_ENABLED) {
+            composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
+            composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
+        } else {
+            assertThat(navController().currentDestination?.id).isEqualTo(R.id.aboutFragment)
+        }
+    }
+
     // What the user does: tap "log out without sync" (legacy button / Compose button), then wait for the screen to settle
     private fun openDeclineByItsButton() {
         if (BuildConfig.COMPOSE_UI_ENABLED) {
@@ -319,13 +427,12 @@ class LogoutSyncPreLogoutParityTest {
         assertDeclineShown()
     }
 
-    // Flag off: the XML Decline destination, the logout view destroyed. Flag on: the Decline entry in the logout shell's view,
-    // which stays (the XML destination does not change), without the sync panel.
+    // Flag off: the XML Decline destination, the logout view destroyed. Flag on: the Decline entry over the logout entry, whose
+    // sync panel is no longer composed.
     private fun assertDeclineShown() {
         if (BuildConfig.COMPOSE_UI_ENABLED) {
-            assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
-            assertThat(logoutFragment.view).isNotNull()
             composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertIsDisplayed()
+            composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
             composeTestRule.onNodeWithTag(LogoutSyncTags.SYNC_CARD).assertDoesNotExist()
         } else {
             assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncDeclineFragment)
@@ -362,15 +469,26 @@ class LogoutSyncPreLogoutParityTest {
     private fun navController(): NavController = navHost().navController
 
     private fun assertLogoutView(shown: Boolean) {
+        if (BuildConfig.COMPOSE_UI_ENABLED) {
+            // The logout entry on top, with its sync panel, or covered (by Decline) and not composed
+            if (shown) {
+                composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
+                composeTestRule.onNodeWithTag(LogoutSyncTags.SYNC_CARD).assertExists()
+            } else {
+                composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
+            }
+            return
+        }
+        val expectedDestination = if (shown) R.id.logOutSyncFragment else R.id.logOutSyncDeclineFragment
+        assertThat(navController().currentDestination?.id).isEqualTo(expectedDestination)
         // The same Fragment instance throughout: replaced by Decline, it stays on the back stack (created, without a view)
         val fragment = logoutFragment
         assertThat(fragment.isRemoving || fragment.isDetached || fragment.isAdded).isTrue()
         assertThat(fragment.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.CREATED)).isTrue()
         assertThat(fragment.view != null).isEqualTo(shown)
         if (shown) {
-            // Legacy: the nested SyncInfoFragment; Compose: the shell's own panel, no nested Fragment
-            val nested = fragment.childFragmentManager.fragments
-            if (BuildConfig.COMPOSE_UI_ENABLED) assertThat(nested).isEmpty() else assertThat(nested).isNotEmpty()
+            // The nested SyncInfoFragment
+            assertThat(fragment.childFragmentManager.fragments).isNotEmpty()
         }
     }
 
@@ -406,7 +524,7 @@ class LogoutSyncPreLogoutParityTest {
         ioDispatcher = StandardTestDispatcher(ioScheduler),
     ).also { createdSyncInfoViewModels += it }
 
-    // One sync info ViewModel for the logout destination in both variants (the nested Fragment's / the shell's), attached in
+    // One sync info ViewModel for the logout destination in both variants (the nested Fragment's / the entry's), attached in
     // pre-logout mode: the panel renders the same instance whose pre-logout sync and auto-logout run
     private fun assertOneSyncInfoViewModel() {
         assertThat(createdSyncInfoViewModels).hasSize(1)
@@ -430,7 +548,7 @@ class LogoutSyncPreLogoutParityTest {
     }
 }
 
-/** NavHostFragment on the dashboard graph, started at `logout_navigation` (the logout screen, as reached from About). */
+/** NavHostFragment on the legacy dashboard graph, started at `logout_navigation` (the logout screen, as reached from About). */
 internal class LogoutGraphNavHostFragment : NavHostFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -440,7 +558,7 @@ internal class LogoutGraphNavHostFragment : NavHostFragment() {
     }
 }
 
-/** NavHostFragment on the dashboard graph, started at About (the logout screen's only entry point). */
+/** NavHostFragment on the legacy dashboard graph, started at About (the logout screen's only entry point). */
 internal class AboutGraphNavHostFragment : NavHostFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

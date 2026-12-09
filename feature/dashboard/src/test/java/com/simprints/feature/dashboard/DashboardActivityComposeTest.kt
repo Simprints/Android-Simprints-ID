@@ -7,13 +7,24 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Looper
 import android.view.WindowManager
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.findNavController
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.simprints.core.broadcasts.InternalBroadcaster
 import com.simprints.core.tools.utils.LanguageHelper
+import com.simprints.feature.dashboard.host.DashboardFragment
+import com.simprints.feature.dashboard.host.DashboardFragmentArgs
+import com.simprints.feature.dashboard.requestlogin.LogoutReason
+import com.simprints.feature.dashboard.requestlogin.RequestLoginTags
 import com.simprints.feature.dashboard.tools.applyDashboardAppTheme
+import com.simprints.feature.dashboard.tools.currentDestinationFragment
+import com.simprints.feature.dashboard.tools.dashboardNavController
 import com.simprints.feature.dashboard.tools.grantNotExportedReceiverPermission
 import com.simprints.feature.storage.alert.ShowStorageAlertIfNecessaryUseCase
 import com.simprints.infra.authstore.AuthStore
@@ -37,14 +48,20 @@ import javax.inject.Inject
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Pins the flag-gated window setup of [DashboardActivity] (handoff PR-0, BR-8): with the Compose UI flag on, the Activity goes
- * edge-to-edge before its content view is set and lifts the manifest portrait lock; with the flag off, both stay as in release.
+ * Pins the flag-gated setup of [DashboardActivity] (handoff PR-0, BR-8):
+ * - with the Compose UI flag on, the Activity goes edge-to-edge before its content view is set, lifts the manifest portrait lock and
+ *   hosts graph_dashboard_compose.xml, whose start destination `dashboardFragment` holds every dashboard screen; a logout replaces
+ *   the whole stack with a new `dashboardFragment` started at request login, with the logout reason;
+ * - with the flag off, the window setup stays as in release and the Activity hosts the legacy graph_dashboard.xml.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
 class DashboardActivityComposeTest {
-    @get:Rule
+    @get:Rule(order = 0)
     var hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val composeTestRule = createEmptyComposeRule()
 
     @BindValue
     @JvmField
@@ -98,9 +115,9 @@ class DashboardActivityComposeTest {
         scenario.onActivity { activity ->
             assertEdgeToEdge(activity)
             // The content view set by BaseActivity(contentLayoutId) after the edge-to-edge call is intact.
-            assertThat(activity.findNavController(R.id.nav_host_fragment).currentDestination?.id)
-                .isEqualTo(R.id.requestLoginFragment)
+            assertHostsComposeGraph(activity)
         }
+        assertRequestLoginShown()
     }
 
     @Test
@@ -112,9 +129,9 @@ class DashboardActivityComposeTest {
 
         scenario.onActivity { activity ->
             assertEdgeToEdge(activity)
-            assertThat(activity.findNavController(R.id.nav_host_fragment).currentDestination?.id)
-                .isEqualTo(R.id.requestLoginFragment)
+            assertHostsComposeGraph(activity)
         }
+        assertRequestLoginShown()
     }
 
     @Test
@@ -126,8 +143,83 @@ class DashboardActivityComposeTest {
 
         scenario.onActivity { activity ->
             assertEdgeToEdge(activity)
-            assertThat(activity.findNavController(R.id.nav_host_fragment).currentDestination?.id)
-                .isEqualTo(R.id.requestLoginFragment)
+            assertHostsComposeGraph(activity)
+        }
+        assertRequestLoginShown()
+    }
+
+    // Every logout flow ends with the logout broadcast (BaseActivity → DashboardActivity.onLogout)
+    @Test
+    fun `with the flag on a logout replaces the stack with a new host at request login with the project-ending reason`() {
+        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
+        scenario = ActivityScenario.launch(DashboardActivity::class.java)
+        idle()
+        val firstHost = scenario.currentDestinationFragment()
+
+        sendLogoutBroadcast(isProjectEnded = true)
+
+        val navController = scenario.dashboardNavController()
+        assertThat(navController.currentDestination?.id).isEqualTo(R.id.dashboardFragment)
+        // popUpTo the graph, inclusive: the new host is the only destination left
+        assertThat(navController.previousBackStackEntry).isNull()
+        val host = scenario.currentDestinationFragment()
+        assertThat(host).isNotSameInstanceAs(firstHost)
+        val args = DashboardFragmentArgs.fromBundle(host.requireArguments())
+        assertThat(args.isLoggedOut).isTrue()
+        assertThat(args.logoutReason).isEqualTo(
+            LogoutReason(
+                title = context.getString(IDR.string.dashboard_sync_project_ending_alert_title),
+                body = context.getString(IDR.string.dashboard_sync_project_ending_message),
+            ),
+        )
+        assertRequestLoginShown()
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
+    }
+
+    @Test
+    fun `with the flag on a logout without project ending starts the new host at request login without a reason`() {
+        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
+        scenario = ActivityScenario.launch(DashboardActivity::class.java)
+        idle()
+
+        sendLogoutBroadcast(isProjectEnded = false)
+
+        val args = DashboardFragmentArgs.fromBundle(scenario.currentDestinationFragment().requireArguments())
+        assertThat(args.isLoggedOut).isTrue()
+        assertThat(args.logoutReason).isNull()
+        assertRequestLoginShown()
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `with the flag on a second logout while on request login does not crash and keeps a single host`() {
+        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
+        scenario = ActivityScenario.launch(DashboardActivity::class.java)
+        idle()
+        sendLogoutBroadcast(isProjectEnded = true)
+        assertThat(DashboardFragmentArgs.fromBundle(scenario.currentDestinationFragment().requireArguments()).logoutReason).isNotNull()
+
+        // The second broadcast is proven delivered by clearing the reason again
+        sendLogoutBroadcast(isProjectEnded = false)
+
+        assertThat(scenario.state).isEqualTo(Lifecycle.State.RESUMED)
+        val navController = scenario.dashboardNavController()
+        assertThat(navController.currentDestination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(navController.previousBackStackEntry).isNull()
+        assertThat(DashboardFragmentArgs.fromBundle(scenario.currentDestinationFragment().requireArguments()).logoutReason).isNull()
+        assertRequestLoginShown()
+    }
+
+    @Test
+    fun `with the flag off the activity hosts the legacy dashboard graph`() {
+        assumeFalse(BuildConfig.COMPOSE_UI_ENABLED)
+
+        scenario = ActivityScenario.launch(DashboardActivity::class.java)
+
+        scenario.onActivity { activity ->
+            val navController = activity.findNavController(R.id.nav_host_fragment)
+            assertThat(navController.graph.id).isEqualTo(R.id.dashboard_navigation)
+            assertThat(navController.currentDestination?.id).isEqualTo(R.id.requestLoginFragment)
         }
     }
 
@@ -151,6 +243,29 @@ class DashboardActivityComposeTest {
                 .isNotEqualTo(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS)
             assertThat(activity.window.navigationBarColor).isNotEqualTo(Color.TRANSPARENT)
         }
+    }
+
+    // graph_dashboard_compose.xml, settled on its single Compose host (the base entry redirects to request login, signed out)
+    private fun assertHostsComposeGraph(activity: DashboardActivity) {
+        val navController = activity.findNavController(R.id.nav_host_fragment)
+        assertThat(navController.graph.id).isEqualTo(R.id.dashboard_compose_navigation)
+        assertThat(navController.currentDestination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(activity.currentDestinationFragment()).isInstanceOf(DashboardFragment::class.java)
+    }
+
+    private fun assertRequestLoginShown() {
+        idle()
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGO_BUTTON).assertIsDisplayed()
+    }
+
+    private fun sendLogoutBroadcast(isProjectEnded: Boolean) {
+        InternalBroadcaster(context).loggedOut(isProjectEnded)
+        idle()
+    }
+
+    private fun idle() {
+        shadowOf(Looper.getMainLooper()).idle()
+        composeTestRule.waitForIdle()
     }
 
     /**

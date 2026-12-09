@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -36,7 +35,6 @@ import com.simprints.infra.composecommon.components.SimSwitchPreference
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
 import com.simprints.infra.composecommon.theme.SimTheme
-import kotlinx.coroutines.flow.Flow
 import com.simprints.infra.resources.R as IDR
 
 /** Test tags of the settings screen (handoff section 6.4); exposed as resource IDs for Appium. */
@@ -68,27 +66,7 @@ internal object SettingsTags : TestTagScope("settings") {
 }
 
 /**
- * Shell lambdas of the Settings entry (handoff sections 5.5, 7.3): navigation out of the Main host and the effects the shell
- * performs. `MainFragment` builds them, so every navigation and platform call exists once (D-4).
- *
- * - [onOpenSyncInfo]: the standalone `syncInfoFragment` (`action_mainFragment_to_syncInfoFragment`). Finger selection and About
- *   are the host's `FingerSelectionKey` (PR-8) and `AboutKey` (PR-9) entries, so the route takes them separately
- *   (`onOpenFingerSelection`, `onOpenAbout`), as up.
- * - [onShowPasswordDialog]: the settings password dialog (default title) with the gated action's key, on the shell's child
- *   FragmentManager (CP-T5); its unlocks come back through the route's `passwordUnlocks`.
- * - [onConfigUpdated]: the "Configuration updated" toast (P2-D7); [onRelaunchApp]: `finishAffinity` and a new `DashboardActivity`
- *   without a transition (PC-51/52).
- */
-@Immutable
-internal class SettingsShellActions(
-    val onOpenSyncInfo: () -> Unit,
-    val onShowPasswordDialog: (password: String, actionKey: String) -> Unit,
-    val onConfigUpdated: () -> Unit,
-    val onRelaunchApp: () -> Unit,
-)
-
-/**
- * Settings route, the content of the `SettingsKey` Navigation 3 entry of the Main host (handoff sections 5.5, 7.2; legacy
+ * Settings route, the content of the `SettingsKey` Navigation 3 entry of the dashboard host (handoff sections 5.5, 7.2; legacy
  * destination `settingsFragment`).
  *
  * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
@@ -96,19 +74,20 @@ internal class SettingsShellActions(
  * - `ScreenStarted` each time the entry starts: on entry, on return from another destination (the shell's view is re-created) and
  *   when the app comes back to the foreground, as the legacy Fragment sent it from its view's `repeatOnLifecycle(STARTED)` (CP-T6).
  * - Effects (`ObserveEffects`): the password dialog, the toast and the relaunch go to the shell ([actions], CP-T5).
- * - [onNavigateUp], [onOpenFingerSelection] and [onOpenAbout]: the host's Navigation 3 pop of this entry and pushes of the
- *   `FingerSelectionKey` (PR-8) and `AboutKey` (PR-9) entries, not shell calls.
- * - [passwordUnlocks]: the shell's password unlock bridge for the `language` key (P2-D4); each unlock is `PasswordUnlocked`, as the
- *   legacy `registerForResult(onSuccess = { fromKey(it)?.let(PasswordUnlocked) })`. Collected with `ObserveEffects` too, so an unlock
- *   delivered while the entry is stopped or not composed yet (rotation, process death) waits in the bridge's buffer (BR-7).
+ * - [onNavigateUp], [onOpenFingerSelection], [onOpenSyncInfo] and [onOpenAbout]: the host's Navigation 3 pop of this entry and
+ *   pushes of the `FingerSelectionKey` (PR-8), `SyncInfoKey` and `AboutKey` (PR-9) entries, not shell calls.
+ * - The shell's password unlocks for the `language` key ([SettingsShellActions.passwordUnlocks], P2-D4); each unlock is
+ *   `PasswordUnlocked`, as the legacy `registerForResult(onSuccess = { fromKey(it)?.let(PasswordUnlocked) })`. Collected with
+ *   `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death) waits in
+ *   the bridge's buffer (BR-7).
  */
 @Composable
 internal fun SettingsScreen(
     onNavigateUp: () -> Unit,
     onOpenFingerSelection: () -> Unit,
+    onOpenSyncInfo: () -> Unit,
     onOpenAbout: () -> Unit,
     actions: SettingsShellActions,
-    passwordUnlocks: Flow<SettingsGatedAction>,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -125,14 +104,14 @@ internal fun SettingsScreen(
             SettingsUiEffect.RelaunchApp -> actions.onRelaunchApp()
         }
     }
-    ObserveEffects(passwordUnlocks) { action -> viewModel.onAction(SettingsUiAction.PasswordUnlocked(action)) }
+    ObserveEffects(actions.passwordUnlocks) { action -> viewModel.onAction(SettingsUiAction.PasswordUnlocked(action)) }
 
     SettingsScreenContent(
         state = state,
         layout = contentWidthLayoutFor(currentWindowAdaptiveInfo().windowSizeClass),
         onNavigateUp = onNavigateUp,
         onOpenFingerSelection = onOpenFingerSelection,
-        onOpenSyncInfo = actions.onOpenSyncInfo,
+        onOpenSyncInfo = onOpenSyncInfo,
         onOpenAbout = onOpenAbout,
         onAction = viewModel::onAction,
         modifier = modifier,

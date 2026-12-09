@@ -1,22 +1,18 @@
-package com.simprints.feature.dashboard.logout
+package com.simprints.feature.dashboard.host
 
-import android.app.Application
 import android.content.Context
-import android.os.Bundle
 import android.os.Looper
-import android.os.Parcel
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
-import androidx.navigation.findNavController
+import androidx.preference.PreferenceManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -31,7 +27,6 @@ import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.compose.disableAnimations
-import com.simprints.feature.dashboard.logout.sync.LogoutSyncFragment
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncTags
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncViewModel
 import com.simprints.feature.dashboard.logout.syncdecline.LogoutSyncDeclineTags
@@ -43,13 +38,23 @@ import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityUiState
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityViewModel
 import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsUiState
 import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsViewModel
+import com.simprints.feature.dashboard.settings.SettingsTags
+import com.simprints.feature.dashboard.settings.SettingsViewModel
+import com.simprints.feature.dashboard.settings.TestSettingsViewModels
+import com.simprints.feature.dashboard.settings.about.AboutTags
+import com.simprints.feature.dashboard.settings.about.AboutViewModel
+import com.simprints.feature.dashboard.settings.about.TestAboutViewModels
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionRecords
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiAction
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoViewModel
 import com.simprints.feature.dashboard.tools.applyDashboardAppTheme
+import com.simprints.feature.dashboard.tools.currentDestinationFragment
+import com.simprints.feature.dashboard.tools.dashboardNavController
 import com.simprints.feature.dashboard.tools.enterSettingsPassword
+import com.simprints.feature.dashboard.tools.grantNotExportedReceiverPermission
+import com.simprints.feature.dashboard.tools.saveAndDestroyForProcessDeath
 import com.simprints.feature.dashboard.tools.stubMvi
 import com.simprints.feature.storage.alert.ShowStorageAlertIfNecessaryUseCase
 import com.simprints.infra.authstore.AuthStore
@@ -91,28 +96,29 @@ import com.simprints.feature.module.selector.R as ModuleSelectorR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * BR-5 / BR-6 / BR-7 for the Logout host (handoff sections 7.5, 7.6, 13.2), flag on, in the real [DashboardActivity] (a
- * TestNavHostController does not destroy and re-create the shell's view): Main → `logout_navigation` as from About, then
+ * BR-5 / BR-6 / BR-7 of the logout entries of the dashboard's single Navigation 3 host (handoff sections 7.5, 7.6, 13.2), flag on,
+ * in the real [DashboardActivity]: Main → Settings → About → confirmed logout → the `LogoutSyncKey` entry (legacy
+ * `logout_navigation`), all inside the `dashboardFragment` destination, then
  *
- * - an XML round trip out of `logOutSyncFragment` (to module selection, an XML exit of the logout screen, and back) keeps the
- *   Fragment, re-creates its view, restores the `LogoutSyncKey` entry's saved state (its scroll position), keeps the entry's
- *   `hiltViewModel()` `LogoutSyncViewModel` and attaches the shell's sync info in pre-logout mode again;
- * - a rotation keeps the destination, the entry's scroll position and its ViewModel;
- * - after process death the logout screen and the entry's saved state come back;
- * - with the Decline entry pushed (PR-6), a rotation and process death keep Decline on top (H2: the back stack is saved); back
- *   with Decline on top pops Decline, not `logout_navigation`, also after stop/start and after a rotation (the Navigation 3
- *   back callback keeps its priority over the NavHostFragment's);
+ * - an XML round trip (module selection, an XML exit of the logout panel, and back) keeps the shell Fragment, re-creates its view,
+ *   restores the `LogoutSyncKey` entry's saved state (its scroll position), keeps the entry's `hiltViewModel()`
+ *   `LogoutSyncViewModel` and attaches its sync info panel in pre-logout mode again;
+ * - a rotation keeps the entry, its scroll position and its ViewModel;
+ * - after process death the logout entry and its saved state come back;
+ * - with the Decline entry pushed, a rotation and process death keep Decline on top (H2: the back stack is saved); back with
+ *   Decline on top pops Decline, also after stop/start and after a rotation (the Navigation 3 back callback keeps its priority
+ *   over the NavHostFragment's);
  * - BR-7: an unlock in the Decline password dialog, restored after a rotation or process death, confirms the logout in the
  *   Decline entry's ViewModel of that moment;
- * - back at the start entry is not consumed by Navigation 3: it pops `logout_navigation` (section 7.5), back to Main here.
+ * - back and toolbar up at the logout entry pop it (the legacy `logout_navigation` pop): About again, the logout ViewModel cleared.
  *
- * The Decline ViewModels are real, one per ViewModel store (TestDeclineViewModelModule, PR-5 test rule), each with its own
- * sync orchestrator, so the test sees which instance logs out.
+ * The Decline ViewModels are real, one per ViewModel store (TestDeclineViewModelModule, PR-5 test rule), each with its own sync
+ * orchestrator, so the test sees which instance logs out.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
 @Config(qualifiers = "w851dp-h393dp-land")
-class LogoutNavRoundTripTest {
+class DashboardLogoutNavRoundTripTest {
     @get:Rule(order = 0)
     var hiltRule = HiltAndroidRule(this)
 
@@ -135,7 +141,7 @@ class LogoutNavRoundTripTest {
     @JvmField
     internal val dailyActivityViewModel = mockk<DailyActivityViewModel>(relaxed = true)
 
-    // Shared by the main card and the logout panel (one binding); each shell attaches it with its own mode
+    // Shared by the main card and the logout panel (one binding); each entry attaches it with its own mode
     @BindValue
     @JvmField
     internal val syncInfoViewModel = mockk<SyncInfoViewModel>(relaxed = true)
@@ -165,6 +171,10 @@ class LogoutNavRoundTripTest {
     private val dashboardControllers = mutableListOf<ActivityController<DashboardActivity>>()
     private var isLogoutViewModelCleared = false
 
+    // The Settings and About entries on the way to the logout screen (real ViewModels, one per ViewModel store)
+    private val settingsViewModels = TestSettingsViewModels()
+    private val aboutViewModels = TestAboutViewModels()
+
     // Every Decline ViewModel Hilt created (TestDeclineViewModelModule), with its own sync orchestrator, in creation order
     private val declineViewModels = mutableListOf<Pair<LogoutSyncDeclineViewModel, SyncOrchestrator>>()
     private val clearedDeclineViewModels = mutableListOf<LogoutSyncDeclineViewModel>()
@@ -178,9 +188,14 @@ class LogoutNavRoundTripTest {
         assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         context.disableAnimations()
+        PreferenceManager
+            .getDefaultSharedPreferences(context)
+            .edit()
+            .clear()
+            .commit()
         LanguageHelper.init(context)
         context.applyDashboardAppTheme()
-        shadowOf(context as Application).grantPermissions("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        context.grantNotExportedReceiverPermission()
         every { authStore.signedInProjectId } returns "projectId"
         mainViewModel.stubMvi(MainUiState(isConsentRequired = true))
         projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
@@ -214,24 +229,26 @@ class LogoutNavRoundTripTest {
     @Test
     fun `logout entry keeps its state and ViewModel over an XML round trip`() {
         launchLogout()
-        val logoutFragment = currentFragment()
-        val firstView = logoutFragment.requireView()
+        val shell = currentFragment()
+        val firstView = shell.requireView()
         val scrolled = scrollLogoutContent()
 
         // Logout sync → module selection (XML, the panel's select modules navigation) destroys the shell's view; back re-creates it
-        navController().navigate(R.id.action_syncInfoFragment_to_moduleSelection)
+        navController().navigate(R.id.action_dashboardFragment_to_moduleSelection)
         idle()
         assertThat(navController().currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
+        assertThat(shell.view).isNull()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
         pressBack()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
-        assertThat(currentFragment()).isSameInstanceAs(logoutFragment)
-        assertThat(logoutFragment.requireView()).isNotSameInstanceAs(firstView)
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(currentFragment()).isSameInstanceAs(shell)
+        assertThat(shell.requireView()).isNotSameInstanceAs(firstView)
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         assertThat(logoutContentScroll()).isEqualTo(scrolled)
         assertThat(isLogoutViewModelCleared).isFalse()
-        // Main attached its card once; the logout shell attached its panel for both of its views, always in pre-logout mode
+        assertThat(aboutViewModels.cleared).isEmpty()
+        // Main attached its card once; the logout entry attached its panel for both of its compositions, always in pre-logout mode
         verify(exactly = 1) { syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = false)) }
         verify(exactly = 2) { syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = true)) }
     }
@@ -244,44 +261,31 @@ class LogoutNavRoundTripTest {
         checkNotNull(dashboard).recreate()
         idle()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         assertThat(logoutContentScroll()).isEqualTo(scrolled)
         assertThat(isLogoutViewModelCleared).isFalse()
     }
 
-    // Section 7.6 (c): DashboardActivity restores the XML back stack and the logout shell's view state, so the LogoutSyncKey
-    // entry's saved state comes back; the ViewModels are new in a real process
+    // Section 7.6 (c): DashboardActivity restores the shell's view state, so the back stack and the LogoutSyncKey entry's saved
+    // state come back; the ViewModels are new in a real process
     @Test
     fun `logout entry restores its saved state after process death`() {
-        val first = Robolectric.buildActivity(DashboardActivity::class.java).setup()
-        dashboardControllers += first
-        idle()
-        first.get().findNavController(R.id.nav_host_fragment).navigate(R.id.logout_navigation)
-        idle()
-        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
+        val first = launchLogoutForProcessDeath()
         val scrolled = scrollLogoutContent()
-        val saved = Bundle().also { first.saveInstanceState(it) }.parcelled()
-        first.pause().stop().destroy()
-        dashboardControllers -= first
-        idle()
 
-        val second = Robolectric.buildActivity(DashboardActivity::class.java).setup(saved)
-        dashboardControllers += second
-        idle()
+        val second = restoreAfterProcessDeath(first)
 
-        assertThat(
-            second
-                .get()
-                .findNavController(R.id.nav_host_fragment)
-                .currentDestination
-                ?.id,
-        ).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(second.dashboardNavController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         assertThat(logoutContentScroll()).isEqualTo(scrolled)
+        // The restored back stack still has About below the logout entry
+        second.get().onBackPressedDispatcher.onBackPressed()
+        idle()
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
     }
 
-    // H2 (PR-5 obligation): the back stack is saved with the shell's view, so a pushed Decline survives a rotation...
+    // H2: the back stack is saved with the shell's view, so a pushed Decline survives a rotation...
     @Test
     fun `decline entry stays on top over a rotation`() {
         launchLogout()
@@ -291,7 +295,7 @@ class LogoutNavRoundTripTest {
         checkNotNull(dashboard).recreate()
         idle()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
         // Same entry, same ViewModel (its store survives the configuration change)
@@ -299,21 +303,15 @@ class LogoutNavRoundTripTest {
         assertThat(clearedDeclineViewModels).isEmpty()
     }
 
-    // ...and process death (a rebuilt `remember { NavBackStack(LogoutSyncKey) }` would come back on the logout screen)
+    // ...and process death
     @Test
     fun `decline entry stays on top after process death`() {
         val first = launchLogoutForProcessDeath()
         openDecline()
-        val saved = Bundle().also { first.saveInstanceState(it) }.parcelled()
-        first.pause().stop().destroy()
-        dashboardControllers -= first
-        idle()
 
-        val second = Robolectric.buildActivity(DashboardActivity::class.java).setup(saved)
-        dashboardControllers += second
-        idle()
+        val second = restoreAfterProcessDeath(first)
 
-        assertThat(second.navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(second.dashboardNavController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
         // A new process has new ViewModels: the old Decline ViewModel went with its activity
@@ -321,12 +319,12 @@ class LogoutNavRoundTripTest {
         assertThat(clearedDeclineViewModels).containsExactly(declineViewModels.first().first)
         second.get().onBackPressedDispatcher.onBackPressed()
         idle()
-        assertThat(second.navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(second.dashboardNavController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
     }
 
-    // Section 7.5 (PR-4/PR-5 obligation): stop/start re-adds the NavHostFragment's back callback; the Navigation 3 callback must
-    // still win while Decline is on top
+    // Section 7.5: stop/start re-adds the NavHostFragment's back callback; the Navigation 3 callback must still win while Decline
+    // is on top
     @Test
     fun `back with decline on top pops decline, also after stop and start`() {
         launchLogout()
@@ -338,14 +336,14 @@ class LogoutNavRoundTripTest {
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertIsDisplayed()
         pressBack()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertDoesNotExist()
         assertThat(clearedDeclineViewModels).hasSize(1)
 
-        // At the start entry back falls through again: logout_navigation is popped
+        // Back again pops the logout entry: About
         pressBack()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.mainFragment)
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
     }
 
     @Test
@@ -357,11 +355,11 @@ class LogoutNavRoundTripTest {
         idle()
         pressBack()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncDeclineTags.TOOLBAR).assertDoesNotExist()
         pressBack()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.mainFragment)
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
     }
 
     // BR-7: the password dialog is restored on the re-created shell's child FragmentManager; its unlock reaches the re-created
@@ -389,14 +387,8 @@ class LogoutNavRoundTripTest {
         val first = launchLogoutForProcessDeath()
         openDecline()
         askForThePassword()
-        val saved = Bundle().also { first.saveInstanceState(it) }.parcelled()
-        first.pause().stop().destroy()
-        dashboardControllers -= first
-        idle()
 
-        val second = Robolectric.buildActivity(DashboardActivity::class.java).setup(saved)
-        dashboardControllers += second
-        idle()
+        restoreAfterProcessDeath(first)
         enterSettingsPassword(PASSWORD)
         idle()
 
@@ -405,51 +397,75 @@ class LogoutNavRoundTripTest {
         verify(exactly = 1) { declineViewModels.last().second.execute(OneTime.Logout.start()) }
     }
 
+    // The legacy back at the start of `logout_navigation` popped the logout graph back to About; the entry pops the same way
     @Test
-    fun `back at the logout start entry is not consumed by Navigation 3 and pops the logout graph`() {
+    fun `back at the logout entry pops it back to about and clears its ViewModel`() {
         launchLogout()
+        val aboutViewModel = aboutViewModels.created.single()
 
         pressBack()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.mainFragment)
-        composeTestRule.onNodeWithTag(MainTags.TOOLBAR).assertIsDisplayed()
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertDoesNotExist()
+        assertThat(isLogoutViewModelCleared).isTrue()
+        assertThat(aboutViewModels.created).containsExactly(aboutViewModel)
+        assertThat(aboutViewModels.cleared).isEmpty()
     }
 
     @Test
-    fun `toolbar up at the logout start entry pops the logout graph`() {
+    fun `toolbar up at the logout entry pops it back to about`() {
         launchLogout()
 
         composeTestRule.onNodeWithTag(LogoutSyncTags.UP_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
         idle()
 
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.mainFragment)
+        assertThat(navController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertIsDisplayed()
+        assertThat(isLogoutViewModelCleared).isTrue()
     }
 
     private fun launchLogout() {
         dashboard = ActivityScenario.launch(DashboardActivity::class.java)
         idle()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.mainFragment)
-        // As About does (destination ID, section 7.3)
-        navController().navigate(R.id.logout_navigation)
-        idle()
-        assertThat(navController().currentDestination?.id).isEqualTo(R.id.logOutSyncFragment)
-        assertThat(currentFragment()).isInstanceOf(LogoutSyncFragment::class.java)
-        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
+        openLogoutFromMain()
+        assertThat(currentFragment()).isInstanceOf(DashboardFragment::class.java)
     }
 
-    // As the process death test above: a real activity built by Robolectric, so its saved state can be taken and restored
+    // A real activity built by Robolectric, so its saved state can be taken and restored
     private fun launchLogoutForProcessDeath(): ActivityController<DashboardActivity> {
         val first = Robolectric.buildActivity(DashboardActivity::class.java).setup()
         dashboardControllers += first
         idle()
-        first.navController().navigate(R.id.logout_navigation)
-        idle()
-        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
+        openLogoutFromMain()
         return first
     }
 
-    private fun ActivityController<DashboardActivity>.navController(): NavController = get().findNavController(R.id.nav_host_fragment)
+    private fun restoreAfterProcessDeath(first: ActivityController<DashboardActivity>): ActivityController<DashboardActivity> {
+        val saved = first.saveAndDestroyForProcessDeath()
+        dashboardControllers -= first
+        idle()
+        return Robolectric.buildActivity(DashboardActivity::class.java).setup(saved).also { second ->
+            dashboardControllers += second
+            idle()
+        }
+    }
+
+    // What the user does: Main → Settings → About → log out (no password, pending data) → confirm; all entries of the one host
+    private fun openLogoutFromMain() {
+        composeTestRule.onNodeWithTag(MainTags.TOOLBAR).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(MainTags.MENU_BUTTON).performClick()
+        idle()
+        composeTestRule.onNodeWithTag(MainTags.SETTINGS_BUTTON).performClick()
+        idle()
+        composeTestRule.onNodeWithTag(SettingsTags.ABOUT_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        composeTestRule.onNodeWithTag(AboutTags.LOGOUT_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        composeTestRule.onNodeWithTag(AboutTags.DIALOG_LOG_OUT_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertIsDisplayed()
+    }
 
     private fun openDecline() {
         composeTestRule
@@ -493,24 +509,25 @@ class LogoutNavRoundTripTest {
         fun declineViewModel(): LogoutSyncDeclineViewModel = current.newDeclineViewModel()
     }
 
-    private fun navController(): NavController {
-        lateinit var navController: NavController
-        checkNotNull(dashboard).onActivity { navController = it.findNavController(R.id.nav_host_fragment) }
-        return navController
+    /** Hilt creates a new Settings ViewModel for every ViewModel store that asks for one, as in the app. */
+    @Module
+    @InstallIn(SingletonComponent::class)
+    internal object TestSettingsViewModelModule {
+        @Provides
+        fun settingsViewModel(): SettingsViewModel = current.settingsViewModels.create()
     }
 
-    private fun currentFragment(): Fragment {
-        lateinit var fragment: Fragment
-        checkNotNull(dashboard).onActivity { activity: FragmentActivity ->
-            fragment = checkNotNull(
-                activity.supportFragmentManager
-                    .findFragmentById(R.id.nav_host_fragment)
-                    ?.childFragmentManager
-                    ?.primaryNavigationFragment,
-            )
-        }
-        return fragment
+    /** Hilt creates a new About ViewModel for every ViewModel store that asks for one, as in the app. */
+    @Module
+    @InstallIn(SingletonComponent::class)
+    internal object TestAboutViewModelModule {
+        @Provides
+        fun aboutViewModel(): AboutViewModel = current.aboutViewModels.create()
     }
+
+    private fun navController(): NavController = checkNotNull(dashboard).dashboardNavController()
+
+    private fun currentFragment() = checkNotNull(dashboard).currentDestinationFragment()
 
     private fun scrollLogoutContent(): Float {
         composeTestRule
@@ -538,22 +555,10 @@ class LogoutNavRoundTripTest {
         composeTestRule.waitForIdle()
     }
 
-    // Process death writes the saved state to a parcel; do the same, so only parcelable state comes back.
-    private fun Bundle.parcelled(): Bundle {
-        val parcel = Parcel.obtain()
-        try {
-            writeToParcel(parcel, 0)
-            parcel.setDataPosition(0)
-            return checkNotNull(Bundle.CREATOR.createFromParcel(parcel)).also { it.classLoader = javaClass.classLoader }
-        } finally {
-            parcel.recycle()
-        }
-    }
-
     private companion object {
         const val PASSWORD = "1234"
 
-        lateinit var current: LogoutNavRoundTripTest
+        lateinit var current: DashboardLogoutNavRoundTripTest
 
         // Less than the column's smallest scroll range (Robolectric measures the re-created screen once before its final layout,
         // which would clamp a larger offset)

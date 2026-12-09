@@ -40,7 +40,6 @@ import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
 import com.simprints.infra.composecommon.theme.SimTheme
 import com.simprints.infra.composecommon.theme.bold
-import kotlinx.coroutines.flow.Flow
 import com.simprints.infra.resources.R as IDR
 
 /** Test tags of the logout sync decline screen (handoff section 6.4); exposed as resource IDs for Appium. */
@@ -65,34 +64,33 @@ internal object LogoutSyncDeclineTags : TestTagScope("logout_sync_decline") {
 }
 
 /**
- * Logout sync decline route, the content of the `LogoutSyncDeclineKey` Navigation 3 entry of the Logout host (handoff sections
+ * Logout sync decline route, the content of the `LogoutSyncDeclineKey` Navigation 3 entry of the dashboard host (handoff sections
  * 5.9, 7.2; legacy destination `logOutSyncDeclineFragment`).
  *
  * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
  *   while the entry is STARTED, as the legacy `repeatOnLifecycle(STARTED)`.
- * - Effects (`ObserveEffects`): [LogoutSyncDeclineUiEffect.ShowPasswordDialog] → [onShowPasswordDialog], the shell shows the
- *   settings password dialog with the logout title (CP-X3).
- * - [passwordUnlocks]: the shell's password unlock bridge. Every unlock confirms the logout (`LogoutConfirmed`), whatever its
- *   action key, as the legacy Fragment's `registerForResult(onSuccess = { processLogoutConfirmation() })` (CP-X3, PC-84). Collected
- *   with `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet (rotation, process death)
- *   waits in the bridge's buffer (BR-7).
+ * - Effects (`ObserveEffects`): [LogoutSyncDeclineUiEffect.ShowPasswordDialog] → the shell's
+ *   [LogoutSyncDeclineShellActions.onShowPasswordDialog], the settings password dialog with the logout title (CP-X3).
+ * - [LogoutSyncDeclineShellActions.passwordUnlocks]: the shell's password unlock bridge. Every unlock confirms the logout
+ *   (`LogoutConfirmed`), whatever its action key, as the legacy Fragment's `registerForResult(onSuccess = { processLogoutConfirmation() })`
+ *   (CP-X3, PC-84). Collected with `ObserveEffects` too, so an unlock delivered while the entry is stopped or not composed yet
+ *   (rotation, process death) waits in the bridge's buffer (BR-7).
  * - [onNavigateBack]: cancel and toolbar up, both `popBackStack()` in the legacy Fragment; here the host pops this entry.
  */
 @Composable
 internal fun LogoutSyncDeclineScreen(
     onNavigateBack: () -> Unit,
-    onShowPasswordDialog: (password: String) -> Unit,
-    passwordUnlocks: Flow<Unit>,
+    actions: LogoutSyncDeclineShellActions,
     modifier: Modifier = Modifier,
     viewModel: LogoutSyncDeclineViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is LogoutSyncDeclineUiEffect.ShowPasswordDialog -> onShowPasswordDialog(effect.password)
+            is LogoutSyncDeclineUiEffect.ShowPasswordDialog -> actions.onShowPasswordDialog(effect.password)
         }
     }
-    ObserveEffects(passwordUnlocks) { viewModel.onAction(LogoutSyncDeclineUiAction.LogoutConfirmed) }
+    ObserveEffects(actions.passwordUnlocks) { viewModel.onAction(LogoutSyncDeclineUiAction.LogoutConfirmed) }
 
     LogoutSyncDeclineScreenContent(
         state = state,

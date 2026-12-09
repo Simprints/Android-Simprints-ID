@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Dashboard graph of the Compose UI (BuildConfig.COMPOSE_UI_ENABLED, activity_dashboard_compose.xml). Every dashboard screen is a
+    Navigation 3 entry inside `dashboardFragment`, the single Compose entry point. The XML graph only keeps the module boundary: the
+    other modules' graphs, which are Fragments that navigate and return results through the NavController.
+    The legacy UI keeps graph_dashboard.xml unchanged.
+-->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/dashboard_compose_navigation"
+    app:startDestination="@id/dashboardFragment">
+
+    <include app:graph="@navigation/graph_privacy" />
+    <include app:graph="@navigation/graph_login" />
+    <include app:graph="@navigation/graph_troubleshooting" />
+    <include app:graph="@navigation/graph_module_selection" />
+
+    <fragment
+        android:id="@+id/dashboardFragment"
+        android:name="com.simprints.feature.dashboard.host.DashboardFragment"
+        android:label="DashboardFragment">
+        <!-- Set by the logout (DashboardActivity.onLogout): start at the request login screen instead of the base screen. -->
+        <argument
+            android:name="isLoggedOut"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="logoutReason"
+            android:defaultValue="@null"
+            app:argType="com.simprints.feature.dashboard.requestlogin.LogoutReason"
+            app:nullable="true" />
+        <action
+            android:id="@+id/action_dashboardFragment_to_privacy"
+            app:destination="@id/graph_privacy" />
+        <action
+            android:id="@+id/action_dashboardFragment_to_login"
+            app:destination="@id/graph_login" />
+        <action
+            android:id="@+id/action_dashboardFragment_to_troubleshooting"
+            app:destination="@id/graph_troubleshooting" />
+        <action
+            android:id="@+id/action_dashboardFragment_to_moduleSelection"
+            app:destination="@id/graph_module_selection" />
+    </fragment>
+
+    <!-- Logout: replaces the whole stack with a new Compose host at the request login screen (legacy action_to_requestLoginFragment). -->
+    <action
+        android:id="@+id/action_to_dashboardFragment"
+        app:destination="@id/dashboardFragment"
+        app:popUpTo="@id/dashboard_compose_navigation"
+        app:popUpToInclusive="true" />
+
+</navigation>

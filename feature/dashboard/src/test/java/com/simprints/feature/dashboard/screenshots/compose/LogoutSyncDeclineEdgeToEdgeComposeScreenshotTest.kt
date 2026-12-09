@@ -5,7 +5,6 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.navigation.findNavController
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -13,11 +12,9 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.common.truth.Truth.assertThat
 import com.simprints.feature.dashboard.DashboardActivity
-import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.compose.TEST_NAVIGATION_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.TEST_STATUS_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.simulateSystemBars
-import com.simprints.feature.dashboard.logout.sync.LogoutSyncFragment
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncTags
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncUiState
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncViewModel
@@ -31,8 +28,14 @@ import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityViewModel
 import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsUiState
 import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsViewModel
 import com.simprints.feature.dashboard.screenshots.SYNC_INFO_PRE_LOGOUT_IN_PROGRESS
+import com.simprints.feature.dashboard.settings.SettingsUiState
+import com.simprints.feature.dashboard.settings.SettingsViewModel
+import com.simprints.feature.dashboard.settings.about.AboutUiEffect
+import com.simprints.feature.dashboard.settings.about.AboutUiState
+import com.simprints.feature.dashboard.settings.about.AboutViewModel
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoViewModel
+import com.simprints.feature.dashboard.tools.MviStubs
 import com.simprints.feature.dashboard.tools.stubMvi
 import com.simprints.feature.storage.alert.ShowStorageAlertIfNecessaryUseCase
 import com.simprints.infra.authstore.AuthStore
@@ -85,6 +88,17 @@ class LogoutSyncDeclineEdgeToEdgeComposeScreenshotTest : DashboardEdgeToEdgeScre
     @JvmField
     internal val logoutSyncViewModel = mockk<LogoutSyncViewModel>(relaxed = true)
 
+    // Settings and About, on the way from Main to the logout screen
+    @BindValue
+    @JvmField
+    internal val settingsViewModel = mockk<SettingsViewModel>(relaxed = true)
+
+    @BindValue
+    @JvmField
+    internal val aboutViewModel = mockk<AboutViewModel>(relaxed = true)
+
+    private lateinit var aboutStubs: MviStubs<AboutUiState, AboutUiEffect>
+
     @BindValue
     @JvmField
     internal val logoutSyncDeclineViewModel = mockk<LogoutSyncDeclineViewModel>(relaxed = true)
@@ -101,6 +115,8 @@ class LogoutSyncDeclineEdgeToEdgeComposeScreenshotTest : DashboardEdgeToEdgeScre
         dailyActivityViewModel.stubMvi(DailyActivityUiState())
         syncInfoViewModel.stubMvi(SyncInfoUiState(isPreLogoutUpSync = true, syncInfo = SYNC_INFO_PRE_LOGOUT_IN_PROGRESS))
         logoutSyncViewModel.stubMvi(LogoutSyncUiState(isLogoutWithoutSyncVisible = true))
+        settingsViewModel.stubMvi(SettingsUiState())
+        aboutStubs = aboutViewModel.stubMvi(AboutUiState())
         logoutSyncDeclineViewModel.stubMvi(LogoutSyncDeclineUiState())
     }
 
@@ -110,14 +126,11 @@ class LogoutSyncDeclineEdgeToEdgeComposeScreenshotTest : DashboardEdgeToEdgeScre
         scenario = ActivityScenario.launch(DashboardActivity::class.java)
         composeTestRule.waitForIdle()
         lateinit var composeView: ComposeView
-        scenario.onActivity { activity ->
-            activity.findNavController(R.id.nav_host_fragment).navigate(R.id.logout_navigation)
-        }
-        composeTestRule.waitForIdle()
+        openLogoutSyncFromMain(aboutStubs.effects)
         composeTestRule.onNodeWithTag(LogoutSyncTags.DECLINE_BUTTON).performClick()
         composeTestRule.waitForIdle()
         scenario.onActivity { activity ->
-            composeView = activity.currentFragment<LogoutSyncFragment>().requireView() as ComposeView
+            composeView = activity.dashboardComposeView()
             activity.simulateSystemBars()
         }
         composeTestRule.waitForIdle()

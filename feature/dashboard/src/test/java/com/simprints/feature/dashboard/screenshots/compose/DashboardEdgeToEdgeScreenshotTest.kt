@@ -6,7 +6,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.fragment.NavHostFragment
@@ -22,9 +24,16 @@ import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.compose.TEST_NAVIGATION_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.TEST_STATUS_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.disableAnimations
+import com.simprints.feature.dashboard.host.DashboardFragment
+import com.simprints.feature.dashboard.logout.sync.LogoutSyncTags
+import com.simprints.feature.dashboard.main.MainTags
+import com.simprints.feature.dashboard.settings.SettingsTags
+import com.simprints.feature.dashboard.settings.about.AboutTags
+import com.simprints.feature.dashboard.settings.about.AboutUiEffect
 import com.simprints.feature.dashboard.tools.applyDashboardAppTheme
 import com.simprints.feature.dashboard.tools.grantNotExportedReceiverPermission
 import dagger.hilt.android.testing.HiltAndroidRule
+import kotlinx.coroutines.channels.Channel
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -33,7 +42,8 @@ import com.simprints.infra.resources.R as IDR
 
 /**
  * Harness of the API 35 edge-to-edge screenshot tests (`*EdgeToEdgeComposeScreenshotTest`): the real [DashboardActivity] with the
- * flag on. Each test class keeps its own `@HiltAndroidTest`, Robolectric configuration, `@BindValue` mocks and `@Inject` fields, and
+ * flag on. Every dashboard screen is an entry of the single Navigation 3 host inside `DashboardFragment`, so the Compose view of
+ * any screen is [dashboardComposeView]; a test reaches its screen the way a user does, from the start entry. Each test class keeps its own `@HiltAndroidTest`, Robolectric configuration, `@BindValue` mocks and `@Inject` fields, and
  * stubs them in its own `@Before`, which runs after [setUpDashboard].
  *
  * [withSyncWork]: the signed-in screens (Main and the screens opened from it) start sync work and show progress indicators, so the
@@ -70,6 +80,28 @@ abstract class DashboardEdgeToEdgeScreenshotTest(
         if (::scenario.isInitialized) scenario.close()
     }
 
+    /** From Main (signed in, on top): the menu's settings entry. */
+    protected fun openSettingsFromMain() {
+        composeTestRule.onNodeWithTag(MainTags.MENU_BUTTON).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(MainTags.SETTINGS_BUTTON).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    /**
+     * From Main to the logout sync entry, as a user gets there: Main → Settings → About, then About's logout navigation, sent on the
+     * (mocked) About ViewModel's [aboutEffects] as the confirmed logout with pending data does.
+     */
+    internal fun openLogoutSyncFromMain(aboutEffects: Channel<AboutUiEffect>) {
+        openSettingsFromMain()
+        composeTestRule.onNodeWithTag(SettingsTags.ABOUT_BUTTON).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(AboutTags.TOOLBAR).assertExists()
+        aboutEffects.trySend(AboutUiEffect.NavigateToLogoutSync)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(LogoutSyncTags.TOOLBAR).assertExists()
+    }
+
     /** The legacy `simprints_blue`. */
     protected fun legacyBlue(): Color = Color(context.getColor(IDR.color.simprints_blue))
 
@@ -101,3 +133,9 @@ internal inline fun <reified T : Fragment> FragmentActivity.currentFragment(): T
     val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
     return navHost.childFragmentManager.primaryNavigationFragment as T
 }
+
+/**
+ * The Compose view of every dashboard screen with the flag on: the whole view of the `DashboardFragment` shell, whose Navigation 3
+ * host shows the screen on top. The XML destination is `dashboardFragment` for every dashboard screen (graph_dashboard_compose.xml).
+ */
+internal fun FragmentActivity.dashboardComposeView(): ComposeView = currentFragment<DashboardFragment>().requireView() as ComposeView

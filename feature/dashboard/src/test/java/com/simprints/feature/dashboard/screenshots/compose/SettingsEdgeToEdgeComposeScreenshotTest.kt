@@ -5,7 +5,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -16,8 +15,6 @@ import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.compose.TEST_NAVIGATION_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.TEST_STATUS_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.simulateSystemBars
-import com.simprints.feature.dashboard.main.MainFragment
-import com.simprints.feature.dashboard.main.MainTags
 import com.simprints.feature.dashboard.main.MainUiState
 import com.simprints.feature.dashboard.main.MainViewModel
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityUiState
@@ -108,12 +105,9 @@ class SettingsEdgeToEdgeComposeScreenshotTest : DashboardEdgeToEdgeScreenshotTes
         scenario = ActivityScenario.launch(DashboardActivity::class.java)
         composeTestRule.waitForIdle()
         lateinit var composeView: ComposeView
-        composeTestRule.onNodeWithTag(MainTags.MENU_BUTTON).performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(MainTags.SETTINGS_BUTTON).performClick()
-        composeTestRule.waitForIdle()
+        openSettingsFromMain()
         scenario.onActivity { activity ->
-            composeView = activity.currentFragment<MainFragment>().requireView() as ComposeView
+            composeView = activity.dashboardComposeView()
             activity.simulateSystemBars()
         }
         composeTestRule.waitForIdle()

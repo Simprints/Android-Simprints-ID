@@ -59,6 +59,7 @@ import com.simprints.feature.dashboard.compose.exposesTagsAsResourceIds
 import com.simprints.feature.dashboard.compose.touchOutsideDialog
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
 import com.simprints.infra.composecommon.SimComposeRoot
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,13 +86,12 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     private val shellCalls = mutableListOf<String>()
     private val popupChanges = mutableListOf<SyncInfoPopup?>()
 
-    private val actions = SyncInfoActions(
-        onNavigateUp = { shellCalls += "up" },
+    private val actions = SyncInfoShellActions(
         onNavigateToLogin = { shellCalls += "login" },
-        onOpenStandaloneSyncInfo = { shellCalls += "standalone" },
         onSelectModules = { shellCalls += "modules" },
         onOpenAppDetailsSettings = { shellCalls += "appDetails" },
         onOpenWirelessSettings = { shellCalls += "wireless" },
+        results = emptyFlow(),
     )
 
     // Host configuration (CP-S1, CP-S3, CP-S14, section 4.6)
@@ -857,6 +857,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
                                 popupChanges += it
                                 popup = it
                             },
+                            onOpenStandaloneSyncInfo = { shellCalls += "standalone" },
                             actions = actions,
                         )
                     }

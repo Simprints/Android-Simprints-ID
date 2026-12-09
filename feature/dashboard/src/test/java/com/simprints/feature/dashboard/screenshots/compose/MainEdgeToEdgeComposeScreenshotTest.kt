@@ -14,7 +14,6 @@ import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.compose.TEST_NAVIGATION_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.TEST_STATUS_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.simulateSystemBars
-import com.simprints.feature.dashboard.main.MainFragment
 import com.simprints.feature.dashboard.main.MainTags
 import com.simprints.feature.dashboard.main.MainUiState
 import com.simprints.feature.dashboard.main.MainViewModel
@@ -90,7 +89,7 @@ class MainEdgeToEdgeComposeScreenshotTest : DashboardEdgeToEdgeScreenshotTest() 
         scenario = ActivityScenario.launch(DashboardActivity::class.java)
         lateinit var composeView: ComposeView
         scenario.onActivity { activity ->
-            composeView = activity.currentFragment<MainFragment>().requireView() as ComposeView
+            composeView = activity.dashboardComposeView()
             activity.simulateSystemBars()
         }
         composeTestRule.waitForIdle()

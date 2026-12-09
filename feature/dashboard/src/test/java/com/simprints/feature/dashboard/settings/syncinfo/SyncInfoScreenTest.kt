@@ -41,6 +41,7 @@ import com.simprints.feature.login.LoginParams
 import com.simprints.infra.composecommon.SimComposeRoot
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Before
 import org.junit.Rule
@@ -67,14 +68,33 @@ class SyncInfoScreenTest {
     private val shellCalls = mutableListOf<String>()
     private val logins = mutableListOf<LoginParams>()
 
-    private val actions = SyncInfoActions(
-        onNavigateUp = { shellCalls += "up" },
+    private val actions = SyncInfoShellActions(
         onNavigateToLogin = { logins += it },
-        onOpenStandaloneSyncInfo = { shellCalls += "standalone" },
         onSelectModules = { shellCalls += "modules" },
         onOpenAppDetailsSettings = { shellCalls += "appDetails" },
         onOpenWirelessSettings = { shellCalls += "wireless" },
+        results = emptyFlow(),
     )
+
+    @Composable
+    private fun StandaloneScreen() {
+        SyncInfoScreen(
+            viewModel = viewModel,
+            config = SyncInfoHostConfigs.Standalone,
+            onNavigateUp = { shellCalls += "up" },
+            actions = actions,
+        )
+    }
+
+    @Composable
+    private fun Panel(config: SyncInfoFragmentConfig) {
+        SyncInfoPanel(
+            viewModel = viewModel,
+            config = config,
+            onOpenStandaloneSyncInfo = { shellCalls += "standalone" },
+            actions = actions,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -83,7 +103,7 @@ class SyncInfoScreenTest {
 
     @Test
     fun `standalone route shows the toolbar and the state and follows state updates`() {
-        composeTestRule.setContent { SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) } }
+        composeTestRule.setContent { SimComposeRoot { StandaloneScreen() } }
 
         composeTestRule.onNodeWithText(composeTestRule.activity.getString(IDR.string.sync_info_title)).assertIsDisplayed()
         composeTestRule.onNodeWithTag(SyncInfoTags.RECORDS_HEADER).assertIsDisplayed()
@@ -99,7 +119,7 @@ class SyncInfoScreenTest {
 
     @Test
     fun `toolbar up calls the up lambda`() {
-        composeTestRule.setContent { SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) } }
+        composeTestRule.setContent { SimComposeRoot { StandaloneScreen() } }
 
         composeTestRule
             .onNodeWithTag(SyncInfoTags.UP_BUTTON)
@@ -113,7 +133,7 @@ class SyncInfoScreenTest {
     @Test
     fun `clicks are sent to the view model as actions`() {
         mvi.state.update { it.copy(syncInfo = it.syncInfo.copy(isLoginPromptSectionVisible = true)) }
-        composeTestRule.setContent { SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) } }
+        composeTestRule.setContent { SimComposeRoot { StandaloneScreen() } }
 
         composeTestRule.onNodeWithTag(SyncInfoTags.LOGIN_BUTTON).performScrollTo().performClick()
         composeTestRule.onNodeWithTag(SyncInfoTags.SYNC_RECORDS_BUTTON).performScrollTo().performClick()
@@ -126,7 +146,7 @@ class SyncInfoScreenTest {
 
     @Test
     fun `each login effect navigates to login once with its params`() {
-        composeTestRule.setContent { SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) } }
+        composeTestRule.setContent { SimComposeRoot { StandaloneScreen() } }
 
         mvi.effects.trySend(SyncInfoUiEffect.NavigateToLogin(LOGIN_PARAMS))
         composeTestRule.waitForIdle()
@@ -143,31 +163,31 @@ class SyncInfoScreenTest {
     // ObserveEffects keeps effects buffered while the view is stopped (compose-ui.md §4), on both routes.
     @Test
     fun `standalone route - a login effect sent while stopped navigates once started again`() {
-        assertEffectWhileStopped { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) }
+        assertEffectWhileStopped { StandaloneScreen() }
     }
 
     @Test
     fun `panel route - a login effect sent while stopped navigates once started again`() {
-        assertEffectWhileStopped { SyncInfoPanel(viewModel = viewModel, config = SyncInfoHostConfigs.MainCard, actions = actions) }
+        assertEffectWhileStopped { Panel(SyncInfoHostConfigs.MainCard) }
     }
 
     // CP-S18: same subscription points as the legacy repeatOnLifecycle(STARTED) collection, so the ViewModel's 5 s stop timeout
     // and its initial-sync re-check run on the same returns (O-11).
     @Test
     fun `standalone route collects the state only while started and composed`() {
-        assertCollection { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) }
+        assertCollection { StandaloneScreen() }
     }
 
     @Test
     fun `panel route collects the state only while started and composed`() {
-        assertCollection { SyncInfoPanel(viewModel = viewModel, config = SyncInfoHostConfigs.MainCard, actions = actions) }
+        assertCollection { Panel(SyncInfoHostConfigs.MainCard) }
     }
 
     @Test
     fun `panel route renders its host config, maps the login effect and sends clicks`() {
         mvi.state.update { it.copy(syncInfo = SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE)) }
         composeTestRule.setContent {
-            SimComposeRoot { SyncInfoPanel(viewModel = viewModel, config = SyncInfoHostConfigs.MainCard, actions = actions) }
+            SimComposeRoot { Panel(SyncInfoHostConfigs.MainCard) }
         }
 
         composeTestRule.onNodeWithTag(SyncInfoTags.TOOLBAR).assertDoesNotExist()
@@ -185,7 +205,7 @@ class SyncInfoScreenTest {
     @Test
     fun `an open info popup survives state restoration`() {
         val restorationTester = StateRestorationTester(composeTestRule)
-        restorationTester.setContent { SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) } }
+        restorationTester.setContent { SimComposeRoot { StandaloneScreen() } }
         composeTestRule
             .onNodeWithTag(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.ON_STANDBY))
             .performScrollTo()
@@ -215,7 +235,7 @@ class SyncInfoScreenTest {
         }
         val restorationTester = StateRestorationTester(composeTestRule)
         restorationTester.setContent {
-            SimComposeRoot { SyncInfoPanel(viewModel = viewModel, config = SyncInfoHostConfigs.LogoutPanel, actions = actions) }
+            SimComposeRoot { Panel(SyncInfoHostConfigs.LogoutPanel) }
         }
         composeTestRule.onNodeWithTag(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.ERROR)).performClick()
 
@@ -267,7 +287,7 @@ class SyncInfoScreenTest {
     // Section 11.2: the toolbar pads itself for the status bar; the scrolling column stays above the navigation bar.
     @Test
     fun `standalone content scrolls between the status bar and the navigation bar`() {
-        composeTestRule.setContent { SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) } }
+        composeTestRule.setContent { SimComposeRoot { StandaloneScreen() } }
         composeTestRule.activity.simulateSystemBars()
         composeTestRule.waitForIdle()
 
@@ -288,7 +308,7 @@ class SyncInfoScreenTest {
     private fun setScreen(size: DpSize) {
         composeTestRule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size)) {
-                SimComposeRoot { SyncInfoScreen(viewModel = viewModel, config = SyncInfoHostConfigs.Standalone, actions = actions) }
+                SimComposeRoot { StandaloneScreen() }
             }
         }
     }

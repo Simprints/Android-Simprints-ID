@@ -17,12 +17,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.simprints.core.tools.utils.TimeUtils
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.databinding.FragmentSyncInfoBinding
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCountAdapter
 import com.simprints.feature.dashboard.view.ConfigurableSyncInfoFragmentContainer
-import com.simprints.infra.composecommon.simComposeView
 import com.simprints.infra.uibase.view.applySystemBarInsets
 import com.simprints.infra.uibase.view.setPulseAnimation
 import com.simprints.infra.uibase.viewbinding.viewBinding
@@ -30,6 +28,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import com.simprints.infra.resources.R as IDR
 
+/** Legacy sync info (Compose UI flag off): the standalone destination and the panel nested in the main and logout screens. */
 @AndroidEntryPoint
 internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
     private val viewModel: SyncInfoViewModel by viewModels()
@@ -47,23 +46,7 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
             (container?.parent as? ConfigurableSyncInfoFragmentContainer)?.syncInfoFragmentConfig
                 ?: SyncInfoFragmentConfig()
         viewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = syncInfoConfig.isSyncInfoLogoutOnComplete))
-        return if (BuildConfig.COMPOSE_UI_ENABLED) {
-            // The standalone destination has the toolbar; inside a host container the panel renders the container's
-            // configuration (handoff section 8, interim effect of PR-2). Since PR-4 (Main) and PR-5 (Logout sync) no host nests
-            // this Fragment with the flag on (each shell renders its own panel), so only the standalone branch is reached; the
-            // cleanup removes the container path.
-            val config = syncInfoConfig
-            val actions = syncInfoActions()
-            simComposeView {
-                if (config.isSyncInfoToolbarVisible) {
-                    SyncInfoScreen(viewModel = viewModel, config = config, actions = actions)
-                } else {
-                    SyncInfoPanel(viewModel = viewModel, config = config, actions = actions)
-                }
-            }
-        } else {
-            super.onCreateView(inflater, container, savedInstanceState)
-        }
+        return super.onCreateView(inflater, container, savedInstanceState)
     }
 
     override fun onViewCreated(
@@ -71,11 +54,8 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        if (!BuildConfig.COMPOSE_UI_ENABLED) {
-            setupLegacyUi(view)
-        }
-        // Shared by both variants (CP-S16)
-        registerSyncInfoResults(viewModel, SyncInfoRenderRules.currentDestinationId(syncInfoConfig))
+        setupLegacyUi(view)
+        registerSyncInfoResults(SyncInfoRenderRules.currentDestinationId(syncInfoConfig), viewModel::onAction)
     }
 
     private fun setupLegacyUi(view: View) {
@@ -88,11 +68,9 @@ internal class SyncInfoFragment : Fragment(R.layout.fragment_sync_info) {
     }
 
     override fun onDestroyView() {
-        if (!BuildConfig.COMPOSE_UI_ENABLED) {
-            binding.selectedModulesView.adapter = null
-            binding.eventSyncProgressBar.setPulseAnimation(isEnabled = false)
-            binding.imageSyncProgressBar.setPulseAnimation(isEnabled = false)
-        }
+        binding.selectedModulesView.adapter = null
+        binding.eventSyncProgressBar.setPulseAnimation(isEnabled = false)
+        binding.imageSyncProgressBar.setPulseAnimation(isEnabled = false)
         super.onDestroyView()
     }
 

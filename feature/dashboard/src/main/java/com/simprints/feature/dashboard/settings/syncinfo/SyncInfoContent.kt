@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +35,6 @@ import com.simprints.feature.dashboard.compose.DashboardDimens
 import com.simprints.feature.dashboard.compose.InvisibleBox
 import com.simprints.feature.dashboard.compose.overlapNext
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
-import com.simprints.feature.login.LoginParams
 import com.simprints.infra.composecommon.components.SimAlertDialog
 import com.simprints.infra.composecommon.components.SimButton
 import com.simprints.infra.composecommon.components.SimButtonStyles
@@ -49,20 +47,6 @@ import com.simprints.infra.composecommon.theme.bold
 import kotlinx.parcelize.Parcelize
 import kotlin.math.min
 import com.simprints.infra.resources.R as IDR
-
-/**
- * Shell lambdas of a sync info host (handoff section 5.4): static navigation, intents and the login effect. Built by
- * `Fragment.syncInfoActions()` from the functions in SyncInfoHostNavigation.kt.
- */
-@Immutable
-internal class SyncInfoActions(
-    val onNavigateUp: () -> Unit,
-    val onNavigateToLogin: (LoginParams) -> Unit,
-    val onOpenStandaloneSyncInfo: () -> Unit,
-    val onSelectModules: () -> Unit,
-    val onOpenAppDetailsSettings: () -> Unit,
-    val onOpenWirelessSettings: () -> Unit,
-)
 
 /**
  * The info or error popup on screen (transient UI state, saved across configuration changes by the route, P2-D6). The error
@@ -113,7 +97,8 @@ internal fun SyncInfoContent(
     popup: SyncInfoPopup?,
     onAction: (SyncInfoUiAction) -> Unit,
     onPopupChange: (SyncInfoPopup?) -> Unit,
-    actions: SyncInfoActions,
+    onOpenStandaloneSyncInfo: () -> Unit,
+    actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
     val syncInfo = state.syncInfo
@@ -128,7 +113,7 @@ internal fun SyncInfoContent(
         if (config.isSyncInfoStatusHeaderVisible) {
             StatusHeader(
                 isDetailsVisible = config.isSyncInfoStatusHeaderSettingsButtonVisible,
-                onDetailsClick = actions.onOpenStandaloneSyncInfo,
+                onDetailsClick = onOpenStandaloneSyncInfo,
             )
         }
         if (syncInfo.isLoginPromptSectionVisible) {
@@ -283,7 +268,7 @@ private fun RecordsSection(
     config: SyncInfoFragmentConfig,
     onSyncClick: () -> Unit,
     onPopupChange: (SyncInfoPopup?) -> Unit,
-    actions: SyncInfoActions,
+    actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -379,7 +364,7 @@ private fun RecordsSection(
 private fun RecordsInstruction(
     records: SyncInfoSectionRecords,
     onPopupChange: (SyncInfoPopup?) -> Unit,
-    actions: SyncInfoActions,
+    actions: SyncInfoShellActions,
     modifier: Modifier = Modifier,
 ) {
     val state = records.recordSyncVisibleState

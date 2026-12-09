@@ -19,13 +19,23 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.simprints.feature.dashboard.compose.DashboardDimens
+import com.simprints.feature.troubleshooting.AutoResettingClickCounter
 import com.simprints.infra.composecommon.SimComposeRoot
 import com.simprints.infra.composecommon.components.SimAlertDialog
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
@@ -44,9 +54,55 @@ internal object RequestLoginTags : TestTagScope("request_login") {
 }
 
 /**
- * Request login screen (fragment_request_login.xml). Stateless: [RequestLoginFragment] is the route. It supplies the injected
- * values, the logout reason to show (decided once per Fragment instance, shared with the legacy layout) and the click handlers
- * (the 10-tap troubleshooting counter stays in the Fragment).
+ * Request login route, the content of the `RequestLoginKey` Navigation 3 entry (legacy destination `requestLoginFragment`, whose
+ * Fragment keeps the same logic for the legacy layout).
+ *
+ * - The logout reason from the key is shown at most once per entry: the flag is saveable, so neither a view re-created after an XML
+ *   round trip (troubleshooting), a configuration change nor process death shows it again (CP-R4). The dialog on screen is not
+ *   saved, so a re-created entry never shows it again, as the legacy AlertDialog (CP-R5).
+ * - Ten quick taps on the logo open troubleshooting ([RequestLoginShellActions.onOpenTroubleshooting]).
+ * - Each time the entry resumes, a signed-in user goes to the main screen ([onSignedIn]), as the legacy `onResume`.
+ */
+@Composable
+internal fun RequestLoginRoute(
+    logoutReason: LogoutReason?,
+    onSignedIn: () -> Unit,
+    actions: RequestLoginShellActions,
+    modifier: Modifier = Modifier,
+) {
+    var wasLogoutReasonDisplayed by rememberSaveable { mutableStateOf(false) }
+    var displayedLogoutReason by remember { mutableStateOf<LogoutReason?>(null) }
+    LaunchedEffect(logoutReason) {
+        if (logoutReason != null && !wasLogoutReasonDisplayed) {
+            wasLogoutReasonDisplayed = true
+            displayedLogoutReason = logoutReason
+        }
+    }
+
+    val currentIsSignedIn by rememberUpdatedState(actions.isSignedIn)
+    val currentOnSignedIn by rememberUpdatedState(onSignedIn)
+    LifecycleResumeEffect(Unit) {
+        if (currentIsSignedIn()) currentOnSignedIn()
+        onPauseOrDispose { }
+    }
+
+    // Requires so many clicks in short window to make it less likely to open on accident
+    val clickCounter = remember { AutoResettingClickCounter(requiredClicks = 10) }
+    val clickResetScope = rememberCoroutineScope()
+
+    RequestLoginScreen(
+        deviceId = actions.deviceId,
+        versionName = actions.packageVersionName,
+        logoutReason = displayedLogoutReason,
+        onLogoClick = { if (clickCounter.handleClick(clickResetScope)) actions.onOpenTroubleshooting() },
+        onLogoutReasonDismissed = { displayedLogoutReason = null },
+        modifier = modifier,
+    )
+}
+
+/**
+ * Request login screen (fragment_request_login.xml). Stateless: [RequestLoginRoute] supplies the injected values, the logout reason
+ * to show and the click handlers.
  *
  * The blue background fills the whole window, behind the system bars; the centred column sits inside the safe drawing area,
  * is at most [DashboardDimens.contentMaxWidth] wide and scrolls when the window is too short (phone landscape).

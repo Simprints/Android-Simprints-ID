@@ -15,17 +15,18 @@ import com.simprints.feature.dashboard.screenshots.SYNC_INFO_IN_PROGRESS
 import com.simprints.feature.dashboard.screenshots.SYNC_RECORDS_IDLE
 import com.simprints.feature.dashboard.settings.syncinfo.RecordSyncVisibleState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPopup
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoScreenContent
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionImages
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionModules
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoTags
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncProgressInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncProgressInfoPart
 import com.simprints.infra.composecommon.SimComposeRoot
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -218,6 +219,7 @@ class SyncInfoComposeScreenshotTest {
                     popup = popup,
                     onAction = {},
                     onPopupChange = {},
+                    onNavigateUp = {},
                     actions = NO_ACTIONS,
                 )
             }
@@ -229,13 +231,12 @@ class SyncInfoComposeScreenshotTest {
     }
 
     private companion object {
-        val NO_ACTIONS = SyncInfoActions(
-            onNavigateUp = {},
+        val NO_ACTIONS = SyncInfoShellActions(
             onNavigateToLogin = {},
-            onOpenStandaloneSyncInfo = {},
             onSelectModules = {},
             onOpenAppDetailsSettings = {},
             onOpenWirelessSettings = {},
+            results = emptyFlow(),
         )
     }
 }
