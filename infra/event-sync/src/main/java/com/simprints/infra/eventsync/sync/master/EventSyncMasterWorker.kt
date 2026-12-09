@@ -86,6 +86,8 @@ class EventSyncMasterWorker @AssistedInject internal constructor(
             // Master workers can be started concurrently (e.g. periodic and one-time sync), so checking for a running
             // sync and enqueueing a new one must be atomic. Otherwise, the second worker would close (and delete,
             // since it is still empty) the down-sync scope just created by the first one.
+            // TODO(MS-1788): Replace the mutex with WorkManager unique work (ExistingWorkPolicy.KEEP) and move the scope
+            // creation/cleanup into the sync chain.
             syncStartMutex.withLock {
                 if (!isSyncRunning()) {
                     val startSyncReporterWorker =
@@ -108,7 +110,7 @@ class EventSyncMasterWorker @AssistedInject internal constructor(
                     val isDownSyncAllowedInWorker = inputData.getBoolean(IS_DOWN_SYNC_ALLOWED, true)
                     if (isDownSyncAllowedInWorker) {
                         if (configuration.isSimprintsEventDownSyncAllowed()) {
-                            // TODO: Remove after all users have updated to 2025.3.0
+                            // TODO(MS-1788): Remove after all users have updated to 2025.3.0
                             // In versions before 2025.3.0 a bug prevented single subject down-sync scopes from being closed and uploaded.
                             // Attempting to close any such scopes and recover at least some of the data.
                             eventRepository.closeAllOpenScopes(EventScopeType.DOWN_SYNC, null)
