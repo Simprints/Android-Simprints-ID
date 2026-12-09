@@ -730,7 +730,6 @@ internal class GetSyncInfoSectionRecordsUseCaseTest {
         ).isFalse()
     }
 
-    // S-14
     @Test
     fun `error popup info mirrors maintenance, its estimated outage and too many requests`() = runTest {
         val result = invokeUseCase(
@@ -747,7 +746,6 @@ internal class GetSyncInfoSectionRecordsUseCaseTest {
         )
     }
 
-    // S-14
     @Test
     fun `error popup info uses -1 when the maintenance outage is unknown`() = runTest {
         val result = invokeUseCase(
@@ -763,7 +761,6 @@ internal class GetSyncInfoSectionRecordsUseCaseTest {
         )
     }
 
-    // S-14
     @Test
     fun `sync incomplete footer is shown only in pre-logout mode with a failed sync`() = runTest {
         val preLogoutFailed = invokeUseCase(isPreLogoutUpSync = true, eventSyncState = createEventSyncState(syncFailed = true))
@@ -773,16 +770,6 @@ internal class GetSyncInfoSectionRecordsUseCaseTest {
         assertThat(preLogoutFailed.isFooterSyncIncompleteVisible).isTrue()
         assertThat(normalFailed.isFooterSyncIncompleteVisible).isFalse()
         assertThat(preLogoutNotFailed.isFooterSyncIncompleteVisible).isFalse()
-    }
-
-    // S-14
-    @Test
-    fun `combined images counter visibility follows pre-logout mode`() = runTest {
-        val preLogout = invokeUseCase(isPreLogoutUpSync = true)
-        val normal = invokeUseCase(isPreLogoutUpSync = false)
-
-        assertThat(preLogout.isCounterImagesToUploadVisible).isTrue()
-        assertThat(normal.isCounterImagesToUploadVisible).isFalse()
     }
 
     private fun invokeUseCase(

@@ -58,7 +58,7 @@ import org.robolectric.annotation.GraphicsMode
 import com.simprints.infra.resources.R as IDR
 
 /**
- * [RequestLoginScreen] against fragment_request_login.xml and the legacy reason dialog (handoff CP-R1, CP-R2, CP-R4 rendering,
+ * [RequestLoginScreenContent] against fragment_request_login.xml and the legacy reason dialog (handoff CP-R1, CP-R2, CP-R4 rendering,
  * P2-D13 insets, P2-D15 logo semantics, section 11.3 window sizes). The show-once decision and the tap counter live in the
  * Fragment and are covered by RequestLoginFragmentComposeTest.
  */
@@ -204,7 +204,7 @@ class RequestLoginScreenTest : ComposeTestRuleHelpers {
         var logoutReason by mutableStateOf<LogoutReason?>(LOGOUT_REASON)
         composeTestRule.setContent {
             SimComposeRoot {
-                RequestLoginScreen(
+                RequestLoginScreenContent(
                     deviceId = DEVICE_ID,
                     versionName = VERSION,
                     logoutReason = logoutReason,
@@ -304,7 +304,7 @@ class RequestLoginScreenTest : ComposeTestRuleHelpers {
         composeTestRule.setContent {
             WithSize(size) {
                 SimComposeRoot {
-                    RequestLoginScreen(
+                    RequestLoginScreenContent(
                         deviceId = deviceId,
                         versionName = VERSION,
                         logoutReason = logoutReason,

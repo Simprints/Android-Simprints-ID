@@ -12,20 +12,20 @@ import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
-/** Settings (legacy `settingsFragment`), pushed by the Main menu. */
+/** Settings, pushed by the Main menu. */
 @Serializable
 internal data object SettingsKey : NavKey
 
 /**
- * What the Settings entry needs from the `DashboardFragment` shell (handoff sections 5.5, 7.3).
+ * What the Settings entry needs from the `DashboardFragment` shell.
  *
- * - [onShowPasswordDialog]: the settings password dialog (default title) with the gated action's key, on the shell's child
- *   FragmentManager (CP-T5); [passwordUnlocks]: its `language` unlocks, from the shell's password unlock bridge (P2-D4, BR-7).
- * - [onConfigUpdated]: the "Configuration updated" toast (P2-D7); [onRelaunchApp]: `finishAffinity` and a new `DashboardActivity`
- *   without a transition (PC-51/52).
+ * - [onShowPasswordDialog]: the settings password dialog with the gated action's key; [passwordUnlocks]: its unlocks, from the
+ *   shell's password unlock bridge.
+ * - [onConfigUpdated]: the "Configuration updated" toast; [onRelaunchApp]: `finishAffinity` and a new `DashboardActivity` without
+ *   a transition.
  */
 @Immutable
-internal class SettingsShellActions(
+internal data class SettingsShellActions(
     val onShowPasswordDialog: (password: String, actionKey: String) -> Unit,
     val onConfigUpdated: () -> Unit,
     val onRelaunchApp: () -> Unit,

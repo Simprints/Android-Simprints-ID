@@ -86,7 +86,7 @@ class AboutViewModelTest {
 
         val viewModel = createViewModel()
 
-        assertThat(viewModel.uiState.value.syncAndSearchConfig).isEqualTo(SyncAndSearchConfig("CommCare", POOL_TYPE.name))
+        assertThat(viewModel.uiState.value.syncAndSearchConfig).isEqualTo(SyncAndSearchConfig(RecordScope.COMMCARE, RecordScope.MODULE))
     }
 
     @Test
@@ -587,7 +587,7 @@ class AboutViewModelTest {
         private val PARTITION_TYPE = DownSynchronizationConfiguration.PartitionType.PROJECT
 
         private val LOADED_STATE = AboutUiState(
-            syncAndSearchConfig = SyncAndSearchConfig(PARTITION_TYPE.name, POOL_TYPE.name),
+            syncAndSearchConfig = SyncAndSearchConfig(RecordScope.PROJECT, RecordScope.MODULE),
             isScannerVersionVisible = true,
             lastScannerVersion = SCANNER_VERSION,
             passwordConfig = SettingsPasswordConfig.Locked(PASSWORD),

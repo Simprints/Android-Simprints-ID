@@ -6,7 +6,7 @@ import androidx.navigation3.runtime.NavKey
 import com.simprints.feature.dashboard.compose.pop
 import kotlinx.serialization.Serializable
 
-/** Finger selection (legacy `fingerSelectionFragment`), pushed by Settings. */
+/** Finger selection, pushed by Settings. */
 @Serializable
 internal data object FingerSelectionKey : NavKey
 

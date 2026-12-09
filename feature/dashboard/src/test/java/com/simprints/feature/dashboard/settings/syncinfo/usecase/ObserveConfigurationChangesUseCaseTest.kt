@@ -116,7 +116,7 @@ class ObserveConfigurationChangesUseCaseTest {
 
         val result = useCase().first()
 
-        assertThat(result.selectedModules).containsExactly(
+        assertThat(result.moduleCounts).containsExactly(
             ModuleCount("moduleRaw", 1),
             ModuleCount("moduleUntokenized", 2),
         )
@@ -148,8 +148,8 @@ class ObserveConfigurationChangesUseCaseTest {
         job.join()
 
         assertThat(emissions).hasSize(2)
-        assertThat(emissions[0].selectedModules).containsExactly(ModuleCount("moduleRaw", 1))
-        assertThat(emissions[1].selectedModules).containsExactly(ModuleCount("moduleRaw", 2))
+        assertThat(emissions[0].moduleCounts).containsExactly(ModuleCount("moduleRaw", 1))
+        assertThat(emissions[1].moduleCounts).containsExactly(ModuleCount("moduleRaw", 2))
         coVerify(exactly = 2) { enrolmentRepository.count(any(), any()) }
     }
 
@@ -181,7 +181,7 @@ class ObserveConfigurationChangesUseCaseTest {
         job.cancelAndJoin()
 
         assertThat(emissions).hasSize(2)
-        assertThat(emissions.map { it.selectedModules.single().count }).containsExactly(1, 2).inOrder()
+        assertThat(emissions.map { it.moduleCounts.single().count }).containsExactly(1, 2).inOrder()
         coVerify(exactly = 2) { enrolmentRepository.count(any(), any()) }
     }
 

@@ -253,7 +253,7 @@ class DailyActivityCardTest : ComposeTestRuleHelpers {
     }
 
     // CP-D5: legacy sends Load in onResume, so on every resume of the host and whenever the card's view is created again while
-    // the host is resumed (the ViewModel's init load is the ViewModel's own, not tested here).
+    // the host is resumed. The route is the only load trigger: each resume sends exactly one Load.
     @Test
     fun `route sends Load on every resume and when it enters composition while resumed`() {
         val lifecycleOwner = ManualLifecycleOwner.create(composeTestRule, Lifecycle.State.CREATED)

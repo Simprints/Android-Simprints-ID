@@ -5,11 +5,9 @@ import com.simprints.core.domain.common.TemplateIdentifier
 import com.simprints.infra.resources.R as IDR
 
 /**
- * The localised name of a finger for the Compose finger selection screen (handoff section 5.7): the same strings as the legacy
- * adapter's `TemplateIdentifier.toString(context)`, which stays for the flag-off path until the cleanup (PR-10).
+ * The localised name of a finger on the finger selection screen.
  *
- * [TemplateIdentifier.NONE] keeps the legacy `IllegalArgumentException`; it is unreachable, because the ViewModel skips unknown
- * fingers (KI-7).
+ * [TemplateIdentifier.NONE] throws; it is unreachable, because the ViewModel skips unknown fingers.
  */
 @StringRes
 internal fun TemplateIdentifier.nameRes(): Int = when (this) {

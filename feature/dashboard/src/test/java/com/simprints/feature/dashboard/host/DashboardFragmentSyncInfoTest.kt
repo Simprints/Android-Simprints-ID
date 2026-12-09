@@ -14,7 +14,6 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.google.common.truth.Truth.assertThat
 import com.simprints.core.domain.tokenization.TokenizableString
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.main.MainTags
 import com.simprints.feature.dashboard.main.MainUiState
@@ -55,7 +54,6 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.flow.update
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -67,8 +65,8 @@ import com.simprints.feature.login.R as LoginR
 import com.simprints.feature.module.selector.R as ModuleSelectorR
 
 /**
- * Wiring of the [DashboardFragment] shell for the sync info of Main's card and of the standalone screen (Compose UI flag on;
- * handoff section 13.2). Each host is a Navigation 3 entry with its own `SyncInfoViewModel`; here each entry gets its own mock
+ * Wiring of the [DashboardFragment] shell for the sync info of Main's card and of the standalone screen (handoff
+ * section 13.2). Each host is a Navigation 3 entry with its own `SyncInfoViewModel`; here each entry gets its own mock
  * ([mainSync] for Main's card, [standaloneSync] for the `SyncInfoKey` entry), so the routing to the right one is asserted. Covers
  * what MainFragmentComposeTest and SyncInfoFragmentComposeTest asserted for the former Fragment shells, adapted to the single
  * shell:
@@ -78,7 +76,7 @@ import com.simprints.feature.module.selector.R as ModuleSelectorR
  * - module selection and login on the shell's XML graphs, and the system settings intents, in their legacy form (CP-S3, CP-S6,
  *   CP-S13, CP-S19); the login effect once per effect, also while stopped or after a re-created view (CP-S4);
  * - collection while the entry is started and its view exists (CP-S18).
- * The logout panel's sync info is in DashboardFragmentLogoutTest; SyncInfoFragmentTest covers the legacy Fragment.
+ * The logout panel's sync info is in DashboardFragmentLogoutTest.
  */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -127,11 +125,10 @@ class DashboardFragmentSyncInfoTest {
 
     @Before
     fun setUp() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         every { authStore.signedInProjectId } returns "project"
         mainViewModel.stubMvi(MainUiState())
-        projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
         dailyActivityViewModel.stubMvi(DailyActivityUiState())
         settingsViewModel.stubMvi(SettingsUiState())
         mainMvi = mainSync.stubMvi(SyncInfoUiState())
@@ -232,7 +229,8 @@ class DashboardFragmentSyncInfoTest {
     // The round trip as in the app: module selection opened from the card, its result set, back to the re-created shell view
     @Test
     fun `a module selection result after the round trip reaches the main card sync info once`() {
-        mainMvi.state.value = SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        mainMvi.state.value =
+            SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
         shell.launch()
         composeTestRule.onNodeWithTag(SyncInfoTags.SELECT_MODULES_BUTTON).performClick()
         shell.idle()
@@ -264,7 +262,8 @@ class DashboardFragmentSyncInfoTest {
 
     @Test
     fun `select modules button on the main card opens module selection`() {
-        mainMvi.state.value = SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        mainMvi.state.value =
+            SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
         shell.launch()
 
         composeTestRule.onNodeWithTag(SyncInfoTags.SELECT_MODULES_BUTTON).performClick()
@@ -495,7 +494,11 @@ class DashboardFragmentSyncInfoTest {
 
     private fun assertModuleSelectionOpened() {
         assertThat(shell.navController.currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
-        assertThat(shell.navController.previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
+        assertThat(
+            shell.navController.previousBackStackEntry
+                ?.destination
+                ?.id,
+        ).isEqualTo(R.id.dashboardFragment)
     }
 
     private fun assertAppDetailsSettingsOpened() {
@@ -505,7 +508,8 @@ class DashboardFragmentSyncInfoTest {
     }
 
     private fun MviStubs<SyncInfoUiState, SyncInfoUiEffect>.renderRecords(state: RecordSyncVisibleState) {
-        this.state.value = SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(recordSyncVisibleState = state)))
+        this.state.value =
+            SyncInfoUiState(syncInfo = SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(recordSyncVisibleState = state)))
     }
 
     private fun MviStubs<SyncInfoUiState, SyncInfoUiEffect>.sendLoginRequest() {

@@ -21,17 +21,16 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertAny
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -59,7 +58,6 @@ import com.simprints.feature.dashboard.compose.exposesTagsAsResourceIds
 import com.simprints.feature.dashboard.compose.touchOutsideDialog
 import com.simprints.feature.dashboard.settings.syncinfo.modulecount.ModuleCount
 import com.simprints.infra.composecommon.SimComposeRoot
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,8 +66,7 @@ import org.robolectric.annotation.GraphicsMode
 import com.simprints.infra.resources.R as IDR
 
 /**
- * [SyncInfoContent] against fragment_sync_info.xml for the three host configurations (handoff CP-S1…CP-S15, section 4.6): what
- * each host shows, counters and spinners, instructions and their clicks, INVISIBLE (present without semantics, space kept) versus
+ * [SyncInfoContent] against fragment_sync_info.xml for the three host configurations: what each host shows, counters and spinners, instructions and their clicks, INVISIBLE (present without semantics, space kept) versus
  * GONE (absent), buttons, footers, the image and module sections, popups, and the default render. Mirrors the legacy
  * SyncInfoFragmentTest.
  */
@@ -91,14 +88,13 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         onSelectModules = { shellCalls += "modules" },
         onOpenAppDetailsSettings = { shellCalls += "appDetails" },
         onOpenWirelessSettings = { shellCalls += "wireless" },
-        results = emptyFlow(),
     )
 
-    // Host configuration (CP-S1, CP-S3, CP-S14, section 4.6)
+    // Host configuration
 
     @Test
     fun `standalone shows section headers, dividers, the image section and the module list, and no status header`() {
-        setContent(SyncInfoHostConfigs.Standalone, FULLY_VISIBLE)
+        setContent(SyncInfoPlacement.Standalone, FULLY_VISIBLE)
 
         listOf(
             SyncInfoTags.RECORDS_HEADER to IDR.string.sync_info_section_record_sync,
@@ -118,7 +114,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `main card shows the status header with details and the footer, and hides headers, dividers, images and the list`() {
-        setContent(SyncInfoHostConfigs.MainCard, FULLY_VISIBLE)
+        setContent(SyncInfoPlacement.MainCard, FULLY_VISIBLE)
 
         node(SyncInfoTags.STATUS_HEADER).assertExists()
         node(SyncInfoTags.DETAILS_BUTTON).assertIsDisplayed()
@@ -137,7 +133,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `logout panel shows the status header without details, the combined image counter and the footer`() {
-        setContent(SyncInfoHostConfigs.LogoutPanel, FULLY_VISIBLE)
+        setContent(SyncInfoPlacement.LogoutPanel, FULLY_VISIBLE)
 
         node(SyncInfoTags.STATUS_HEADER).assertExists()
         node(SyncInfoTags.COMBO_IMAGES_TO_UPLOAD).assertExists()
@@ -150,10 +146,10 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         ).forEach { node(it).assertDoesNotExist() }
     }
 
-    // CP-S2: INVISIBLE, the white strip keeps its height
+    // INVISIBLE: the white strip keeps its height
     @Test
     fun `configuration progress is invisible but keeps its space, and shows while the configuration loads`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(isConfigurationLoadingProgressBarVisible = false))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(isConfigurationLoadingProgressBarVisible = false))
         assertPresentWithoutSemantics(SyncInfoTags.CONFIG_PROGRESS)
         assertHeight(SyncInfoTags.CONFIG_PROGRESS, 4.dp)
 
@@ -165,10 +161,9 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertHeight(SyncInfoTags.CONFIG_PROGRESS, 4.dp)
     }
 
-    // CP-S15
     @Test
     fun `before any value the default sync info is rendered`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo())
+        setContent(SyncInfoPlacement.Standalone, SyncInfo())
 
         listOf(SyncInfoTags.TOTAL_RECORDS, SyncInfoTags.RECORDS_TO_UPLOAD, SyncInfoTags.RECORDS_TO_DOWNLOAD).forEach {
             assertSpinner(it)
@@ -184,11 +179,9 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         node(SyncInfoTags.FOOTER_SYNC_IN_PROGRESS).assertDoesNotExist()
     }
 
-    // CP-S5
-
     @Test
     fun `counters show their values and a spinner while a value is blank`() {
-        setContent(SyncInfoHostConfigs.LogoutPanel, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
+        setContent(SyncInfoPlacement.LogoutPanel, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
 
         node(SyncInfoTags.TOTAL_RECORDS).assertTextEquals(string(IDR.string.sync_info_records_on_device), "1250")
         node(SyncInfoTags.RECORDS_TO_UPLOAD).assertTextEquals(string(IDR.string.sync_info_records_to_up_sync), "3")
@@ -206,7 +199,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `records to download counter is gone when the state hides it`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
         node(SyncInfoTags.RECORDS_TO_DOWNLOAD).assertExists()
 
         syncInfo = SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE.copy(isCounterRecordsToDownloadVisible = false))
@@ -214,11 +207,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         node(SyncInfoTags.RECORDS_TO_DOWNLOAD).assertDoesNotExist()
     }
 
-    // Section 11.4: one node per row, legacy icon descriptions
+    // One node per row, legacy icon descriptions
     @Test
-    fun `counter rows are single accessibility nodes 48dp high with the legacy icon descriptions`() {
+    fun `counter rows are single accessibility nodes 48dp high that read their name once`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             FULLY_VISIBLE.copy(syncInfoSectionRecords = SYNC_RECORDS_IDLE, syncInfoSectionImages = SYNC_IMAGES_IDLE),
         )
 
@@ -229,18 +222,17 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
             SyncInfoTags.IMAGES_TO_UPLOAD to IDR.string.sync_info_images_to_up_sync,
         ).forEach { (tag, description) ->
             node(tag)
-                .assertContentDescriptionEquals(string(description))
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+                .assertTextContains(string(description))
                 .assertHeightIsEqualTo(48.dp)
                 .onChildren()
                 .assertCountEquals(0)
         }
     }
 
-    // CP-S3
-
     @Test
     fun `details link opens the standalone screen from anywhere on the header row, as the full-width legacy link view`() {
-        setContent(SyncInfoHostConfigs.MainCard, SyncInfo())
+        setContent(SyncInfoPlacement.MainCard, SyncInfo())
 
         node(SyncInfoTags.DETAILS_BUTTON)
             .assertTextEquals(string(IDR.string.sync_info_header_settings_button))
@@ -254,7 +246,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `details link is an underlined span, as the styled string`() {
-        setContent(SyncInfoHostConfigs.MainCard, SyncInfo())
+        setContent(SyncInfoPlacement.MainCard, SyncInfo())
 
         val spans = annotatedText(SyncInfoTags.DETAILS_BUTTON).spanStyles
 
@@ -263,7 +255,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `status header overlaps the next section by 8dp`() {
-        setContent(SyncInfoHostConfigs.MainCard, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
+        setContent(SyncInfoPlacement.MainCard, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
 
         val header = bounds(SyncInfoTags.STATUS_HEADER)
         val firstRow = bounds(SyncInfoTags.TOTAL_RECORDS)
@@ -272,11 +264,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertDp(firstRow.top - 8.dp, header.bottom - 8.dp, tolerance = DP_TOLERANCE)
     }
 
-    // Re-login (CP-S4)
+    // Re-login
 
     @Test
     fun `re-login section shows only when the state asks for it and its button requests login`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo())
+        setContent(SyncInfoPlacement.Standalone, SyncInfo())
         node(SyncInfoTags.RELOGIN_SECTION).assertDoesNotExist()
 
         syncInfo = SyncInfo(isLoginPromptSectionVisible = true)
@@ -288,11 +280,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertThat(uiActions).containsExactly(SyncInfoUiAction.RequestLogin)
     }
 
-    // Instructions (CP-S6)
+    // Instructions
 
     @Test
     fun `each records sync state shows only its own instruction`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo())
+        setContent(SyncInfoPlacement.Standalone, SyncInfo())
         val expected = mapOf(
             RecordSyncVisibleState.ON_STANDBY to IDR.string.sync_info_instruction_records,
             RecordSyncVisibleState.COMM_CARE_ERROR to IDR.string.sync_info_instruction_comm_care_permission,
@@ -320,7 +312,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `instructions keep the orange underlined link span of the styled strings`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             FULLY_VISIBLE.copy(syncInfoSectionRecords = SyncInfoSectionRecords(recordSyncVisibleState = RecordSyncVisibleState.ON_STANDBY)),
         )
 
@@ -333,7 +325,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `records instruction clicks open the info popup, the app details, the wireless settings and module selection`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo())
+        setContent(SyncInfoPlacement.Standalone, SyncInfo())
 
         clickRecordsInstruction(RecordSyncVisibleState.ON_STANDBY)
         assertThat(popupChanges.last()).isEqualTo(SyncInfoPopup.RecordsInfo)
@@ -354,7 +346,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `the hidden progress block keeps its space and lets clicks reach the instruction beneath`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(recordSyncVisibleState = RecordSyncVisibleState.ON_STANDBY)),
         )
         assertPresentWithoutSemantics(SyncInfoTags.RECORDS_PROGRESS)
@@ -368,12 +360,12 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertThat(popupChanges).containsExactly(SyncInfoPopup.RecordsInfo)
     }
 
-    // Section 11.4 (deviation recorded in the handoff): Compose's minimum touch target gives the short links a 48dp target
+    // Compose's minimum touch target gives the short links a 48dp target
     // without changing the legacy layout.
     @Test
     fun `a tap just above a short instruction line still opens it`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(recordSyncVisibleState = RecordSyncVisibleState.ERROR)),
         )
         val tag = SyncInfoTags.recordsInstruction(RecordSyncVisibleState.ERROR)
@@ -385,11 +377,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertThat(popupChanges).hasSize(1)
     }
 
-    // CP-S6, CP-S7: the error popup shows the message for the error, and keeps it, as the legacy AlertDialog kept its text
+    // The error popup shows the message for the error, and keeps it, as the legacy AlertDialog kept its text
     @Test
     fun `error instruction opens the error popup for the error at the time of the click`() {
         val error = SyncInfoError(isBackendMaintenance = true, backendMaintenanceEstimatedOutage = 600)
-        setContent(SyncInfoHostConfigs.Standalone, errorState(error))
+        setContent(SyncInfoPlacement.Standalone, errorState(error))
 
         clickRecordsInstruction(RecordSyncVisibleState.ERROR)
         syncInfo = errorState(SyncInfoError(isTooManyRequests = true))
@@ -405,7 +397,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `popups close with OK, back and a touch outside, and expose their tags as resource IDs`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo())
+        setContent(SyncInfoPlacement.Standalone, SyncInfo())
         popup = SyncInfoPopup.ModulesInfo
 
         composeTestRule
@@ -431,12 +423,12 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         node(SyncInfoTags.ERROR_DIALOG).assertDoesNotExist()
     }
 
-    // Progress, block and button (CP-S8, CP-S9, CP-S10)
+    // Progress, block and button
 
     @Test
     fun `records progress shows one line per part and the bar at the percentage`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             SyncInfo(
                 syncInfoSectionRecords = SyncInfoSectionRecords(
                     isProgressVisible = true,
@@ -459,7 +451,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `instruction or progress and the button sit at the bottom of a fixed 110dp block above a 20dp footer`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
         val lastCounter = bounds(SyncInfoTags.RECORDS_TO_DOWNLOAD)
         val button = bounds(SyncInfoTags.SYNC_RECORDS_BUTTON)
         val footer = bounds(SyncInfoTags.FOOTER_LAST_SYNC)
@@ -473,7 +465,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     // there syncs. It must not open the info popup of the instruction (whose own touch target would reach into the inset).
     @Test
     fun `a tap in the records button's top inset syncs records, not the instruction above`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
         val instruction = bounds(SyncInfoTags.recordsInstruction(RecordSyncVisibleState.ON_STANDBY))
         // The footprint ends where the footer starts (fixed 110dp block); its top is 56dp above.
         val footprintTop = bounds(SyncInfoTags.FOOTER_LAST_SYNC).top - 56.dp
@@ -490,7 +482,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `a tap in the disabled records button's top inset does nothing, not the offline link above`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             SyncInfo(
                 syncInfoSectionRecords = SYNC_RECORDS_IDLE.copy(
                     recordSyncVisibleState = RecordSyncVisibleState.OFFLINE_ERROR,
@@ -509,7 +501,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `a tap in the image button's top inset syncs images, not the instruction above`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(isImageSyncSectionVisible = true, syncInfoSectionImages = SYNC_IMAGES_IDLE))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(isImageSyncSectionVisible = true, syncInfoSectionImages = SYNC_IMAGES_IDLE))
         node(SyncInfoTags.IMAGES_FOOTER_LAST_SYNC).performScrollTo()
         // The image footer follows the button's footprint directly.
         val footprintTop = bounds(SyncInfoTags.IMAGES_FOOTER_LAST_SYNC).top - 56.dp
@@ -522,7 +514,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `logout panel keeps the 110dp block when the button is hidden`() {
-        setContent(SyncInfoHostConfigs.LogoutPanel, SYNC_INFO_PRE_LOGOUT_READY)
+        setContent(SyncInfoPlacement.LogoutPanel, SYNC_INFO_PRE_LOGOUT_READY)
 
         node(SyncInfoTags.SYNC_RECORDS_BUTTON).assertDoesNotExist()
         val lastCounter = bounds(SyncInfoTags.COMBO_IMAGES_TO_UPLOAD)
@@ -532,21 +524,21 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `standalone records button stays visible when the state hides it`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false)))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false)))
 
         node(SyncInfoTags.SYNC_RECORDS_BUTTON).assertExists().assertIsNotEnabled()
     }
 
     @Test
     fun `main card records button stays visible when the state hides it`() {
-        setContent(SyncInfoHostConfigs.MainCard, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false)))
+        setContent(SyncInfoPlacement.MainCard, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false)))
 
         node(SyncInfoTags.SYNC_RECORDS_BUTTON).assertExists()
     }
 
     @Test
     fun `logout panel records button follows the state visibility`() {
-        setContent(SyncInfoHostConfigs.LogoutPanel, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false)))
+        setContent(SyncInfoPlacement.LogoutPanel, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = false)))
         node(SyncInfoTags.SYNC_RECORDS_BUTTON).assertDoesNotExist()
 
         syncInfo = SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isSyncButtonVisible = true))
@@ -557,7 +549,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `records button text shows syncing, then try again, then sync records, and follows the enabled state`() {
         setContent(
-            SyncInfoHostConfigs.MainCard,
+            SyncInfoPlacement.MainCard,
             SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isProgressVisible = true, isSyncButtonForRetry = true)),
         )
         node(SyncInfoTags.SYNC_RECORDS_BUTTON)
@@ -576,11 +568,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertThat(uiActions).containsExactly(SyncInfoUiAction.SyncRecordsClicked)
     }
 
-    // Footers (CP-S11)
+    // Footers
 
     @Test
     fun `footer shows the last sync time, the incomplete and logging out lines as the state asks`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionRecords = SYNC_RECORDS_IDLE))
         node(SyncInfoTags.FOOTER_LAST_SYNC)
             .assertTextEquals(composeTestRule.activity.getString(IDR.string.sync_info_last_sync, "5 minutes ago"))
 
@@ -603,7 +595,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `sync in progress footer shows only on the logout panel while the state asks for it`() {
         val inProgress = SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isFooterSyncInProgressVisible = true))
-        setContent(SyncInfoHostConfigs.LogoutPanel, inProgress)
+        setContent(SyncInfoPlacement.LogoutPanel, inProgress)
         node(SyncInfoTags.FOOTER_SYNC_IN_PROGRESS).assertTextEquals(string(IDR.string.sync_info_footer_sync_in_progress))
 
         syncInfo = SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isFooterSyncInProgressVisible = false))
@@ -614,8 +606,10 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `standalone never shows the sync in progress footer but shows the ready to log out footer of the same state`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
-            SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isFooterSyncInProgressVisible = true, isFooterReadyToLogOutVisible = true)),
+            SyncInfoPlacement.Standalone,
+            SyncInfo(
+                syncInfoSectionRecords = SyncInfoSectionRecords(isFooterSyncInProgressVisible = true, isFooterReadyToLogOutVisible = true),
+            ),
         )
 
         node(SyncInfoTags.FOOTER_SYNC_IN_PROGRESS).assertDoesNotExist()
@@ -624,14 +618,17 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `main card never shows the sync in progress footer`() {
-        setContent(SyncInfoHostConfigs.MainCard, SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isFooterSyncInProgressVisible = true)))
+        setContent(
+            SyncInfoPlacement.MainCard,
+            SyncInfo(syncInfoSectionRecords = SyncInfoSectionRecords(isFooterSyncInProgressVisible = true)),
+        )
 
         node(SyncInfoTags.FOOTER_SYNC_IN_PROGRESS).assertDoesNotExist()
     }
 
     @Test
     fun `records footer box is 20dp high`() {
-        setContent(SyncInfoHostConfigs.LogoutPanel, SYNC_INFO_PRE_LOGOUT_READY)
+        setContent(SyncInfoPlacement.LogoutPanel, SYNC_INFO_PRE_LOGOUT_READY)
 
         val footer = bounds(SyncInfoTags.FOOTER_LOGGING_OUT)
         val sectionFooter = bounds(SyncInfoTags.SECTION_FOOTER)
@@ -639,11 +636,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertDp(sectionFooter.top - footer.top, 20.dp + 8.dp, tolerance = DP_TOLERANCE)
     }
 
-    // Image section (CP-S12)
+    // Image section
 
     @Test
     fun `image section needs both the host flag and the state flag`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(isImageSyncSectionVisible = true))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(isImageSyncSectionVisible = true))
         node(SyncInfoTags.IMAGE_SECTION).assertExists()
 
         syncInfo = SyncInfo(isImageSyncSectionVisible = false)
@@ -654,7 +651,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `image counter, default instruction popup and offline instruction`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
+            SyncInfoPlacement.Standalone,
             SyncInfo(isImageSyncSectionVisible = true, syncInfoSectionImages = SYNC_IMAGES_IDLE.copy(counterImagesToUpload = "24")),
         )
         node(SyncInfoTags.IMAGES_TO_UPLOAD).assertTextEquals(string(IDR.string.sync_info_images_to_up_sync), "24")
@@ -680,7 +677,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `image progress block is invisible but keeps its height and shows the image progress`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(isImageSyncSectionVisible = true))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(isImageSyncSectionVisible = true))
         assertPresentWithoutSemantics(SyncInfoTags.IMAGES_PROGRESS)
         val hiddenHeight = bounds(SyncInfoTags.IMAGES_PROGRESS).let { it.bottom - it.top }
         assertThat(hiddenHeight.value).isGreaterThan(0f)
@@ -706,8 +703,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     @Test
     fun `image button switches text and colour with image progress and asks to toggle image sync`() {
         setContent(
-            SyncInfoHostConfigs.Standalone,
-            SyncInfo(isImageSyncSectionVisible = true, syncInfoSectionImages = SyncInfoSectionImages(isProgressVisible = true, isSyncButtonEnabled = true)),
+            SyncInfoPlacement.Standalone,
+            SyncInfo(
+                isImageSyncSectionVisible = true,
+                syncInfoSectionImages = SyncInfoSectionImages(isProgressVisible = true, isSyncButtonEnabled = true),
+            ),
         )
         node(SyncInfoTags.SYNC_IMAGES_BUTTON).performScrollTo()
         node(SyncInfoTags.SYNC_IMAGES_BUTTON).assertTextEquals(string(IDR.string.sync_info_button_images_sync_stop).uppercase())
@@ -726,7 +726,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `image footer is invisible but keeps its space when the last sync time is hidden`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(isImageSyncSectionVisible = true, syncInfoSectionImages = SYNC_IMAGES_IDLE))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(isImageSyncSectionVisible = true, syncInfoSectionImages = SYNC_IMAGES_IDLE))
         node(SyncInfoTags.IMAGES_FOOTER_LAST_SYNC)
             .onChildren()
             .assertAny(hasText(composeTestRule.activity.getString(IDR.string.sync_info_last_sync, "5 minutes ago")))
@@ -741,11 +741,11 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertHeight(SyncInfoTags.IMAGES_FOOTER_LAST_SYNC, visibleHeight)
     }
 
-    // Module section (CP-S13)
+    // Module section
 
     @Test
     fun `module section shows with modules on the standalone host, only without modules on the panels, never when unavailable`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionModules = SYNC_MODULES_SELECTED))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionModules = SYNC_MODULES_SELECTED))
         node(SyncInfoTags.MODULE_SECTION).assertExists()
 
         syncInfo = SyncInfo(syncInfoSectionModules = SYNC_MODULES_SELECTED.copy(isSectionAvailable = false))
@@ -754,7 +754,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `main card shows the module section only while no module is selected`() {
-        setContent(SyncInfoHostConfigs.MainCard, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        setContent(SyncInfoPlacement.MainCard, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
         node(SyncInfoTags.MODULE_SECTION).assertExists()
         node(SyncInfoTags.MODULE_LIST).assertDoesNotExist()
 
@@ -765,23 +765,23 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `module list shows the total row first, then the modules, 48dp per row`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionModules = SYNC_MODULES_SELECTED))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionModules = SYNC_MODULES_SELECTED))
 
         assertHeight(SyncInfoTags.MODULE_LIST, 48.dp * 3)
         node(SyncInfoTags.moduleItem(0))
-            .assertTextEquals(string(IDR.string.sync_info_total_records), "1250")
-            .assertContentDescriptionEquals(string(IDR.string.sync_info_item_default))
+            .assertTextEquals(string(IDR.string.sync_info_total_records), "1050")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
             .assertHeightIsEqualTo(48.dp)
         node(SyncInfoTags.moduleItem(1))
             .assertTextEquals("North", "640")
-            .assertContentDescriptionEquals(string(IDR.string.sync_info_item_default))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         node(SyncInfoTags.moduleItem(2)).assertTextEquals("South", "410")
     }
 
     @Test
     fun `module list is at most five rows high and scrolls to the others`() {
-        val modules = (0..7).map { ModuleCount(name = "Module $it", count = it) }
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(true, modules)))
+        val modules = (1..7).map { ModuleCount(name = "Module $it", count = it) }
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(true, modules)))
 
         assertHeight(SyncInfoTags.MODULE_LIST, 48.dp * 5)
         node(SyncInfoTags.moduleItem(7)).assertDoesNotExist()
@@ -791,10 +791,10 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `module list with no module has no height, and duplicate module names do not crash it`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
         assertHeight(SyncInfoTags.MODULE_LIST, 0.dp)
 
-        val duplicates = listOf(ModuleCount("", 2), ModuleCount("Same", 1), ModuleCount("Same", 1))
+        val duplicates = listOf(ModuleCount("Same", 1), ModuleCount("Same", 1))
         syncInfo = SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true, moduleCounts = duplicates))
 
         node(SyncInfoTags.moduleItem(1)).assertTextEquals("Same", "1")
@@ -803,7 +803,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
     @Test
     fun `modules instruction opens the modules info popup and select modules opens module selection`() {
-        setContent(SyncInfoHostConfigs.Standalone, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
+        setContent(SyncInfoPlacement.Standalone, SyncInfo(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)))
 
         node(SyncInfoTags.MODULES_INSTRUCTION)
             .assertTextEquals(styledString(IDR.string.sync_info_instruction_modules))
@@ -819,11 +819,10 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
         assertThat(shellCalls).containsExactly("modules")
     }
 
-    // Section 11.3
     @Test
     fun `logout panel at phone landscape keeps every element reachable`() {
         setContent(
-            SyncInfoHostConfigs.LogoutPanel,
+            SyncInfoPlacement.LogoutPanel,
             SYNC_INFO_PRE_LOGOUT_READY.copy(syncInfoSectionModules = SyncInfoSectionModules(isSectionAvailable = true)),
             size = DpSize(891.dp, 411.dp),
         )
@@ -839,7 +838,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
     }
 
     private fun setContent(
-        config: SyncInfoFragmentConfig,
+        placement: SyncInfoPlacement,
         initial: SyncInfo,
         size: DpSize? = null,
     ) {
@@ -849,8 +848,8 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
                 SimComposeRoot {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         SyncInfoContent(
-                            state = SyncInfoUiState(isPreLogoutUpSync = config.isSyncInfoLogoutOnComplete, syncInfo = syncInfo),
-                            config = config,
+                            state = SyncInfoUiState(isPreLogoutUpSync = placement.isPreLogout, syncInfo = syncInfo),
+                            placement = placement,
                             popup = popup,
                             onAction = { uiActions += it },
                             onPopupChange = {
@@ -966,7 +965,7 @@ class SyncInfoContentTest : ComposeTestRuleHelpers {
 
         val SYNC_MODULES_SELECTED = SyncInfoSectionModules(
             isSectionAvailable = true,
-            moduleCounts = listOf(ModuleCount("", 1250), ModuleCount("North", 640), ModuleCount("South", 410)),
+            moduleCounts = listOf(ModuleCount("North", 640), ModuleCount("South", 410)),
         )
 
         // Everything the configuration may show: image section on, module section without modules

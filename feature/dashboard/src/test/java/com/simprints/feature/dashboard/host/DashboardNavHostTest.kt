@@ -23,7 +23,6 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.google.common.truth.Truth.assertThat
 import com.simprints.core.domain.tokenization.asTokenizableEncrypted
 import com.simprints.feature.dashboard.base.BaseKey
-import com.simprints.feature.dashboard.base.BaseShellActions
 import com.simprints.feature.dashboard.base.BaseTags
 import com.simprints.feature.dashboard.compose.ManualLifecycleOwner
 import com.simprints.feature.dashboard.logout.sync.LogoutSyncTags
@@ -167,11 +166,10 @@ class DashboardNavHostTest {
     private val aboutUnlocks = Channel<AboutGatedAction>(Channel.BUFFERED)
     private val declineUnlocks = Channel<Unit>(Channel.BUFFERED)
     private val syncInfoResults = Channel<SyncInfoUiAction>(Channel.BUFFERED)
-    private val baseActions = BaseShellActions(isSignedIn = { signedIn })
+    private val syncInfoResultsFlow = syncInfoResults.receiveAsFlow()
     private val requestLoginActions = RequestLoginShellActions(
         deviceId = DEVICE_ID,
         packageVersionName = VERSION,
-        isSignedIn = { signedIn },
         onOpenTroubleshooting = { shellCalls += "troubleshooting" },
     )
     private val mainActions = MainShellActions(onPrivacyNotice = { shellCalls += "privacy" })
@@ -194,7 +192,6 @@ class DashboardNavHostTest {
         onSelectModules = { shellCalls += "selectModules" },
         onOpenAppDetailsSettings = { shellCalls += "appDetailsSettings" },
         onOpenWirelessSettings = { shellCalls += "wirelessSettings" },
-        results = syncInfoResults.receiveAsFlow(),
     )
     private val logoutSyncDeclineActions = LogoutSyncDeclineShellActions(
         onShowPasswordDialog = { password -> shellCalls += "declinePassword:$password" },
@@ -209,7 +206,7 @@ class DashboardNavHostTest {
     fun setUp() {
         hiltRule.inject()
         mainViewModel.stubMvi(MainUiState(isConsentRequired = true))
-        projectDetailsViewModel.stubMvi(ProjectDetailsUiState(isLoaded = true, title = "Project", lastUser = "user"))
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState.Loaded(title = "Project", lastUser = "user"))
         dailyActivityViewModel.stubMvi(DailyActivityUiState(DailyActivityUiState.DailyActivityUi(1, 2, 3, "Today")))
         logoutSyncMvi = logoutSyncViewModel.stubMvi(LogoutSyncUiState(isLogoutWithoutSyncVisible = true))
     }
@@ -264,7 +261,7 @@ class DashboardNavHostTest {
         composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertDoesNotExist()
     }
 
-    // CP-R4, CP-R5: the reason is shown once per entry; neither a closed nor an open dialog comes back after a restore
+    // The reason is shown once per entry: an open dialog survives a restore, a closed one does not come back
     @Test
     fun `request login shows the logout reason once`() {
         signedIn = false
@@ -274,6 +271,12 @@ class DashboardNavHostTest {
         composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
         composeTestRule.onNodeWithText(LOGOUT_REASON.title).assertIsDisplayed()
 
+        restorationTester.emulateSavedInstanceStateRestore()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(RequestLoginTags.CLOSE_BUTTON).performClick()
+        composeTestRule.waitForIdle()
         restorationTester.emulateSavedInstanceStateRestore()
         composeTestRule.waitForIdle()
 
@@ -1201,12 +1204,13 @@ class DashboardNavHostTest {
     private fun TestHost(startKey: NavKey) {
         DashboardNavHost(
             startKey = startKey,
-            base = baseActions,
+            isSignedIn = { signedIn },
             requestLogin = requestLoginActions,
             main = mainActions,
             settings = settingsActions,
             about = aboutActions,
             syncInfo = syncInfoActions,
+            syncInfoResults = syncInfoResultsFlow,
             logoutSyncDecline = logoutSyncDeclineActions,
         )
     }

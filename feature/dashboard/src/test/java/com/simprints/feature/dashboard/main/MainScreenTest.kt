@@ -33,10 +33,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.window.core.layout.WindowSizeClass
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.google.common.truth.Truth.assertThat
 import com.simprints.feature.dashboard.compose.ComposeTestRuleHelpers
+import com.simprints.feature.dashboard.compose.ContentWidthLayout
 import com.simprints.feature.dashboard.compose.TEST_NAVIGATION_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.TEST_STATUS_BAR_HEIGHT
 import com.simprints.feature.dashboard.compose.assertDp
@@ -219,7 +219,7 @@ class MainScreenTest : ComposeTestRuleHelpers {
     // CP-M3, O-9: the gaps belong to the main layout, so they stay when the project card renders nothing
     @Test
     fun `gap before the sync card stays when the project card renders nothing`() {
-        setContent(projectDetails = ProjectDetailsUiState(isLoaded = false))
+        setContent(projectDetails = ProjectDetailsUiState.Hidden)
 
         composeTestRule.onNodeWithTag(ProjectDetailsTags.CARD).assertDoesNotExist()
         assertDp(bounds(MainTags.SYNC_CARD).top, bounds(MainTags.TOOLBAR).bottom + 24.dp)
@@ -353,7 +353,7 @@ class MainScreenTest : ComposeTestRuleHelpers {
     // P2-D11: expanded windows show two 500dp columns, centred together; project details and daily activity on the left
     @Test
     fun `expanded width shows two columns with the sync card on the right`() {
-        setContent(layout = MainLayout.TwoColumn, size = DpSize(1280.dp, 800.dp))
+        setContent(layout = ContentWidthLayout.Constrained, size = DpSize(1280.dp, 800.dp))
 
         val project = bounds(ProjectDetailsTags.CARD)
         val daily = bounds(DailyActivityTags.CARD)
@@ -370,20 +370,13 @@ class MainScreenTest : ComposeTestRuleHelpers {
 
     @Test
     fun `expanded width keeps the daily card gap when the project card renders nothing`() {
-        setContent(layout = MainLayout.TwoColumn, size = DpSize(1280.dp, 800.dp), projectDetails = ProjectDetailsUiState(isLoaded = false))
+        setContent(
+            layout = ContentWidthLayout.Constrained,
+            size = DpSize(1280.dp, 800.dp),
+            projectDetails = ProjectDetailsUiState.Hidden,
+        )
 
         assertDp(bounds(DailyActivityTags.CARD).top, bounds(MainTags.SYNC_CARD).top + 12.dp)
-    }
-
-    @Test
-    fun `layout follows the window size class`() {
-        assertThat(mainLayoutFor(WindowSizeClass.compute(411f, 891f))).isEqualTo(MainLayout.SingleColumn)
-        assertThat(mainLayoutFor(WindowSizeClass.compute(891f, 411f))).isEqualTo(MainLayout.SingleColumn)
-        assertThat(mainLayoutFor(WindowSizeClass.compute(700f, 1000f))).isEqualTo(MainLayout.SingleColumn)
-        assertThat(mainLayoutFor(WindowSizeClass.compute(839f, 800f))).isEqualTo(MainLayout.SingleColumn)
-        assertThat(mainLayoutFor(WindowSizeClass.compute(1280f, 479f))).isEqualTo(MainLayout.SingleColumn)
-        assertThat(mainLayoutFor(WindowSizeClass.compute(840f, 480f))).isEqualTo(MainLayout.TwoColumn)
-        assertThat(mainLayoutFor(WindowSizeClass.compute(1280f, 800f))).isEqualTo(MainLayout.TwoColumn)
     }
 
     // Insets (section 11.2): the toolbar pads itself for the status bar, the cards end above the navigation bar
@@ -442,7 +435,7 @@ class MainScreenTest : ComposeTestRuleHelpers {
 
     private fun setContent(
         state: MainUiState = MainUiState(isConsentRequired = true),
-        layout: MainLayout = MainLayout.SingleColumn,
+        layout: ContentWidthLayout = ContentWidthLayout.FullWidth,
         size: DpSize? = null,
         projectDetails: ProjectDetailsUiState = PROJECT_LOADED,
         dailyActivity: DailyActivityUiState = DAILY_ALL_COUNTS,
@@ -457,7 +450,7 @@ class MainScreenTest : ComposeTestRuleHelpers {
                         onPrivacyNotice = { privacyClicks++ },
                         onOpenSettings = { settingsClicks++ },
                         projectDetailsCard = { ProjectDetailsCardContent(state = projectDetails) },
-                        syncInfoCard = { SyncContentStub(height = syncContentHeight) },
+                        syncInfoPanel = { SyncContentStub(height = syncContentHeight) },
                         dailyActivityCard = { DailyActivityCardContent(state = dailyActivity) },
                     )
                 }
@@ -475,9 +468,9 @@ class MainScreenTest : ComposeTestRuleHelpers {
         composeTestRule.setContent {
             SimComposeRoot {
                 MainScreen(
-                    onPrivacyNotice = { privacyClicks++ },
                     onOpenSettings = { settingsClicks++ },
-                    syncInfoCard = { SyncContentStub(height = 200.dp) },
+                    actions = MainShellActions(onPrivacyNotice = { privacyClicks++ }),
+                    syncInfoPanel = { SyncContentStub(height = 200.dp) },
                     viewModel = mainViewModel,
                 )
             }
@@ -518,7 +511,8 @@ class MainScreenTest : ComposeTestRuleHelpers {
         // AppCompat `abc_action_menu_overflow_description`
         const val OVERFLOW_DESCRIPTION = "More options"
 
-        val PROJECT_LOADED = ProjectDetailsUiState(isLoaded = true, title = "Maternal Health Kenya", lastUser = "field.worker.01", lastScanner = "SP424242")
+        val PROJECT_LOADED =
+            ProjectDetailsUiState.Loaded(title = "Maternal Health Kenya", lastUser = "field.worker.01", lastScanner = "SP424242")
         val DAILY_ALL_COUNTS = DailyActivityUiState(DailyActivityUiState.DailyActivityUi(12, 34, 5, "Nov 15, 2022"))
     }
 }

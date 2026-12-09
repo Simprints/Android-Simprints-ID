@@ -10,21 +10,20 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.simprints.feature.dashboard.compose.contentWidthLayoutFor
 import com.simprints.feature.dashboard.main.MainScreenContent
 import com.simprints.feature.dashboard.main.MainTags
 import com.simprints.feature.dashboard.main.MainUiState
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityCardContent
-import com.simprints.feature.dashboard.main.mainLayoutFor
 import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsCardContent
 import com.simprints.feature.dashboard.screenshots.DAILY_ACTIVITY_ALL_COUNTS
 import com.simprints.feature.dashboard.screenshots.PROJECT_DETAILS_LOADED
 import com.simprints.feature.dashboard.screenshots.SYNC_INFO_IDLE
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoContent
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPlacement
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.infra.composecommon.SimComposeRoot
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,14 +97,14 @@ class MainComposeScreenshotTest {
             SimComposeRoot {
                 MainScreenContent(
                     state = state,
-                    layout = mainLayoutFor(currentWindowAdaptiveInfo().windowSizeClass),
+                    layout = contentWidthLayoutFor(currentWindowAdaptiveInfo().windowSizeClass),
                     onPrivacyNotice = {},
                     onOpenSettings = {},
                     projectDetailsCard = { ProjectDetailsCardContent(state = PROJECT_DETAILS_LOADED) },
-                    syncInfoCard = {
+                    syncInfoPanel = {
                         SyncInfoContent(
                             state = SyncInfoUiState(isPreLogoutUpSync = false, syncInfo = SYNC_INFO_IDLE),
-                            config = SyncInfoHostConfigs.MainCard,
+                            placement = SyncInfoPlacement.MainCard,
                             popup = null,
                             onAction = {},
                             onPopupChange = {},
@@ -130,7 +129,6 @@ class MainComposeScreenshotTest {
             onSelectModules = {},
             onOpenAppDetailsSettings = {},
             onOpenWirelessSettings = {},
-            results = emptyFlow(),
         )
     }
 }

@@ -11,11 +11,10 @@ import com.simprints.feature.dashboard.screenshots.SYNC_INFO_PRE_LOGOUT_IN_PROGR
 import com.simprints.feature.dashboard.screenshots.SYNC_INFO_PRE_LOGOUT_READY
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoContent
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPlacement
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.infra.composecommon.SimComposeRoot
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,7 +76,7 @@ class LogoutSyncComposeScreenshotTest {
                     syncInfoPanel = {
                         SyncInfoContent(
                             state = SyncInfoUiState(isPreLogoutUpSync = true, syncInfo = syncInfo),
-                            config = SyncInfoHostConfigs.LogoutPanel,
+                            placement = SyncInfoPlacement.LogoutPanel,
                             popup = null,
                             onAction = {},
                             onPopupChange = {},
@@ -101,7 +100,6 @@ class LogoutSyncComposeScreenshotTest {
             onSelectModules = {},
             onOpenAppDetailsSettings = {},
             onOpenWirelessSettings = {},
-            results = emptyFlow(),
         )
     }
 }

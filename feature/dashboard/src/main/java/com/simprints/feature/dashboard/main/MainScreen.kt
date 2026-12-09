@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -28,10 +27,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.window.core.layout.WindowSizeClass
 import com.simprints.feature.dashboard.compose.ContentWidthLayout
-import com.simprints.feature.dashboard.compose.DashboardDimens
 import com.simprints.feature.dashboard.compose.contentWidthLayoutFor
+import com.simprints.feature.dashboard.compose.maxContentWidth
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityCard
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityCardContent
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityUiState
@@ -41,7 +39,7 @@ import com.simprints.feature.dashboard.main.projectdetails.ProjectDetailsUiState
 import com.simprints.feature.dashboard.settings.syncinfo.RecordSyncVisibleState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfo
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoContent
-import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoHostConfigs
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoPlacement
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionRecords
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoShellActions
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
@@ -54,10 +52,9 @@ import com.simprints.infra.composecommon.insets.SimScaffold
 import com.simprints.infra.composecommon.preview.SimWindowSizePreviews
 import com.simprints.infra.composecommon.testtag.TestTagScope
 import com.simprints.infra.composecommon.theme.SimTheme
-import kotlinx.coroutines.flow.emptyFlow
 import com.simprints.infra.resources.R as IDR
 
-/** Test tags of the main screen (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the main screen; exposed as resource IDs for Appium. */
 internal object MainTags : TestTagScope("main") {
     val TOOLBAR = label("toolbar")
 
@@ -74,38 +71,16 @@ internal object MainTags : TestTagScope("main") {
     val ROOTED_IMAGE = label("rooted_image")
 }
 
-/** Card arrangement of the main screen for the window size (handoff section 11.3, P2-D11). */
-internal enum class MainLayout {
-    // Legacy layout: one column of cards, at most 500dp wide, centred (phones, portrait and landscape; medium widths)
-    SingleColumn,
-
-    // Expanded windows (tablets): project details and daily activity on the left, the sync card on the right
-    TwoColumn,
-}
-
 /**
- * Two columns exactly where the other dashboard screens constrain their content ([contentWidthLayoutFor]): the window is expanded in
- * width **and** at least medium in height. A phone in landscape is wider than the expanded breakpoint but has a compact height, and
- * keeps the legacy single column (section 11.3).
- */
-internal fun mainLayoutFor(windowSizeClass: WindowSizeClass): MainLayout = when (contentWidthLayoutFor(windowSizeClass)) {
-    ContentWidthLayout.FullWidth -> MainLayout.SingleColumn
-    ContentWidthLayout.Constrained -> MainLayout.TwoColumn
-}
-
-/**
- * Main screen route, the content of the `MainKey` Navigation 3 entry (destination `mainFragment`).
- *
- * The ViewModel comes from the entry (`hiltViewModel()`, section 7.4); its only action, `Load`, is sent by its `init`. State is
- * collected while the entry is STARTED. `MainUiEffect` has no subtypes; it is observed so the ViewModel keeps one collector
- * (section 5). The overflow menu entries call the shell lambdas (D-4): [onPrivacyNotice] and [onOpenSettings]. The card
- * routes get their own ViewModels from the same entry; the sync card is the shell's slot [syncInfoCard] (P2-D3).
+ * Content of the [MainKey] entry. The ViewModel loads in its `init`; it has no effects, which are still observed so it keeps one
+ * collector. The project details and daily activity cards get their own ViewModels from the same entry; the sync card content is
+ * the [syncInfoPanel] slot.
  */
 @Composable
 internal fun MainScreen(
-    onPrivacyNotice: () -> Unit,
     onOpenSettings: () -> Unit,
-    syncInfoCard: @Composable () -> Unit,
+    actions: MainShellActions,
+    syncInfoPanel: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -115,37 +90,34 @@ internal fun MainScreen(
 
     MainScreenContent(
         state = state,
-        layout = mainLayoutFor(currentWindowAdaptiveInfo().windowSizeClass),
-        onPrivacyNotice = onPrivacyNotice,
+        layout = contentWidthLayoutFor(currentWindowAdaptiveInfo().windowSizeClass),
+        onPrivacyNotice = actions.onPrivacyNotice,
         onOpenSettings = onOpenSettings,
         projectDetailsCard = { ProjectDetailsCard() },
-        syncInfoCard = syncInfoCard,
+        syncInfoPanel = syncInfoPanel,
         dailyActivityCard = { DailyActivityCard() },
         modifier = modifier,
     )
 }
 
 /**
- * The main screen for [state] (`fragment_main.xml`, `menu/app_menu.xml`): blue toolbar "Dashboard" with the overflow menu
- * (CP-M1), and the cards on the blue background (CP-M2): project details, sync, daily activity, each card filling the column.
+ * The toolbar with the overflow menu, and the project details, sync and daily activity cards.
  *
- * - Privacy notice is in the menu unless the consent is known not to be required (`isConsentRequired == false`); before the
- *   first load (`null`) it keeps the XML default, shown (D-3, PC-10).
- * - 12dp padding around the cards and a 12dp gap before the sync card and before the daily card. The gaps are part of this
- *   layout, not of the cards, so they stay when a card renders nothing (O-9, CP-M3).
- * - The rooted device overlay ([RootedDeviceOverlay]) covers the cards while [MainUiState.isRootedDeviceDetected] (sticky in
- *   the ViewModel, CP-M4); the toolbar stays above it.
- * - Insets: the scaffold's safe drawing padding (toolbar and system bars) is applied to the scrolling cards, so the last card
- *   ends above the navigation bar; the blue background fills the window (section 11.2).
+ * - [layout]: one column of cards, or two columns when the content width is constrained (expanded windows).
+ * - Privacy notice is in the menu unless consent is known not to be required (`isConsentRequired == false`), so it is shown
+ *   before the first load.
+ * - The 12dp gaps between cards belong to this layout, not to the cards, so they stay when a card renders nothing (kept from the
+ *   previous implementation).
+ * - The rooted device overlay covers the cards while [MainUiState.isRootedDeviceDetected]; the toolbar stays above it.
  */
 @Composable
 internal fun MainScreenContent(
     state: MainUiState,
-    layout: MainLayout,
+    layout: ContentWidthLayout,
     onPrivacyNotice: () -> Unit,
     onOpenSettings: () -> Unit,
     projectDetailsCard: @Composable () -> Unit,
-    syncInfoCard: @Composable () -> Unit,
+    syncInfoPanel: @Composable () -> Unit,
     dailyActivityCard: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -176,16 +148,16 @@ internal fun MainScreenContent(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
             when (layout) {
-                MainLayout.SingleColumn -> SingleColumnCards(
+                ContentWidthLayout.FullWidth -> SingleColumnCards(
                     projectDetailsCard = projectDetailsCard,
-                    syncInfoCard = syncInfoCard,
+                    syncInfoPanel = syncInfoPanel,
                     dailyActivityCard = dailyActivityCard,
                     modifier = cardsModifier,
                 )
 
-                MainLayout.TwoColumn -> TwoColumnCards(
+                ContentWidthLayout.Constrained -> TwoColumnCards(
                     projectDetailsCard = projectDetailsCard,
-                    syncInfoCard = syncInfoCard,
+                    syncInfoPanel = syncInfoPanel,
                     dailyActivityCard = dailyActivityCard,
                     modifier = cardsModifier,
                 )
@@ -199,19 +171,18 @@ internal fun MainScreenContent(
     }
 }
 
-// `ScrollView` (max 500dp wide, centred) around the `dashboard_cards` LinearLayout (12dp padding).
+// One scrolling column, at most 500dp wide, centred, with 12dp padding.
 @Composable
 private fun SingleColumnCards(
     projectDetailsCard: @Composable () -> Unit,
-    syncInfoCard: @Composable () -> Unit,
+    syncInfoPanel: @Composable () -> Unit,
     dailyActivityCard: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .widthIn(max = DashboardDimens.contentMaxWidth)
-                .fillMaxWidth()
+                .maxContentWidth()
                 .fillMaxHeight()
                 .testTag(MainTags.CARDS)
                 .verticalScroll(rememberScrollState())
@@ -219,7 +190,7 @@ private fun SingleColumnCards(
         ) {
             projectDetailsCard()
             CardGap()
-            SyncCard(syncInfoCard = syncInfoCard)
+            SyncCard(syncInfoPanel = syncInfoPanel)
             CardGap()
             dailyActivityCard()
         }
@@ -227,11 +198,11 @@ private fun SingleColumnCards(
 }
 
 // Expanded windows: two columns, each at most 500dp wide, centred together and scrolling together; reading order is the left
-// column, then the right one (section 11.4).
+// column, then the right one.
 @Composable
 private fun TwoColumnCards(
     projectDetailsCard: @Composable () -> Unit,
-    syncInfoCard: @Composable () -> Unit,
+    syncInfoPanel: @Composable () -> Unit,
     dailyActivityCard: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -248,8 +219,7 @@ private fun TwoColumnCards(
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .widthIn(max = DashboardDimens.contentMaxWidth)
-                    .fillMaxWidth(),
+                    .maxContentWidth(),
             ) {
                 projectDetailsCard()
                 CardGap()
@@ -258,19 +228,18 @@ private fun TwoColumnCards(
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .widthIn(max = DashboardDimens.contentMaxWidth)
-                    .fillMaxWidth(),
+                    .maxContentWidth(),
             ) {
-                SyncCard(syncInfoCard = syncInfoCard)
+                SyncCard(syncInfoPanel = syncInfoPanel)
             }
         }
     }
 }
 
-// `dashboard_sync_card`: the MaterialCardView of the sync card belongs to fragment_main.xml; its content is the shell's slot.
+// The sync card belongs to the main screen; its content is the `syncInfoPanel` slot.
 @Composable
 private fun SyncCard(
-    syncInfoCard: @Composable () -> Unit,
+    syncInfoPanel: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SimCard(
@@ -278,17 +247,16 @@ private fun SyncCard(
             .fillMaxWidth()
             .testTag(MainTags.SYNC_CARD),
     ) {
-        syncInfoCard()
+        syncInfoPanel()
     }
 }
 
-// `vertical_spacing_dashboard_cards` (`layout_marginTop` of the sync card and of the daily activity container)
 @Composable
 private fun CardGap(modifier: Modifier = Modifier) {
     Spacer(modifier = modifier.height(SimTheme.spacing.cardGap))
 }
 
-// Previews (section 6.3): default (all cards), privacy hidden, rooted, and the two-column layout at expanded width.
+// Previews: default (all cards), privacy hidden, rooted, and the two-column layout at expanded width.
 
 @SimWindowSizePreviews
 @Composable
@@ -296,7 +264,7 @@ private fun MainScreenPreview(
     @PreviewParameter(MainPreviewStates::class) state: MainUiState,
 ) {
     SimComposeRoot {
-        MainScreenPreviewContent(state = state, layout = mainLayoutFor(currentWindowAdaptiveInfo().windowSizeClass))
+        MainScreenPreviewContent(state = state, layout = contentWidthLayoutFor(currentWindowAdaptiveInfo().windowSizeClass))
     }
 }
 
@@ -304,14 +272,14 @@ private fun MainScreenPreview(
 @Composable
 private fun MainScreenTwoColumnPreview() {
     SimComposeRoot {
-        MainScreenPreviewContent(state = MainUiState(isConsentRequired = true), layout = MainLayout.TwoColumn)
+        MainScreenPreviewContent(state = MainUiState(isConsentRequired = true), layout = ContentWidthLayout.Constrained)
     }
 }
 
 @Composable
 private fun MainScreenPreviewContent(
     state: MainUiState,
-    layout: MainLayout,
+    layout: ContentWidthLayout,
 ) {
     MainScreenContent(
         state = state,
@@ -320,18 +288,17 @@ private fun MainScreenPreviewContent(
         onOpenSettings = {},
         projectDetailsCard = {
             ProjectDetailsCardContent(
-                state = ProjectDetailsUiState(
-                    isLoaded = true,
+                state = ProjectDetailsUiState.Loaded(
                     title = "Maternal Health Kenya",
                     lastUser = "field.worker.01",
                     lastScanner = "SP424242",
                 ),
             )
         },
-        syncInfoCard = {
+        syncInfoPanel = {
             SyncInfoContent(
                 state = SyncInfoUiState(isPreLogoutUpSync = false, syncInfo = PreviewSyncInfo),
-                config = SyncInfoHostConfigs.MainCard,
+                placement = SyncInfoPlacement.MainCard,
                 popup = null,
                 onAction = {},
                 onPopupChange = {},
@@ -372,7 +339,6 @@ private val PreviewSyncInfoActions = SyncInfoShellActions(
     onSelectModules = {},
     onOpenAppDetailsSettings = {},
     onOpenWirelessSettings = {},
-    results = emptyFlow(),
 )
 
 private class MainPreviewStates : PreviewParameterProvider<MainUiState> {

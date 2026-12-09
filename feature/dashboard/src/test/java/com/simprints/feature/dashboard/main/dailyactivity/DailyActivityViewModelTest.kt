@@ -1,6 +1,6 @@
 package com.simprints.feature.dashboard.main.dailyactivity
 
-import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.*
 import com.simprints.core.domain.tokenization.asTokenizableEncrypted
 import com.simprints.core.tools.time.TimeHelper
 import com.simprints.feature.dashboard.main.dailyactivity.DailyActivityUiState.DailyActivityUi
@@ -8,11 +8,7 @@ import com.simprints.feature.dashboard.tools.ViewModelScopeRule
 import com.simprints.infra.recent.user.activity.RecentUserActivityManager
 import com.simprints.infra.recent.user.activity.domain.RecentUserActivity
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
+import io.mockk.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -78,7 +74,7 @@ class DailyActivityViewModelTest {
     }
 
     @Test
-    fun `a load reads today's counts from the recent user activity`() = runTest {
+    fun `load reads today's counts from the recent user activity`() = runTest {
         viewModel.onAction(DailyActivityUiAction.Load)
 
         val activity = viewModel.uiState.value.activity
@@ -89,10 +85,13 @@ class DailyActivityViewModelTest {
     }
 
     @Test
-    fun `a load takes the current date from the time helper`() = runTest {
+    fun `load takes the current date from the time helper`() = runTest {
         viewModel.onAction(DailyActivityUiAction.Load)
 
-        assertThat(viewModel.uiState.value.activity?.currentDate).isEqualTo(DATE)
+        assertThat(
+            viewModel.uiState.value.activity
+                ?.currentDate,
+        ).isEqualTo(DATE)
     }
 
     @Test
@@ -115,7 +114,10 @@ class DailyActivityViewModelTest {
 
         viewModel.onAction(DailyActivityUiAction.Load)
 
-        assertThat(viewModel.uiState.value.activity?.currentDate).isEqualTo(OTHER_DATE)
+        assertThat(
+            viewModel.uiState.value.activity
+                ?.currentDate,
+        ).isEqualTo(OTHER_DATE)
     }
 
     @Test
@@ -125,8 +127,8 @@ class DailyActivityViewModelTest {
         val reads = ArrayDeque(listOf(firstRead, secondRead))
         coEvery { recentUserActivityManager.getRecentUserActivity() } coAnswers { reads.removeFirst().await() }
 
-        viewModel.onAction(DailyActivityUiAction.Load) // first resume; suspends on firstRead
-        viewModel.onAction(DailyActivityUiAction.Load) // second resume before the first load finished
+        viewModel.onAction(DailyActivityUiAction.Load) // suspends on firstRead
+        viewModel.onAction(DailyActivityUiAction.Load)
 
         // The second load has not started while the first one is suspended.
         assertThat(reads).containsExactly(secondRead)

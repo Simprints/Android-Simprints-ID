@@ -25,8 +25,8 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.simprints.core.broadcasts.InternalBroadcaster
+import com.simprints.core.domain.tokenization.TokenizableString
 import com.simprints.core.tools.utils.LanguageHelper
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.compose.disableAnimations
@@ -52,8 +52,10 @@ import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionModules
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoSectionRecords
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoTags
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiAction
+import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiEffect
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoUiState
 import com.simprints.feature.dashboard.settings.syncinfo.SyncInfoViewModel
+import com.simprints.feature.dashboard.tools.MviStubs
 import com.simprints.feature.dashboard.tools.applyDashboardAppTheme
 import com.simprints.feature.dashboard.tools.currentDestinationFragment
 import com.simprints.feature.dashboard.tools.dashboardNavController
@@ -61,6 +63,7 @@ import com.simprints.feature.dashboard.tools.enterSettingsPassword
 import com.simprints.feature.dashboard.tools.grantNotExportedReceiverPermission
 import com.simprints.feature.dashboard.tools.saveAndDestroyForProcessDeath
 import com.simprints.feature.dashboard.tools.stubMvi
+import com.simprints.feature.login.LoginParams
 import com.simprints.feature.storage.alert.ShowStorageAlertIfNecessaryUseCase
 import com.simprints.infra.authstore.AuthStore
 import com.simprints.infra.config.store.ConfigRepository
@@ -85,7 +88,6 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -96,12 +98,13 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import javax.inject.Inject
 import com.simprints.feature.consent.R as ConsentR
+import com.simprints.feature.login.R as LoginR
 import com.simprints.feature.module.selector.R as ModuleSelectorR
 import com.simprints.feature.troubleshooting.R as TroubleshootingR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * BR-5 / BR-6 / BR-7 (handoff sections 7.5, 7.6, 13.2) of the dashboard's single Navigation 3 host, flag on, in the real
+ * BR-5 / BR-6 / BR-7 (handoff sections 7.5, 7.6, 13.2) of the dashboard's single Navigation 3 host in the real
  * [DashboardActivity] (a TestNavHostController does not destroy and re-create the shell's view). Every dashboard screen is an entry
  * of `DashboardNavHost` inside the `dashboardFragment` destination, so the XML destination stays `dashboardFragment` throughout; XML
  * round trips only happen to the other modules' graphs (privacy notice, module selection, troubleshooting), and each one destroys
@@ -146,6 +149,7 @@ class DashboardNavRoundTripTest {
     @BindValue
     @JvmField
     internal val syncInfoViewModel = mockk<SyncInfoViewModel>(relaxed = true)
+    private lateinit var syncInfoMvi: MviStubs<SyncInfoUiState, SyncInfoUiEffect>
 
     // Real ViewModels (with mocked collaborators), so the test can see whether the entry's ViewModel store clears them
     private val configRepository = mockk<ConfigRepository>(relaxed = true) {
@@ -189,7 +193,6 @@ class DashboardNavRoundTripTest {
 
     @Before
     fun setUp() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         context.disableAnimations()
         PreferenceManager
@@ -203,7 +206,7 @@ class DashboardNavRoundTripTest {
         every { authStore.signedInProjectId } returns "projectId"
         // A sync card taller than the landscape viewport, so the main column scrolls; the module section offers the module
         // selection (an XML exit of the sync info screens)
-        syncInfoViewModel.stubMvi(
+        syncInfoMvi = syncInfoViewModel.stubMvi(
             SyncInfoUiState(
                 isPreLogoutUpSync = false,
                 syncInfo = SyncInfo(
@@ -349,6 +352,39 @@ class DashboardNavRoundTripTest {
         assertThat(clearedViewModels).isEmpty()
         // Main attached its card once (not composed since); the standalone entry attached for both of its compositions
         verify(exactly = 3) { syncInfoViewModel.onAction(SyncInfoUiAction.HostAttached(isPreLogoutUpSync = false)) }
+    }
+
+    // The Navigation 3 back stack does not change when an XML graph opens, so a second tap before the shell's view goes away reaches
+    // the shell again; it must not open the graph a second time.
+    @Test
+    fun `a double tap on select modules opens module selection once`() {
+        launchDashboard()
+        openSettings()
+        composeTestRule.onNodeWithTag(SettingsTags.SYNC_INFO_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
+        idle()
+        val selectModules = composeTestRule.onNodeWithTag(SyncInfoTags.SELECT_MODULES_BUTTON).performScrollTo().fetchSemanticsNode()
+        val click = checkNotNull(selectModules.config[SemanticsActions.OnClick].action)
+
+        composeTestRule.runOnUiThread {
+            click()
+            click()
+        }
+        idle()
+
+        assertThat(navController().currentDestination?.id).isEqualTo(ModuleSelectorR.id.moduleSelectionFragment)
+        assertThat(navController().previousBackStackEntry?.destination?.id).isEqualTo(R.id.dashboardFragment)
+    }
+
+    @Test
+    fun `two login requests in a row open login once`() {
+        launchDashboard()
+
+        syncInfoMvi.effects.trySend(SyncInfoUiEffect.NavigateToLogin(LOGIN_PARAMS))
+        syncInfoMvi.effects.trySend(SyncInfoUiEffect.NavigateToLogin(LOGIN_PARAMS))
+        idle()
+
+        val loginEntries = navController().currentBackStack.value.filter { it.destination.id == LoginR.id.loginFormFragment }
+        assertThat(loginEntries).hasSize(1)
     }
 
     // H2: the back stack is saved with the shell's view, so a pushed Settings survives a rotation...
@@ -659,7 +695,7 @@ class DashboardNavRoundTripTest {
     }
 
     @Test
-    fun `logout reason shown before a rotation is not shown again`() {
+    fun `logout reason dialog stays open over a rotation`() {
         launchDashboard()
         logOut(isProjectEnded = true)
         composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
@@ -667,12 +703,11 @@ class DashboardNavRoundTripTest {
         checkNotNull(dashboard).recreate()
         idle()
 
-        composeTestRule.onNodeWithTag(RequestLoginTags.LOGO_BUTTON).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
     }
 
     @Test
-    fun `logout reason is not shown again after process death`() {
+    fun `logout reason dialog stays open after process death`() {
         val first = launchDashboardForProcessDeath()
         every { authStore.signedInProjectId } returns ""
         InternalBroadcaster(context).loggedOut(true)
@@ -682,8 +717,7 @@ class DashboardNavRoundTripTest {
         val second = restoreAfterProcessDeath(first)
 
         assertThat(second.dashboardNavController().currentDestination?.id).isEqualTo(R.id.dashboardFragment)
-        composeTestRule.onNodeWithTag(RequestLoginTags.LOGO_BUTTON).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(RequestLoginTags.LOGOUT_REASON_DIALOG).assertIsDisplayed()
     }
 
     @Test
@@ -869,6 +903,7 @@ class DashboardNavRoundTripTest {
 
     private companion object {
         const val PASSWORD = "1234"
+        val LOGIN_PARAMS = LoginParams(projectId = "projectId", userId = TokenizableString.Raw("userId"))
 
         // AutoResettingClickCounter's default
         const val TROUBLESHOOTING_TAPS = 5

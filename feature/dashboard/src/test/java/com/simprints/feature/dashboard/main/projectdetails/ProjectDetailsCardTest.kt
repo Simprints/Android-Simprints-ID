@@ -72,7 +72,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
 
     @Before
     fun setUp() {
-        mvi = viewModel.stubMvi(ProjectDetailsUiState())
+        mvi = viewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
     }
 
     // CP-P3
@@ -81,8 +81,14 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
         setContent(LOADED)
 
         composeTestRule.onNodeWithTag(ProjectDetailsTags.TITLE).assertTextEquals(TITLE)
-        composeTestRule.onNodeWithTag(ProjectDetailsTags.CURRENT_USER).assertTextEquals(string(IDR.string.dashboard_project_card_current_user, USER))
-        composeTestRule.onNodeWithTag(ProjectDetailsTags.SCANNER_USED).assertTextEquals(string(IDR.string.dashboard_project_card_scanner_used, SCANNER))
+        composeTestRule
+            .onNodeWithTag(
+                ProjectDetailsTags.CURRENT_USER,
+            ).assertTextEquals(string(IDR.string.dashboard_project_card_current_user, USER))
+        composeTestRule
+            .onNodeWithTag(
+                ProjectDetailsTags.SCANNER_USED,
+            ).assertTextEquals(string(IDR.string.dashboard_project_card_scanner_used, SCANNER))
         assertThat(string(IDR.string.dashboard_project_card_current_user, USER)).isEqualTo("Current user: $USER")
     }
 
@@ -98,7 +104,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
     // CP-P1, D-3: the XML default before the first load is the visible card with empty title, user and scanner lines
     @Test
     fun `not loaded yet shows the card with three empty lines`() {
-        setContent(ProjectDetailsUiState())
+        setContent(ProjectDetailsUiState.NotLoaded)
 
         composeTestRule.onNodeWithTag(ProjectDetailsTags.CARD).assertIsDisplayed()
         composeTestRule.onNodeWithTag(ProjectDetailsTags.TITLE).assertTextEquals("")
@@ -112,7 +118,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
         composeTestRule.setContent {
             SimComposeRoot {
                 Column {
-                    ProjectDetailsCardContent(state = ProjectDetailsUiState(), modifier = Modifier.fillMaxWidth())
+                    ProjectDetailsCardContent(state = ProjectDetailsUiState.NotLoaded, modifier = Modifier.fillMaxWidth())
                     ProjectDetailsCardContent(state = LOADED, modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -127,7 +133,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
     // CP-P2, O-13: legacy hides the card's content (a zero-height card remains); Compose renders nothing
     @Test
     fun `not available shows no card`() {
-        setContent(ProjectDetailsUiState(isLoaded = false, title = TITLE, lastUser = USER, lastScanner = SCANNER))
+        setContent(ProjectDetailsUiState.Hidden)
 
         composeTestRule.onNodeWithTag(ProjectDetailsTags.CARD).assertDoesNotExist()
         composeTestRule.onNodeWithTag(ProjectDetailsTags.TITLE).assertDoesNotExist()
@@ -136,7 +142,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
 
     @Test
     fun `the card follows state updates`() {
-        var state by mutableStateOf(LOADED)
+        var state by mutableStateOf<ProjectDetailsUiState>(LOADED)
         composeTestRule.setContent { SimComposeRoot { ProjectDetailsCardContent(state = state) } }
 
         state = LOADED.copy(lastScanner = "")
@@ -144,9 +150,12 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
 
         state = LOADED.copy(title = "Other project", lastScanner = "SP1")
         composeTestRule.onNodeWithTag(ProjectDetailsTags.TITLE).assertTextEquals("Other project")
-        composeTestRule.onNodeWithTag(ProjectDetailsTags.SCANNER_USED).assertTextEquals(string(IDR.string.dashboard_project_card_scanner_used, "SP1"))
+        composeTestRule
+            .onNodeWithTag(
+                ProjectDetailsTags.SCANNER_USED,
+            ).assertTextEquals(string(IDR.string.dashboard_project_card_scanner_used, "SP1"))
 
-        state = state.copy(isLoaded = false)
+        state = ProjectDetailsUiState.Hidden
         composeTestRule.onNodeWithTag(ProjectDetailsTags.CARD).assertDoesNotExist()
     }
 
@@ -258,7 +267,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
     }
 
     // CP-P4: legacy sends Load in onResume, so on every resume of the host and whenever the card's view is created again while
-    // the host is resumed (the ViewModel's init load is the ViewModel's own, not tested here).
+    // the host is resumed. The route is the only load trigger: each resume sends exactly one Load.
     @Test
     fun `route sends Load on every resume and when it enters composition while resumed`() {
         val lifecycleOwner = ManualLifecycleOwner.create(composeTestRule, Lifecycle.State.CREATED)
@@ -346,7 +355,7 @@ class ProjectDetailsCardTest : ComposeTestRuleHelpers {
         const val SCANNER = "SP424242"
         const val LONG_TITLE = "Maternal and Child Health Programme, Kisumu County, Community Health Volunteers, Phase Two Pilot"
 
-        val LOADED = ProjectDetailsUiState(isLoaded = true, title = TITLE, lastUser = USER, lastScanner = SCANNER)
+        val LOADED = ProjectDetailsUiState.Loaded(title = TITLE, lastUser = USER, lastScanner = SCANNER)
     }
 }
 

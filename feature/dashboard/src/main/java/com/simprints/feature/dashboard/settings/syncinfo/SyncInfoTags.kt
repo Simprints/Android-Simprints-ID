@@ -2,7 +2,7 @@ package com.simprints.feature.dashboard.settings.syncinfo
 
 import com.simprints.infra.composecommon.testtag.TestTagScope
 
-/** Test tags of the sync info screen and panels (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the sync info screen and panels; exposed as resource IDs for Appium. */
 internal object SyncInfoTags : TestTagScope("sync_info") {
     // Standalone screen
     val TOOLBAR = label("toolbar")

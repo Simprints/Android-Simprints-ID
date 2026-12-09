@@ -56,7 +56,7 @@ internal class ObserveConfigurationChangesUseCase @Inject constructor(
         ConfigurationState(
             isRefreshing = isRefreshing,
             isProjectRunning = project?.state == ProjectState.RUNNING,
-            selectedModules = moduleCounts,
+            moduleCounts = moduleCounts,
             projectConfig = projectConfig,
         )
     }
@@ -74,6 +74,6 @@ internal class ObserveConfigurationChangesUseCase @Inject constructor(
 internal data class ConfigurationState(
     val isRefreshing: Boolean,
     val isProjectRunning: Boolean,
-    val selectedModules: List<ModuleCount>,
+    val moduleCounts: List<ModuleCount>,
     val projectConfig: ProjectConfiguration,
 )

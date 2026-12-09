@@ -31,10 +31,10 @@ dependencies {
 
     implementation(libs.kotlin.serialization)
 
-    // UI
+    // SettingsSwitchesStore keeps the default SharedPreferences file of the legacy preference screens
     implementation(libs.androidX.ui.preference)
 
-    // Compose UI (Phase 2, behind BuildConfig.COMPOSE_UI_ENABLED; docs/migration/handoffs/feature-dashboard.p2-compose-ui.md)
+    // Compose UI and in-module Navigation 3
     implementation(project(":infra:compose-common"))
     implementation(libs.androidX.navigation3.runtime)
     implementation(libs.androidX.navigation3.ui)

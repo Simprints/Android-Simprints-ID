@@ -8,13 +8,12 @@ import com.simprints.core.tools.utils.TimeUtils
 import com.simprints.infra.resources.R as IDR
 
 /*
- * String mappings of the sync info render rules for Compose (handoff section 6.1), the same strings the legacy
- * SyncInfoFragment builds with getString. The decisions stay in SyncInfoRenderRules.
+ * String mappings of the sync info render rules. The decisions stay in SyncInfoRenderRules.
  */
 
 /**
  * Progress text: one line per progress part, joined with new lines. Part `i` is named by [itemNames]`[i]`, and parts beyond
- * the named items by `sync_info_item_default` (legacy `renderProgress`).
+ * the named items by `sync_info_item_default`.
  */
 @Composable
 @ReadOnlyComposable
@@ -41,7 +40,7 @@ internal fun syncProgressText(
         }
     }.joinToString(separator = "\n")
 
-/** Error popup message, in the priority of [SyncInfoRenderRules.errorPopupMessage] (CP-S7). */
+/** Error popup message, in the priority of [SyncInfoRenderRules.errorPopupMessage]. */
 @Composable
 @ReadOnlyComposable
 internal fun syncErrorPopupMessage(error: SyncInfoError): String = when (val message = SyncInfoRenderRules.errorPopupMessage(error)) {

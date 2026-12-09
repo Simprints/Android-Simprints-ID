@@ -1,37 +1,34 @@
 package com.simprints.feature.dashboard.settings.syncinfo
 
-import androidx.annotation.ColorRes
-import androidx.annotation.IdRes
 import androidx.annotation.StringRes
-import com.simprints.feature.dashboard.R
 import com.simprints.infra.resources.R as IDR
 
 /**
- * Pure decisions behind the sync info render: everything that combines the host configuration with the state, or chooses between
- * alternatives. The Fragment only applies the results and formats strings.
+ * Pure decisions behind the sync info render: everything that combines the [SyncInfoPlacement] with the state, or chooses between
+ * alternatives. The composables apply the results, and the string mappings in `SyncInfoTexts.kt` format them.
  */
 internal object SyncInfoRenderRules {
     // The logout host hides the button when the state does; every other host always shows it.
     fun isSyncButtonVisible(
-        config: SyncInfoFragmentConfig,
+        placement: SyncInfoPlacement,
         records: SyncInfoSectionRecords,
-    ): Boolean = !config.isSyncInfoLogoutOnComplete || records.isSyncButtonVisible
+    ): Boolean = !placement.isPreLogout || records.isSyncButtonVisible
 
     fun isFooterSyncInProgressVisible(
-        config: SyncInfoFragmentConfig,
+        placement: SyncInfoPlacement,
         records: SyncInfoSectionRecords,
-    ): Boolean = config.isSyncInfoLogoutOnComplete && records.isFooterSyncInProgressVisible
+    ): Boolean = placement.isPreLogout && records.isFooterSyncInProgressVisible
 
     // Hosts without the module list still show the section while no module is selected, so the user can select some.
     fun isModuleSectionVisible(
-        config: SyncInfoFragmentConfig,
+        placement: SyncInfoPlacement,
         modules: SyncInfoSectionModules,
-    ): Boolean = modules.isSectionAvailable && (config.isSyncInfoModuleListVisible || modules.moduleCounts.isEmpty())
+    ): Boolean = modules.isSectionAvailable && (placement.showsModuleList || modules.moduleCounts.isEmpty())
 
     fun isImageSectionVisible(
-        config: SyncInfoFragmentConfig,
+        placement: SyncInfoPlacement,
         syncInfo: SyncInfo,
-    ): Boolean = config.isSyncInfoImageSyncVisible && syncInfo.isImageSyncSectionVisible
+    ): Boolean = placement.showsImageSync && syncInfo.isImageSyncSectionVisible
 
     @StringRes
     fun syncButtonText(records: SyncInfoSectionRecords): Int = when {
@@ -45,13 +42,6 @@ internal object SyncInfoRenderRules {
         IDR.string.sync_info_button_images_sync_stop
     } else {
         IDR.string.sync_info_button_sync_images
-    }
-
-    @ColorRes
-    fun imageSyncButtonColor(images: SyncInfoSectionImages): Int = if (images.isProgressVisible) {
-        IDR.color.button_sync_images_background_red
-    } else {
-        IDR.color.button_sync_images_background_default
     }
 
     // Priority: too many requests > maintenance with a known outage > maintenance > generic.
@@ -70,15 +60,6 @@ internal object SyncInfoRenderRules {
         part.isDone -> ProgressLine.Done
         !part.areNumbersVisible -> ProgressLine.OngoingWithoutCounters
         else -> ProgressLine.Ongoing(part.currentNumber, part.totalNumber)
-    }
-
-    // Being run within a nested NavFragment sometimes messes up the "parent" resolution and breaks the navigation result handling,
-    // so the destination that receives results is found from the host configuration.
-    @IdRes
-    fun currentDestinationId(config: SyncInfoFragmentConfig): Int = when {
-        config.isSyncInfoLogoutOnComplete -> R.id.logOutSyncFragment // if logging out on complete, we are at logout screen
-        config.isSyncInfoToolbarVisible -> R.id.syncInfoFragment // if shown toolbar, we are in standalone sync info fragment
-        else -> R.id.mainFragment // otherwise we are in main fragment
     }
 
     sealed interface ErrorPopupMessage {

@@ -12,23 +12,19 @@ import com.simprints.feature.dashboard.logout.sync.LogoutSyncKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
-/** About (legacy `aboutFragment`), pushed by Settings. */
+/** About, pushed by Settings. */
 @Serializable
 internal data object AboutKey : NavKey
 
 /**
- * What the About entry needs from the `DashboardFragment` shell (handoff sections 5.6, 7.3).
+ * What the About entry needs from the `DashboardFragment` shell.
  *
- * - [packageVersionName], [deviceId]: injected into the shell (`@PackageVersionName`, `@DeviceID`), as the legacy
- *   `AboutFragment`'s fields.
- * - [onShowPasswordDialog]: the settings password dialog (default title) with the gated action's key (`logout` /
- *   `troubleshooting`), on the shell's child FragmentManager; [passwordUnlocks]: its unlocks, from the shell's password unlock
- *   bridge (P2-D4, BR-7).
- * - [onNavigateToTroubleshooting]: `graph_troubleshooting`.
- * - [onCopyDeviceId]: the "Copied to clipboard" toast and the device ID on the clipboard (CP-A2).
+ * - [onShowPasswordDialog]: the settings password dialog with the gated action's key; [passwordUnlocks]: its unlocks, from the
+ *   shell's password unlock bridge.
+ * - [onCopyDeviceId]: puts the device ID on the clipboard and shows the "Copied to clipboard" toast.
  */
 @Immutable
-internal class AboutShellActions(
+internal data class AboutShellActions(
     val packageVersionName: String,
     val deviceId: String,
     val onShowPasswordDialog: (password: String, actionKey: String) -> Unit,
@@ -47,13 +43,9 @@ internal fun EntryProviderScope<NavKey>.aboutEntry(
 ) {
     entry<AboutKey> {
         val entryActions = remember(backStack, actions) {
-            AboutShellActions(
-                packageVersionName = actions.packageVersionName,
-                deviceId = actions.deviceId,
+            actions.copy(
                 onShowPasswordDialog = backStack.onTop(AboutKey, actions.onShowPasswordDialog),
                 onNavigateToTroubleshooting = backStack.onTop(AboutKey, actions.onNavigateToTroubleshooting),
-                onCopyDeviceId = actions.onCopyDeviceId,
-                passwordUnlocks = actions.passwordUnlocks,
             )
         }
         AboutScreen(

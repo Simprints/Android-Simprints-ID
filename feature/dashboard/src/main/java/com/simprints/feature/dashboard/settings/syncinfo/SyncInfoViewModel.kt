@@ -86,45 +86,24 @@ internal class SyncInfoViewModel @Inject constructor(
             replay = 1,
         )
 
-    /*
-     * Visual sync button responsiveness optimization
-     *
-     * * The problem: data layer-driven progress visualization is simple programmatically, but can be slow in the UI.
-     *
-     * How it would work without the optimization:
-     * The forceEventSync and toggleImageSync invoke sync purely on the data layer,
-     * so the UI may remain unaware of the forced sync command until data-driven evidence of sync starts appearing.
-     * This may take seconds on slow devices.
-     *
-     * Each forced sync, invoked by the event sync and image sync clicks, immediately reshapes the flow of events:
-     * At first we immediately emit a sync state that is forcefully marked as in progress, for events or images separately.
-     * And we start ignoring sync states that happen before the true progress in data layer appears.
-     * Once the true progress in data layer starts, we keep showing that true progress.
-     * Additionally, initial progress is emitted on start, before any forced sync invocations. To prevent getting stuck.
-     */
-
+    // A sync click starts the sync in the data layer, which can take seconds to report progress. So the click first emits the current
+    // state forced into progress, then skips data layer states until the real progress shows, and follows it from there.
     private val eventSyncButtonClickFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val imageSyncButtonClickFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    private val eventSyncButtonResponsiveSyncInfo = eventSyncButtonClickFlow.flatMapLatest {
-        dataLayerDrivenSyncInfoFlow
-            .dropWhile { syncInfo ->
-                !syncInfo.syncInfoSectionRecords.isProgressVisible
-            }.onStart {
-                emit(syncInfoState.value.forceEventSyncProgress())
-            }
-    }
+    private val eventSyncButtonResponsiveSyncInfo = responsiveSyncInfo(
+        clicks = eventSyncButtonClickFlow,
+        isProgressVisible = { it.syncInfoSectionRecords.isProgressVisible },
+        forceProgress = { forceEventSyncProgress() },
+    )
 
-    private val imageSyncButtonResponsiveSyncInfo = imageSyncButtonClickFlow.flatMapLatest {
-        dataLayerDrivenSyncInfoFlow
-            .dropWhile { syncInfo ->
-                !syncInfo.syncInfoSectionImages.isProgressVisible
-            }.onStart {
-                emit(syncInfoState.value.forceImageSyncProgress())
-            }
-    }
+    private val imageSyncButtonResponsiveSyncInfo = responsiveSyncInfo(
+        clicks = imageSyncButtonClickFlow,
+        isProgressVisible = { it.syncInfoSectionImages.isProgressVisible },
+        forceProgress = { forceImageSyncProgress() },
+    )
 
-    // Internal hop without a stop timeout (as the former shareIn); the 5 s stop timeout is on uiState only.
+    // Internal hop without a stop timeout; the 5 s stop timeout is on uiState only.
     private val syncInfoState: StateFlow<SyncInfo> = merge(
         dataLayerDrivenSyncInfoFlow,
         eventSyncButtonResponsiveSyncInfo,
@@ -248,6 +227,16 @@ internal class SyncInfoViewModel @Inject constructor(
             .onEach { performLogout() }
             .flowOn(ioDispatcher)
             .collect { }
+    }
+
+    private fun responsiveSyncInfo(
+        clicks: Flow<Unit>,
+        isProgressVisible: (SyncInfo) -> Boolean,
+        forceProgress: SyncInfo.() -> SyncInfo,
+    ): Flow<SyncInfo> = clicks.flatMapLatest {
+        dataLayerDrivenSyncInfoFlow
+            .dropWhile { syncInfo -> !isProgressVisible(syncInfo) }
+            .onStart { emit(syncInfoState.value.forceProgress()) }
     }
 
     private fun SyncInfo.forceEventSyncProgress() = copy(

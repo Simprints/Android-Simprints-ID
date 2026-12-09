@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 import javax.inject.Inject
 
 /**
- * Request login in the real [DashboardActivity] with the flag on, at API 35 (handoff P2-D13; PR-0 review note). From API 35 the
+ * Request login in the real [DashboardActivity], at API 35 (handoff P2-D13; PR-0 review note). From API 35 the
  * platform ignores window bar colours, so the blue behind the transparent status bar must come from the Compose screen itself.
  *
  * Robolectric draws no system bars and reports no insets, so the test dispatches Pixel 5 sized bars to the edge-to-edge window.

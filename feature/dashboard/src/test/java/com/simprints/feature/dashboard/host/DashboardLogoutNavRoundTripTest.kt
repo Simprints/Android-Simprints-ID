@@ -23,7 +23,6 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.simprints.core.tools.utils.LanguageHelper
-import com.simprints.feature.dashboard.BuildConfig
 import com.simprints.feature.dashboard.DashboardActivity
 import com.simprints.feature.dashboard.R
 import com.simprints.feature.dashboard.compose.disableAnimations
@@ -82,7 +81,6 @@ import io.mockk.verify
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -96,7 +94,7 @@ import com.simprints.feature.module.selector.R as ModuleSelectorR
 import com.simprints.infra.resources.R as IDR
 
 /**
- * BR-5 / BR-6 / BR-7 of the logout entries of the dashboard's single Navigation 3 host (handoff sections 7.5, 7.6, 13.2), flag on,
+ * BR-5 / BR-6 / BR-7 of the logout entries of the dashboard's single Navigation 3 host (handoff sections 7.5, 7.6, 13.2),
  * in the real [DashboardActivity]: Main → Settings → About → confirmed logout → the `LogoutSyncKey` entry (legacy
  * `logout_navigation`), all inside the `dashboardFragment` destination, then
  *
@@ -185,7 +183,6 @@ class DashboardLogoutNavRoundTripTest {
 
     @Before
     fun setUp() {
-        assumeTrue(BuildConfig.COMPOSE_UI_ENABLED)
         hiltRule.inject()
         context.disableAnimations()
         PreferenceManager
@@ -198,7 +195,7 @@ class DashboardLogoutNavRoundTripTest {
         context.grantNotExportedReceiverPermission()
         every { authStore.signedInProjectId } returns "projectId"
         mainViewModel.stubMvi(MainUiState(isConsentRequired = true))
-        projectDetailsViewModel.stubMvi(ProjectDetailsUiState())
+        projectDetailsViewModel.stubMvi(ProjectDetailsUiState.NotLoaded)
         dailyActivityViewModel.stubMvi(DailyActivityUiState())
         // A panel taller than the landscape viewport, so the logout column scrolls
         syncInfoViewModel.stubMvi(

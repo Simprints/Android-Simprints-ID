@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 import javax.inject.Inject
 
 /**
- * The main screen in the real [DashboardActivity] with the flag on, at API 35 (PR-1 note: each screen with a top app bar needs
+ * The main screen in the real [DashboardActivity], at API 35 (PR-1 note: each screen with a top app bar needs
  * its own API 35 check). From API 35 the platform ignores window bar colours, so the blue behind the transparent status bar must
  * come from the Compose top app bar, and the blue behind the navigation bar from the screen background.
  *

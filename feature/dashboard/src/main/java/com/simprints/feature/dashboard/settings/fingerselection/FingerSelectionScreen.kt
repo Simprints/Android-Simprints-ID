@@ -44,7 +44,7 @@ import com.simprints.infra.composecommon.theme.SimTheme
 import com.simprints.infra.composecommon.theme.bold
 import com.simprints.infra.resources.R as IDR
 
-/** Test tags of the finger selection screen (handoff section 6.4); exposed as resource IDs for Appium. */
+/** Test tags of the finger selection screen; exposed as resource IDs for Appium. */
 internal object FingerSelectionTags : TestTagScope("finger_selection") {
     val TOOLBAR = label("toolbar")
     val UP_BUTTON = button("up")
@@ -53,7 +53,7 @@ internal object FingerSelectionTags : TestTagScope("finger_selection") {
     val FINGER_HEADER = label("finger_header")
     val QUANTITY_HEADER = label("quantity_header")
 
-    // The list below the header row (the legacy RecyclerView)
+    // The list below the header row
     val CONTENT = label("content")
 
     // An SDK's header in the list (`finger_selection_item_<sdk>`)
@@ -67,15 +67,10 @@ internal object FingerSelectionTags : TestTagScope("finger_selection") {
 }
 
 /**
- * Finger selection route, the content of the `FingerSelectionKey` Navigation 3 entry of the dashboard host (handoff sections 5.7, 7.2;
- * legacy destination `fingerSelectionFragment`).
+ * Finger selection route, the content of the `FingerSelectionKey` entry.
  *
- * - The ViewModel comes from the entry (`hiltViewModel()`, cleared when the entry is popped, section 7.4); its state is collected
- *   while the entry is STARTED, as the legacy `repeatOnLifecycle(STARTED)`.
- * - `Load` each time the screen enters composition (CP-F4): on entry, after a rotation and after process death, as the legacy
- *   Fragment sent it from every `onViewCreated`; not on a return from the background (the legacy view was not re-created then).
- * - The ViewModel has no effects; they are observed so that it keeps one collector (handoff section 5).
- * - [onNavigateUp]: toolbar up, `popBackStack()` in the legacy Fragment; here the host pops this entry (CP-F5).
+ * `Load` is sent each time the screen enters composition (on entry, after a rotation and after process death), not on a return
+ * from the background. The ViewModel has no effects; they are observed so that it keeps one collector.
  */
 @Composable
 internal fun FingerSelectionScreen(
@@ -98,20 +93,11 @@ internal fun FingerSelectionScreen(
 }
 
 /**
- * The finger selection screen for [state] (`fragment_finger_selection.xml`, `header_sdk_name.xml`, `item_finger_selection.xml`;
- * CP-F1, CP-F2): white background, blue toolbar "View Fingers" with up; the fixed header row "Finger" (70%) / "Quantity" (30%,
- * centred) in `Text.Subtitle1.Secondary` with 16dp padding, the 2dp grey divider and, 8dp below it, the list: per SDK section a
- * centred bold `Headline6` SDK name with 16dp padding, then its fingers, each a row with the localised name (70%) and the count
- * (30%, centred) in `Text.Body1` with 16dp padding.
+ * The finger selection screen for [state]: a fixed "Finger" / "Quantity" header row, then per SDK its name and a row per finger with
+ * its count. Before loading and with no sections only the header row shows; a section without fingers still shows its SDK name.
  *
- * - `sections == null` (not loaded yet) and an empty list: the header row only (CP-F3). A section without fingers keeps its SDK
- *   name (the legacy adapter showed it too).
- * - Each finger row is one merged accessibility node (name, count), as the dashboard's counter rows (section 11.4); the SDK names
- *   and the header labels are plain texts, as the legacy `TextView`s.
- * - Insets (section 11.2): the header row inside the scaffold's top and side padding; the list fills the rest and takes the side
- *   and bottom padding as content padding, so the last row scrolls above the navigation bar.
- * - [layout]: full width (legacy) or, on expanded windows, the header row and the rows at most 500dp wide and centred (section
- *   11.3, P2-D11); the list still scrolls across the whole width.
+ * The list takes the side and bottom insets as content padding, so the last row scrolls above the navigation bar, and scrolls
+ * across the whole width even when [layout] narrows the rows.
  */
 @Composable
 internal fun FingerSelectionScreenContent(
@@ -146,7 +132,7 @@ internal fun FingerSelectionScreenContent(
                 FingerSelectionHeaderRow()
                 HorizontalDivider(color = SimTheme.extendedColors.dividerStrong)
             }
-            // The RecyclerView's `layout_marginTop`
+            // 8dp gap between the divider and the list
             Spacer(modifier = Modifier.height(SimTheme.spacing.small))
             FingerSelectionList(
                 sections = state.sections.orEmpty(),
@@ -161,11 +147,10 @@ internal fun FingerSelectionScreenContent(
     }
 }
 
-// values/dimens.xml width proportions of the finger name and quantity columns
+// Width proportions of the finger name and quantity columns
 private const val FINGER_NAME_WEIGHT = 0.7f
 private const val QUANTITY_WEIGHT = 0.3f
 
-// fingerLabelTextView / quantityLabelTextView: `Text.Subtitle1.Secondary`, 16dp padding, 70% / 30% of the width
 @Composable
 private fun FingerSelectionHeaderRow(modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -191,8 +176,8 @@ private fun FingerSelectionHeaderRow(modifier: Modifier = Modifier) {
     }
 }
 
-// FingerSelectionItemAdapter: per section the SDK header, then its finger rows. Keys are unique per section (the ViewModel groups
-// the fingers of a section), and the section index keeps them unique across sections (duplicate keys crash a lazy list).
+// Per section the SDK header, then its finger rows. Keys are unique per section (the ViewModel groups the fingers of a section),
+// and the section index keeps them unique across sections (duplicate keys crash a lazy list).
 @Composable
 private fun FingerSelectionList(
     sections: List<FingerSelectionSection>,
@@ -224,7 +209,6 @@ private fun FingerSelectionList(
     }
 }
 
-// header_sdk_name.xml: `Text.Headline6.Bold`, centred, 16dp padding
 @Composable
 private fun SdkHeader(
     sdkName: String,
@@ -241,7 +225,7 @@ private fun SdkHeader(
     )
 }
 
-// item_finger_selection.xml: `Text.Body1`, 16dp padding, name 70% / count 30% centred; one merged node
+// One merged accessibility node with the name and the count
 @Composable
 private fun FingerRow(
     item: FingerSelectionItem,
@@ -271,7 +255,7 @@ private fun FingerRow(
     }
 }
 
-// Previews (section 6.3): two SDKs and empty, each at every window size.
+// Previews: two SDKs and empty, each at every window size.
 
 @SimWindowSizePreviews
 @Composable

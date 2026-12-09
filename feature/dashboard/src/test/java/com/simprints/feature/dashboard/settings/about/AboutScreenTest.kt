@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -164,25 +165,24 @@ class AboutScreenTest : ComposeTestRuleHelpers {
             .assertTextEquals(string(IDR.string.dashboard_preference_scanner_version_title))
     }
 
-    // O-14: the untranslated template, each name lower-cased and capitalised ("CommCare" → "Commcare")
     @Test
-    fun `sync and search summary is the legacy english template`() {
-        setContent(FINGERPRINT.copy(syncAndSearchConfig = SyncAndSearchConfig(sync = "CommCare", search = "USER")))
+    fun `sync and search summary names the sync and search scopes from string resources`() {
+        setContent(FINGERPRINT.copy(syncAndSearchConfig = SyncAndSearchConfig(sync = RecordScope.COMMCARE, search = RecordScope.USER)))
 
         composeTestRule.onNodeWithTag(AboutTags.SYNC_AND_SEARCH_BUTTON).assertTextEquals(
             string(IDR.string.dashboard_preference_sync_and_search_title),
-            "Commcare Sync - User Search",
+            "CommCare Sync - User Search",
         )
     }
 
-    // CP-A2, CP-A3; O-15: App Version and Scanner Version are selectable rows without a listener
+    // CP-A2, CP-A3: App Version and Scanner Version are information only
     @Test
     fun `clicks send the troubleshooting and logout actions and device id calls the copy`() {
         setContent(FINGERPRINT)
 
-        composeTestRule.onNodeWithTag(AboutTags.APP_VERSION_BUTTON).assertHasClickAction().performClick()
+        composeTestRule.onNodeWithTag(AboutTags.APP_VERSION_BUTTON).assertHasNoClickAction()
         composeTestRule.onNodeWithTag(AboutTags.DEVICE_ID_BUTTON).performClick()
-        composeTestRule.onNodeWithTag(AboutTags.SCANNER_VERSION_BUTTON).assertHasClickAction().performClick()
+        composeTestRule.onNodeWithTag(AboutTags.SCANNER_VERSION_BUTTON).assertHasNoClickAction()
         composeTestRule.onNodeWithTag(AboutTags.SYNC_AND_SEARCH_BUTTON).performClick()
         composeTestRule.onNodeWithTag(AboutTags.LOGOUT_BUTTON).performClick()
 
@@ -633,7 +633,7 @@ class AboutScreenTest : ComposeTestRuleHelpers {
         const val SCANNER_VERSION = "SP424242"
 
         val FINGERPRINT = AboutUiState(
-            syncAndSearchConfig = SyncAndSearchConfig(sync = "PROJECT", search = "MODULE"),
+            syncAndSearchConfig = SyncAndSearchConfig(sync = RecordScope.PROJECT, search = RecordScope.MODULE),
             isScannerVersionVisible = true,
             lastScannerVersion = SCANNER_VERSION,
         )

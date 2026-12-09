@@ -1,7 +1,7 @@
 package com.simprints.feature.dashboard.main
 
 internal data class MainUiState(
-    // null: not loaded yet, the privacy notice menu item keeps its XML default (visible).
+    // null: not loaded yet; the privacy notice menu item is shown.
     val isConsentRequired: Boolean? = null,
     // Sticky: once detected, the overlay stays for the ViewModel's lifetime, including view re-creation. Never an effect.
     val isRootedDeviceDetected: Boolean = false,

@@ -406,6 +406,11 @@
     <string name="dashboard_preference_app_details_category_title">APP DETAILS</string>
     <string name="dashboard_preference_app_details_title">About</string>
     <string name="dashboard_preference_sync_and_search_title">Sync &amp; Search Configuration</string>
+    <string name="dashboard_preference_sync_and_search_summary">%1$s Sync - %2$s Search</string>
+    <string name="dashboard_preference_record_scope_project">Project</string>
+    <string name="dashboard_preference_record_scope_module">Module</string>
+    <string name="dashboard_preference_record_scope_user">User</string>
+    <string name="dashboard_preference_record_scope_commcare" translatable="false">CommCare</string>
     <string name="dashboard_preference_logout_title">Log Out</string>
     <string name="dashboard_preference_select_language_title">Language</string>
     <string name="dashboard_preference_view_fingers_title">View default fingers</string>

@@ -11,7 +11,6 @@ import com.simprints.infra.sync.SyncOrchestrator
 import com.simprints.infra.uibase.viewmodel.BaseMviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 @HiltViewModel
@@ -46,7 +45,6 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     private suspend fun load() {
-        observeSwitches()
         val configuration = configRepository.getProjectConfiguration()
         val configLastUpdated = configSyncCache.sinceLastUpdateTime()
         val languageCode = configRepository.getDeviceConfiguration().language
@@ -62,25 +60,7 @@ internal class SettingsViewModel @Inject constructor(
         }
     }
 
-    // Keeps the switch values equal to storage, whoever writes it: the legacy switch rows write through AndroidX Preference.
-    private fun observeSwitches() {
-        launchWork {
-            combine(
-                settingsSwitchesStore.observeAudioAlertEnabled(),
-                settingsSwitchesStore.observeFaceAutoCaptureEnabled(),
-            ) { isAudioAlertEnabled, isFaceAutoCaptureEnabled -> isAudioAlertEnabled to isFaceAutoCaptureEnabled }
-                .collect { (isAudioAlertEnabled, isFaceAutoCaptureEnabled) ->
-                    reduce {
-                        it.copy(
-                            isAudioAlertEnabled = isAudioAlertEnabled,
-                            isFaceAutoCaptureEnabled = isFaceAutoCaptureEnabled,
-                        )
-                    }
-                }
-        }
-    }
-
-    // Stored first, as the legacy switch row does, then shown.
+    // Stored first, then shown. This screen is the only writer, so the stored values are read once, at creation.
     private fun setAudioAlertEnabled(isEnabled: Boolean) {
         settingsSwitchesStore.setAudioAlertEnabled(isEnabled)
         reduce { it.copy(isAudioAlertEnabled = isEnabled) }
