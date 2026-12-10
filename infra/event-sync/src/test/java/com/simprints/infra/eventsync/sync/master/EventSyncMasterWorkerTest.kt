@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.*
 import androidx.work.Configuration
 import androidx.work.ListenableWorker
 import androidx.work.ListenableWorker.Result.Success
+import androidx.work.Operation
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkContinuation
 import androidx.work.WorkInfo
@@ -13,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
 import com.google.common.truth.Truth.*
+import com.google.common.util.concurrent.ListenableFuture
 import com.simprints.core.tools.time.TimeHelper
 import com.simprints.infra.config.store.ConfigRepository
 import com.simprints.infra.config.store.models.DownSynchronizationConfiguration
@@ -40,11 +42,20 @@ import com.simprints.testtools.common.coroutines.TestCoroutineRule
 import io.mockk.*
 import io.mockk.impl.annotations.*
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 internal class EventSyncMasterWorkerTest {
@@ -408,6 +419,97 @@ internal class EventSyncMasterWorkerTest {
     }
 
     @Test
+    fun `concurrent doWork should start only one sync and not close the other sync's down-sync scope`() = runTest {
+        var isSyncEnqueued = false
+        every { workManager.getWorkInfosByTag(TAG_SUBJECTS_SYNC_ALL_WORKERS) } answers {
+            mockk {
+                every { get() } returns listOf(
+                    mockk {
+                        every { state } returns if (isSyncEnqueued) WorkInfo.State.ENQUEUED else WorkInfo.State.SUCCEEDED
+                        every { tags } returns setOf("$TAG_MASTER_SYNC_ID$UNIQUE_SYNC_ID")
+                    },
+                )
+            }
+        }
+        every { continuationAfterEnd.enqueue() } answers {
+            isSyncEnqueued = true
+            mockk(relaxed = true)
+        }
+        canDownSyncFromSimprints(true)
+        canUpSync(false)
+        val downSyncScopeCreated = CompletableDeferred<Unit>()
+        coEvery { eventRepository.createEventScope(EventScopeType.DOWN_SYNC, any()) } coAnswers {
+            downSyncScopeCreated.await()
+            mockk(relaxed = true)
+        }
+        val secondMasterWorker = buildMasterWorker(isDownSyncAllowed = true)
+
+        val jobs = listOf(
+            launch { masterWorker.doWork() },
+            launch { secondMasterWorker.doWork() },
+        )
+        runCurrent()
+        downSyncScopeCreated.complete(Unit)
+        jobs.joinAll()
+
+        coVerify(exactly = 1) { eventRepository.closeAllOpenScopes(EventScopeType.DOWN_SYNC, null) }
+        coVerify(exactly = 1) { eventRepository.createEventScope(EventScopeType.DOWN_SYNC, any()) }
+        coVerify(exactly = 1) { simprintsDownSyncWorkerBuilder.buildDownSyncWorkerChain(any(), any()) }
+    }
+
+    @Test
+    fun `concurrent doWork should not check for a running sync until the other sync's enqueue completes`() = runTest {
+        // WorkManager only exposes the new chain as ENQUEUED once the enqueue operation completes
+        val enqueueCalled = CountDownLatch(1)
+        val enqueueCompleted = CountDownLatch(1)
+        val syncStateChecks = AtomicInteger(0)
+        val secondSyncStateCheck = CountDownLatch(1)
+        every { workManager.getWorkInfosByTag(TAG_SUBJECTS_SYNC_ALL_WORKERS) } answers {
+            if (syncStateChecks.incrementAndGet() == 2) secondSyncStateCheck.countDown()
+            val isSyncEnqueued = enqueueCompleted.count == 0L
+            mockk {
+                every { get() } returns listOf(
+                    mockk {
+                        every { state } returns if (isSyncEnqueued) WorkInfo.State.ENQUEUED else WorkInfo.State.SUCCEEDED
+                        every { tags } returns setOf("$TAG_MASTER_SYNC_ID$UNIQUE_SYNC_ID")
+                    },
+                )
+            }
+        }
+        val enqueueResult = mockk<ListenableFuture<Operation.State.SUCCESS>> {
+            every { get() } answers {
+                enqueueCompleted.await()
+                mockk()
+            }
+        }
+        every { continuationAfterEnd.enqueue() } answers {
+            enqueueCalled.countDown()
+            mockk { every { result } returns enqueueResult }
+        }
+        canDownSyncFromSimprints(true)
+        canUpSync(false)
+        // Enqueue result is awaited by blocking, so workers need real threads
+        val firstMasterWorker = buildMasterWorker(isDownSyncAllowed = true, dispatcher = Dispatchers.IO)
+        val secondMasterWorker = buildMasterWorker(isDownSyncAllowed = true, dispatcher = Dispatchers.IO)
+
+        try {
+            val firstJob = launch(Dispatchers.IO) { firstMasterWorker.doWork() }
+            assertThat(enqueueCalled.await(5, TimeUnit.SECONDS)).isTrue()
+            val secondJob = launch(Dispatchers.IO) { secondMasterWorker.doWork() }
+
+            assertThat(secondSyncStateCheck.await(500, TimeUnit.MILLISECONDS)).isFalse()
+
+            enqueueCompleted.countDown()
+            listOf(firstJob, secondJob).joinAll()
+        } finally {
+            enqueueCompleted.countDown()
+        }
+
+        coVerify(exactly = 1) { eventRepository.createEventScope(EventScopeType.DOWN_SYNC, any()) }
+        coVerify(exactly = 1) { simprintsDownSyncWorkerBuilder.buildDownSyncWorkerChain(any(), any()) }
+    }
+
+    @Test
     fun `doWork should fail if there is an exception`() = runTest {
         coEvery { configRepository.getProjectConfiguration() } throws Throwable()
         val result = masterWorker.doWork()
@@ -519,12 +621,15 @@ internal class EventSyncMasterWorkerTest {
         coVerify(exactly = times) { commCareDownSyncWorkerBuilder.buildDownSyncWorkerChain(uniqueSyncId, any()) }
     }
 
-    private fun buildMasterWorker(): EventSyncMasterWorker = spyk(
+    private fun buildMasterWorker(
+        isDownSyncAllowed: Boolean = false,
+        dispatcher: CoroutineDispatcher = testCoroutineRule.testCoroutineDispatcher,
+    ): EventSyncMasterWorker = spyk(
         EventSyncMasterWorker(
             appContext = ctx,
             params = mockk(relaxed = true) {
                 every { tags } returns setOf(MASTER_SYNC_SCHEDULER_PERIODIC_TIME)
-                every { inputData.getBoolean(EventSyncMasterWorker.IS_DOWN_SYNC_ALLOWED, true) } returns false
+                every { inputData.getBoolean(EventSyncMasterWorker.IS_DOWN_SYNC_ALLOWED, true) } returns isDownSyncAllowed
             },
             simprintsDownSyncWorkerBuilder = simprintsDownSyncWorkerBuilder,
             commCareDownSyncWorkerBuilder = commCareDownSyncWorkerBuilder,
@@ -533,7 +638,7 @@ internal class EventSyncMasterWorkerTest {
             eventSyncCache = eventSyncCache,
             eventSyncSubMasterWorkersBuilder = eventSyncSubMasterWorkersBuilder,
             timeHelper = timeHelper,
-            dispatcher = testCoroutineRule.testCoroutineDispatcher,
+            dispatcher = dispatcher,
             securityManager = securityManager,
             eventRepository = eventRepository,
         ),
