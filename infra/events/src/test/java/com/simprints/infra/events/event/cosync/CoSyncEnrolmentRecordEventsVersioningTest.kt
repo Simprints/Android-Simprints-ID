@@ -459,6 +459,110 @@ class CoSyncEnrolmentRecordEventsVersioningTest {
 
     // endregion
 
+    // region CLOUD-734 subjectActions schemas
+
+    // Shapes of `subjectActions` found in eCHIS CommCare data (CLOUD-734), with fake values.
+    // Shapes already covered above:
+    // - className + Tokenized (c9e7d90b, da60916e): `deserialize event with object TokenizableString with className`
+    // - value without className (365a438a, 6bddff15): `deserialize event with object TokenizableString without className`
+    // - plain strings (c92e2229, 6bdc9534): `deserialize event with plain string TokenizableString`
+    // - legacy ENROLMENT_RECORD_CREATION (748f3e8a, d92cc368, 6bdcb8d4, 6bff9967): `deserialize pre-2023 JSON with ENROLMENT_RECORD_CREATION type`
+
+    @Test
+    fun `deserialize TokenizableString with extra a field`() {
+        // e.g. c200af70, 4a5bc4e6, 7512f510
+        val event = decodeDomainEvent(
+            buildCoSyncJson(
+                schemaVersion = null,
+                moduleId = """{"a": "module-1", "value": "module-1"}""",
+                attendantId = """{"a": "attendant-1", "value": "attendant-1"}""",
+                biometricReferences = fingerprintReferenceJson,
+            ),
+        )
+
+        assertEquals(TokenizableString.Raw("module-1"), event.payload.moduleId)
+        assertEquals(TokenizableString.Raw("attendant-1"), event.payload.attendantId)
+        assertEquals(2, assertIs<FingerprintReference>(event.payload.biometricReferences.single()).templates.size)
+    }
+
+    @Test
+    fun `deserialize TokenizableString with extra stability field`() {
+        // e.g. d5df1bed, 5b4d73aa, 6bfc1dcf
+        val event = decodeDomainEvent(
+            buildCoSyncJson(
+                schemaVersion = null,
+                moduleId = """{"stability": 0, "value": "module-1"}""",
+                attendantId = """{"stability": 0, "value": "attendant-1"}""",
+                biometricReferences = fingerprintReferenceJson,
+            ),
+        )
+
+        assertEquals(TokenizableString.Raw("module-1"), event.payload.moduleId)
+        assertEquals(TokenizableString.Raw("attendant-1"), event.payload.attendantId)
+        assertEquals(2, assertIs<FingerprintReference>(event.payload.biometricReferences.single()).templates.size)
+    }
+
+    @Test
+    fun `deserialize TokenizableString with extra a and stability fields`() {
+        // e.g. 5b2fe209, 9119a2a3, be609875
+        val event = decodeDomainEvent(
+            buildCoSyncJson(
+                schemaVersion = null,
+                moduleId = """{"a": "module-1", "stability": 0, "value": "module-1"}""",
+                attendantId = """{"a": "attendant-1", "stability": 0, "value": "attendant-1"}""",
+                biometricReferences = fingerprintReferenceJson,
+            ),
+        )
+
+        assertEquals(TokenizableString.Raw("module-1"), event.payload.moduleId)
+        assertEquals(TokenizableString.Raw("attendant-1"), event.payload.attendantId)
+        assertEquals(2, assertIs<FingerprintReference>(event.payload.biometricReferences.single()).templates.size)
+    }
+
+    @Test
+    fun `deserialize fingerprint templates without quality`() {
+        // e.g. 9f1c9ac7, 6befbd74
+        val event = decodeDomainEvent(
+            buildCoSyncJson(
+                schemaVersion = null,
+                biometricReferences =
+                    """
+                    [{"type": "FINGERPRINT_REFERENCE", "id": "ref-1", "format": "ISO_19794_2",
+                      "templates": [{"template": "dGVtcGxhdGUx", "finger": "LEFT_THUMB"}]}]
+                    """.trimIndent(),
+            ),
+        )
+
+        val reference = assertIs<FingerprintReference>(event.payload.biometricReferences.single())
+        assertEquals(
+            listOf(FingerprintTemplate(template = "dGVtcGxhdGUx", finger = TemplateIdentifier.LEFT_THUMB)),
+            reference.templates,
+        )
+    }
+
+    @Test
+    fun `deserialize fingerprint reference with null templates throws exception`() {
+        // e.g. 6a349920 - no biometric data, cannot be recovered
+        val json = buildCoSyncJson(
+            schemaVersion = null,
+            biometricReferences = """[{"type": "FINGERPRINT_REFERENCE", "id": "ref-1", "format": "ISO_19794_2", "templates": null}]""",
+        )
+
+        assertFailsWith<SerializationException> {
+            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(json)
+        }
+    }
+
+    @Test
+    fun `deserialize null events throws exception`() {
+        // e.g. 6be39bc0 - empty case, cannot be recovered
+        assertFailsWith<SerializationException> {
+            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>("""{"events": null}""")
+        }
+    }
+
+    // endregion
+
     // region Legacy event type compatibility
 
     @Test
@@ -504,6 +608,14 @@ class CoSyncEnrolmentRecordEventsVersioningTest {
     // endregion
 
     // region Helpers
+
+    private val fingerprintReferenceJson =
+        """
+        [{"type": "FINGERPRINT_REFERENCE", "id": "ref-1", "format": "ISO_19794_2", "templates": [
+          {"quality": 80, "template": "dGVtcGxhdGUx", "finger": "LEFT_THUMB"},
+          {"quality": 75, "template": "dGVtcGxhdGUy", "finger": "RIGHT_INDEX_FINGER"}
+        ]}]
+        """.trimIndent()
 
     /**
      * Shape written by pre-2023 SID versions (EventType enum names, labels and event metadata),
