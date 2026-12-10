@@ -149,7 +149,7 @@
       "status": "failed"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -183,7 +183,7 @@
       ],
       "root_cause": "In FirebaseAuthManager.getCurrentToken the core FirebaseApp can be deleted (tryToDeleteCoreApp) while a token fetch resolves it, which throws 'FirebaseApp was deleted'. Fixed on main by 60b994e4c6, e77e04ca53 and 0da9f42831 (singleton plus a token task created under the core-app lock); none of these is in a release tag yet. This window's events come only from old 2024.1.x builds.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "night_id": "2026-12-11",
