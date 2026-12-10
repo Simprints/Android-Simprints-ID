@@ -5,6 +5,7 @@ import com.simprints.infra.credential.store.CredentialImageRepository
 import com.simprints.infra.credential.store.model.CredentialScanImageType.ZoomedInCredential
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag.MULTI_FACTOR_ID
 import com.simprints.infra.logging.Simber
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 internal class CreateAndSaveZoomedImageUseCase @Inject constructor(
@@ -20,7 +21,9 @@ internal class CreateAndSaveZoomedImageUseCase @Inject constructor(
             bitmap = zoomOntoCredentialUseCase(fullSizeImagePath, ocrLine.blockBoundingBox, isBarcode),
             imageType = ZoomedInCredential,
         )
-    } catch (e: Exception) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
         Simber.e(
             "Unable to zoom into bounding box [${ocrLine.blockBoundingBox}] image $fullSizeImagePath",
             e,
