@@ -17,6 +17,9 @@ FIX_VERDICTS = {"app_bug", "regression"}
 DONE_STATUSES = {"pr_opened", "would_fix", "skipped_existing"}
 IMPACT_ORDER = {"high": 0, "medium": 1, "low": 2}
 DEFAULT_LOOKBACK = timedelta(hours=24)
+# Crashlytics files events by when they happened, but fatal crashes and ANRs upload on the next app launch, often
+# after that night's triage. Triage re-checks this far before the window for issues it hasn't seen yet
+LATE_ARRIVAL_LOOKBACK = timedelta(hours=72)
 # A "night" is keyed by the morning it is reported on, so runs from 22:00 UTC onwards count towards the next day
 NIGHT_SHIFT = timedelta(hours=6)
 
@@ -30,6 +33,10 @@ def now():
 
 def iso(dt):
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso(value):
+    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
 def night_id(dt):
@@ -64,7 +71,9 @@ def cmd_phase(args):
         start = state.get("last_window_end") or iso(now() - DEFAULT_LOOKBACK)
         # A previous night that never got its report out (e.g. the webhook failed) is reported before it's replaced
         unreported = "true" if queue and not queue.get("reported") else "false"
-        gh_output(phase="triage", night_id=current, window_start=start, window_end=iso(now()), unreported_previous=unreported)
+        lookback_start = iso(parse_iso(start) - LATE_ARRIVAL_LOOKBACK)
+        gh_output(phase="triage", night_id=current, window_start=start, window_end=iso(now()),
+                  lookback_start=lookback_start, unreported_previous=unreported)
         return
     pending = [i for i in queue["items"] if i["status"] in ("pending", "in_progress")]
     if queue.get("weekly_limit_hit") and not args.ignore_weekly_limit:

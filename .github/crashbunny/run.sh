@@ -123,6 +123,8 @@ if [ "$phase" = "triage" ]; then
     [ -n "$night" ] || night="$(date -u -d '+6 hours' +%F)"
     [ -n "$start" ] || start="$(date -u -d '-24 hours' +%FT%TZ)"
     [ -n "$end" ] || end="$(date -u +%FT%TZ)"
+    lookback="$(echo "$phase_out" | out lookback_start)"
+    [ -n "$lookback" ] || lookback="$(python3 -c 'import sys; from datetime import datetime, timedelta; print((datetime.strptime(sys.argv[1], "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=72)).strftime("%Y-%m-%dT%H:%M:%SZ"))' "$start")"
     if [ "$(echo "$phase_out" | out unreported_previous)" = "true" ]; then
         "${QUEUE[@]}" report --run-url "$RUN_URL" --dry-run "$DRY_RUN" --out "$WORK/previous-report.json"
         send_report "$WORK/previous-report.json"
@@ -132,7 +134,7 @@ if [ "$phase" = "triage" ]; then
     reset_repo
     git -C "$REPO" fetch -q --tags
     render "$HERE/triage-prompt.md" "$WORK/triage-prompt.md" \
-        WINDOW_START="$start" WINDOW_END="$end" OUTPUT="$WORK/triage.json" STATE_FILE="$STATE_DIR/state.json"
+        WINDOW_START="$start" WINDOW_END="$end" LOOKBACK_START="$lookback" OUTPUT="$WORK/triage.json" STATE_FILE="$STATE_DIR/state.json"
     run_claude "$WORK/triage-prompt.md" "$WORK/logs/triage.jsonl" 120
     limit="$("${QUEUE[@]}" limit --log "$WORK/logs/triage.jsonl" | out limit)"
     if [ "$limit" != "none" ]; then

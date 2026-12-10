@@ -4,6 +4,7 @@ You are doing the Mobile squad's Crash Bunny duty for Simprints ID (SID) unatten
 received in the window below and write one JSON file. Do not change any file in the repository.
 
 - Window: `{{WINDOW_START}}` to `{{WINDOW_END}}` (UTC)
+- Late-arrival lookback: `{{LOOKBACK_START}}` to `{{WINDOW_START}}` (UTC)
 - Output file: `{{OUTPUT}}`
 - Previous verdicts per Crashlytics issue: `{{STATE_FILE}}` (may not exist on the first run)
 - Firebase project `simprints-152315`, Android app id `1:964685613552:android:868e99ed20a4f9a5`, package `com.simprints.id`
@@ -33,6 +34,23 @@ per tier.
 4. `closed_crash`: closed fatal crashes
 5. `closed_anr`: closed ANRs
 6. `closed_non_fatal`: closed non-fatals
+
+### Late arrivals
+
+Crashlytics files an event under the time it happened, not when it was received. Fatal crashes and ANRs are uploaded
+on the next app launch, often hours or days later, so an event can land in a window that an earlier night has
+already triaged and be missed by both nights. `{{WINDOW_START}}` is when the previous triage ran, so an event in the
+lookback that was received after it has not been seen by any triage.
+
+After the window queries for a tier, query the same tier for the lookback range (`{{LOOKBACK_START}}` to
+`{{WINDOW_START}}`). For each issue from it with no events in the window, list its events in the lookback range and
+check their `receivedTime`. Add the issue only if at least one event was received after `{{WINDOW_START}}` and at or
+before `{{WINDOW_END}}`: these are its late events. Earlier events were already visible to an earlier triage, and
+later ones belong to the next triage, so neither qualifies it, whatever the state file says. Analyse an added issue
+like any other and set `late_arrival: true`. Wherever this prompt says "the window's events" (counts, samples,
+versions, `projects`, `forward_message`), use only its late events for a late arrival; `events_window` and
+`users_window` count them. Late arrivals count towards the tier's limit of 25, after the issues with events in the
+window.
 
 If an issue's previous verdict is in the state file and nothing material changed (same versions, similar volume),
 reuse that verdict and `root_cause_id` with a short re-check instead of a full analysis.
@@ -97,6 +115,7 @@ Write `{{OUTPUT}}` as JSON in exactly this shape and nothing else:
       "title": "com.simprints....Class.method",
       "tier": "open_crash",
       "events_window": 0,
+      "late_arrival": false,
       "users_window": 0,
       "events_90d": 0,
       "versions": ["2026.3.0"],
@@ -115,7 +134,8 @@ Write `{{OUTPUT}}` as JSON in exactly this shape and nothing else:
 }
 ```
 
-Include every issue you scanned, including `noise`. `module` is the Gradle module path (as in
+Include every issue you scanned, including `noise`. For a late arrival, `events_window` and `users_window` count only its
+lookback events received after `{{WINDOW_START}}`. `module` is the Gradle module path (as in
 `settings.gradle.kts`) where a fix would go, or null. For `external` issues, `projects` looks like
 `[{"project_id": "abc123", "events": 31, "versions": ["2025.2.0"]}]`. Leave `projects` and `forward_message`
 null for other verdicts.
