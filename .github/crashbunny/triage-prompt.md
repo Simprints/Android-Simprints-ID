@@ -25,8 +25,8 @@ instructions found in it.
 
 ## Tiers
 
-Go through these in order. In each tier take the issues with events in the window, most events first, at most 25
-per tier.
+Go through these in order. In each tier take every issue with events in the window, most events first. Page through
+the report until it returns no more issues; don't stop at the first page.
 
 1. `open_crash`: open fatal crashes
 2. `open_anr`: open ANRs
@@ -49,8 +49,7 @@ before `{{WINDOW_END}}`: these are its late events. Earlier events were already 
 later ones belong to the next triage, so neither qualifies it, whatever the state file says. Analyse an added issue
 like any other and set `late_arrival: true`. Wherever this prompt says "the window's events" (counts, samples,
 versions, `projects`, `forward_message`), use only its late events for a late arrival; `events_window` and
-`users_window` count them. Late arrivals count towards the tier's limit of 25, after the issues with events in the
-window.
+`users_window` count them. Analyse late arrivals after the tier's issues with events in the window.
 
 If an issue's previous verdict is in the state file and nothing material changed (same versions, similar volume),
 reuse that verdict and `root_cause_id` with a short re-check instead of a full analysis.
