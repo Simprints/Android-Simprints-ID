@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -137,7 +137,7 @@
       ],
       "root_cause": "Background sync workers (EventSyncMasterWorker, Project/DeviceConfigDownSync) are cancelled when WorkManager replaces them, and FirebaseAuthManager.getCurrentToken catches the JobCancellationException with catch (Exception) and reports it via Simber.e (\"[LOGIN] Failed to get access token\"); 2026.3.0's Simber sends it to Crashlytics. Fixed on main by 116d453996 (Simber skips CancellationException, directly or as cause), which is in no release tag yet; it will stop once a build after 2026.3.2 ships. No open PR.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
