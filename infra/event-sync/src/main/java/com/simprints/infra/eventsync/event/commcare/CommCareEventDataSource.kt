@@ -208,9 +208,9 @@ internal class CommCareEventDataSource @Inject constructor(
             cursor.use { caseDataCursor ->
                 val subjectActions = getSubjectActionsValue(caseDataCursor)
                 Simber.d(subjectActions)
-                val coSyncEnrolmentRecordEvents = parseRecordEvents(subjectActions)
+                val enrolmentRecordEvents = parseRecordEvents(subjectActions)
 
-                if (coSyncEnrolmentRecordEvents == null) {
+                if (enrolmentRecordEvents == null) {
                     Simber.d("No valid enrolment records found for caseId ${case.caseId}.", tag = COMMCARE_SYNC)
                     // Add the case to the cache with an empty simprintsId so that we don't try to sync it again until updated
                     commCareSyncCache.addSyncedCase(case)
@@ -218,8 +218,7 @@ internal class CommCareEventDataSource @Inject constructor(
                     return@flow
                 }
 
-                coSyncEnrolmentRecordEvents
-                    .toDomainEvents()
+                enrolmentRecordEvents
                     .filterIsInstance<EnrolmentRecordCreationEvent>()
                     .forEach { event ->
                         pendingSyncedCases.add(case.copy(simprintsId = event.payload.subjectId))
@@ -247,9 +246,13 @@ internal class CommCareEventDataSource @Inject constructor(
         return ""
     }
 
-    private fun parseRecordEvents(subjectActions: String) = subjectActions.takeIf(String::isNotEmpty)?.let {
+    /**
+     * Parses `subjectActions` and converts them to domain events. Both steps are inside the
+     * try/catch so that a single invalid case is skipped instead of failing the whole batch.
+     */
+    private fun parseRecordEvents(subjectActions: String): List<EnrolmentRecordEvent>? = subjectActions.takeIf(String::isNotEmpty)?.let {
         try {
-            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(it)
+            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(it).toDomainEvents()
         } catch (e: Exception) {
             Simber.e("Error while parsing subjectActions", e)
             null

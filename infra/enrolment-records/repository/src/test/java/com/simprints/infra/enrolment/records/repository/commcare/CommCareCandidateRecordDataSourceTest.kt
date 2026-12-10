@@ -43,6 +43,8 @@ import org.junit.Test
 
 class CommCareCandidateRecordDataSourceTest {
     companion object Companion {
+        private const val SUBJECT_ACTIONS_RAW_CREDENTIAL =
+            """{"events":[{"id":"2fafcd03-96c4-4ca5-b802-292da6d4f799","payload":{"subjectId":"c3c6a1d2-5f3e-4b8a-9d2e-1f0a2b3c4d5e","projectId":"nXcj9neYhXP9rFp56uWk","moduleId":{"value":"module"},"attendantId":{"value":"attendant"},"biometricReferences":[],"externalCredentials":[{"id":"cred-1","value":{"className":"TokenizableString.Raw","value":"123"},"subjectId":"c3c6a1d2-5f3e-4b8a-9d2e-1f0a2b3c4d5e","type":"NHISCard"}]},"type":"EnrolmentRecordCreation"}]}"""
         private const val SUBJECT_ACTIONS_FINGERPRINT_1 =
             """{"events":[{"id":"0dafcd03-96c4-4ca5-b802-292da6d4f799","payload":{"subjectId":"b26c91bc-b307-4131-80c3-55090ba5dbf2","projectId":"nXcj9neYhXP9rFp56uWk","moduleId":{"value":"AWuA3H0WGtHI2uod+ePZ3yiWTt9etQ=="},"attendantId":{"value":"AdySMrjuy7uq0Dcxov3rUFIw66uXTFrKd0BnzSr9MYXl5maWEpyKQT8AUdcPuVHUWpOkO88="},"biometricReferences":[{"id":"2b9b4991-29d7-3eee-ac02-191afaa0c1a2","templates":[{"quality":99,"template":"123","finger":"LEFT_THUMB"},{"quality":88,"template":"123","finger":"LEFT_INDEX_FINGER"}],"format":"ISO_19794_2","type":"FINGERPRINT_REFERENCE"}]},"type":"EnrolmentRecordCreation"}]}"""
         private const val SUBJECT_ACTIONS_FINGERPRINT_2 =
@@ -728,6 +730,30 @@ class CommCareCandidateRecordDataSourceTest {
         assertEquals(0, actualIdentities.size)
         coVerify { mockContentResolver.query(mockMetadataUri, any(), any(), any(), any()) }
         coVerify { mockContentResolver.query(mockDataCaseIdUri, any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `case with invalid external credential is skipped and remaining cases are loaded`() = runTest {
+        setupMetadataCursor(2, listOf(true, false))
+        setupDataCursor(listOf(SUBJECT_ACTIONS_RAW_CREDENTIAL, SUBJECT_ACTIONS_FINGERPRINT_1))
+
+        val templateFormat = "ISO_19794_2"
+        val actualCandidates = mutableListOf<CandidateRecord>()
+        dataSource
+            .loadCandidateRecords(
+                query = EnrolmentRecordQuery(format = templateFormat),
+                ranges = listOf(0..2),
+                project = project,
+                dataSource = commCareBiometricDataSource,
+                scope = this,
+                onCandidateLoaded = {},
+            ).consumeEach {
+                actualCandidates.addAll(it.identities)
+            }
+
+        assertEquals(1, actualCandidates.size)
+        assertFingerprintCandidatesMatch(expectedFingerprintCandidates, actualCandidates, templateFormat)
+        coVerify { Simber.e("Error while parsing subjectActions", ofType<IllegalStateException>()) }
     }
 
     @Test
