@@ -23,6 +23,7 @@ import com.simprints.infra.events.event.domain.models.FaceTemplate
 import com.simprints.infra.events.event.domain.models.FingerprintReference
 import com.simprints.infra.events.event.domain.models.FingerprintTemplate
 import com.simprints.infra.serialization.SimJson
+import kotlinx.serialization.SerializationException
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -458,7 +459,60 @@ class CoSyncEnrolmentRecordEventsVersioningTest {
 
     // endregion
 
+    // region Legacy event type compatibility
+
+    @Test
+    fun `deserialize pre-2023 JSON with ENROLMENT_RECORD_CREATION type`() {
+        val event = decodeDomainEvent(legacyEnrolmentRecordCreationJson)
+
+        assertEquals("event-1", event.id)
+        assertEquals("subject-1", event.payload.subjectId)
+        assertEquals("project-1", event.payload.projectId)
+        assertEquals(TokenizableString.Raw("module-1"), event.payload.moduleId)
+        assertEquals(TokenizableString.Raw("attendant-1"), event.payload.attendantId)
+        val reference = assertIs<FingerprintReference>(event.payload.biometricReferences.single())
+        assertEquals("ref-1", reference.id)
+        assertEquals("ISO_19794_2", reference.format)
+        assertEquals(
+            listOf(
+                FingerprintTemplate(template = "dGVtcGxhdGUx", finger = TemplateIdentifier.LEFT_THUMB),
+                FingerprintTemplate(template = "dGVtcGxhdGUy", finger = TemplateIdentifier.RIGHT_INDEX_FINGER),
+            ),
+            reference.templates,
+        )
+    }
+
+    @Test
+    fun `serialization after legacy deserialization writes current type`() {
+        val decoded = SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(legacyEnrolmentRecordCreationJson)
+
+        val json = SimJson.encodeToString<CoSyncEnrolmentRecordEvents>(decoded)
+
+        assertTrue(json.contains("\"type\":\"EnrolmentRecordCreation\""))
+        assertTrue(!json.contains("ENROLMENT_RECORD_CREATION"))
+    }
+
+    @Test
+    fun `unknown event type throws exception`() {
+        val json = buildCoSyncJson().replace("\"EnrolmentRecordCreation\"", "\"UnknownEventType\"")
+
+        assertFailsWith<SerializationException> {
+            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(json)
+        }
+    }
+
+    // endregion
+
     // region Helpers
+
+    /**
+     * Shape written by pre-2023 SID versions (EventType enum names, labels and event metadata),
+     * still present in some CommCare cases. Values are fake.
+     */
+    private val legacyEnrolmentRecordCreationJson =
+        """
+        {"events":[{"id":"event-1","labels":{"projectId":"project-1","moduleIds":["module-1"],"attendantId":"attendant-1","mode":["FINGERPRINT"]},"payload":{"createdAt":1611584017198,"eventVersion":0,"subjectId":"subject-1","projectId":"project-1","moduleId":"module-1","attendantId":"attendant-1","biometricReferences":[{"id":"ref-1","templates":[{"quality":80,"template":"dGVtcGxhdGUx","finger":"LEFT_THUMB"},{"quality":75,"template":"dGVtcGxhdGUy","finger":"RIGHT_INDEX_FINGER"}],"format":"ISO_19794_2","type":"FINGERPRINT_REFERENCE"}],"type":"ENROLMENT_RECORD_CREATION","endedAt":0},"type":"ENROLMENT_RECORD_CREATION"}]}
+        """.trimIndent()
 
     /**
      * Pinned JSON contract for V1 serialization format.
