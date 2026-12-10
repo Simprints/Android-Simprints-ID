@@ -2,6 +2,7 @@ package com.simprints.feature.logincheck
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simprints.core.livedata.LiveDataEvent
@@ -36,11 +37,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 @HiltViewModel
 class LoginCheckViewModel @Inject internal constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val rootManager: SecurityManager,
     private val reportActionRequestEvents: ReportActionRequestEventsUseCase,
     private val extractParametersForAnalytics: ExtractParametersForAnalyticsUseCase,
@@ -56,8 +57,12 @@ class LoginCheckViewModel @Inject internal constructor(
     private val realmToRoomMigrationScheduler: RealmToRoomMigrationScheduler,
     private val ensureActionFieldsTokenizedUseCase: EnsureActionFieldsTokenizedUseCase,
 ) : ViewModel() {
-    private var cachedRequest: ActionRequest? = null
-    private val loginAlreadyTried: AtomicBoolean = AtomicBoolean(false)
+    // Kept in saved state so that the login result can still be matched to the request after process death.
+    private var loginAlreadyTried: Boolean
+        get() = savedStateHandle[KEY_LOGIN_ALREADY_TRIED] ?: false
+        set(value) {
+            savedStateHandle[KEY_LOGIN_ALREADY_TRIED] = value
+        }
 
     val showAlert: LiveData<LiveDataEventWithContent<LoginCheckError>>
         get() = _showAlert
@@ -97,14 +102,14 @@ class LoginCheckViewModel @Inject internal constructor(
 
     private suspend fun startSignInAttempt(actionRequest: ActionRequest) {
         // Followup action should not trigger login, since there can not be a valid session open.
-        if (loginAlreadyTried.get() || actionRequest is ActionRequest.FollowUpAction) {
+        if (loginAlreadyTried || actionRequest is ActionRequest.FollowUpAction) {
             _returnLoginNotComplete.send()
             return
         }
         Simber.i("Start log-in attempt", tag = LOGIN)
         addAuthorizationEvent(actionRequest, false)
-        cachedRequest = actionRequest
-        loginAlreadyTried.set(true)
+        savedStateHandle[KEY_CACHED_REQUEST] = actionRequest
+        loginAlreadyTried = true
 
         syncOrchestrator.execute(ScheduleCommand.Everything.unschedule())
 
@@ -113,6 +118,8 @@ class LoginCheckViewModel @Inject internal constructor(
 
     fun handleLoginResult(result: LoginResult) = viewModelScope.launch {
         Simber.i("Log-in result: $result", tag = LOGIN)
+        // The orchestrator keeps its own copy of the request once it is handed over, so it is not kept here.
+        val cachedRequest = savedStateHandle.remove<ActionRequest>(KEY_CACHED_REQUEST)
         val requestAction = cachedRequest?.takeIf { result.isSuccess }
         if (requestAction != null) {
             // This path is only reached after a fresh login attempt.
@@ -167,5 +174,10 @@ class LoginCheckViewModel @Inject internal constructor(
         }
         startBackgroundSync()
         _proceedWithAction.send(actionRequest)
+    }
+
+    companion object {
+        private const val KEY_CACHED_REQUEST = "cachedRequest"
+        private const val KEY_LOGIN_ALREADY_TRIED = "loginAlreadyTried"
     }
 }
