@@ -5,7 +5,8 @@ The nightly workflow `.github/workflows/scheduled-crashbunny.yml` does the routi
 
 1. **Triage** (once per night): Claude Code reads Crashlytics through the Firebase MCP server. It goes through the
    tiers open crashes → open ANRs → open non-fatals → closed crashes → closed ANRs → closed non-fatals, and writes a
-   verdict per issue (`triage-prompt.md`).
+   verdict per issue (`triage-prompt.md`). It also looks back 72 hours before the window for issues it hasn't seen,
+   because crashes and ANRs upload on the next app launch and can be filed under a night that was already triaged.
 2. **Fix** (queue): for each `app_bug`/`regression` root cause, Claude Code writes a failing test, fixes the code,
    runs the module tests, has a fresh subagent do a full code review of the change, addresses what holds up and
    opens a draft PR (`fix-prompt.md`).

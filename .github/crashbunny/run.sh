@@ -77,6 +77,7 @@ run_claude() { # prompt-file log-file timeout-minutes
         --mcp-config "$WORK/mcp.json" \
         --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Agent,mcp__firebase") > "$2" 2>&1 || status=$?
     echo "Claude exited with $status"
+    CLAUDE_STATUS=$status
 }
 
 send_report() { # report-file
@@ -123,6 +124,8 @@ if [ "$phase" = "triage" ]; then
     [ -n "$night" ] || night="$(date -u -d '+6 hours' +%F)"
     [ -n "$start" ] || start="$(date -u -d '-24 hours' +%FT%TZ)"
     [ -n "$end" ] || end="$(date -u +%FT%TZ)"
+    lookback="$(echo "$phase_out" | out lookback_start)"
+    [ -n "$lookback" ] || lookback="$(python3 -c 'import sys; from datetime import datetime, timedelta; print((datetime.strptime(sys.argv[1], "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=72)).strftime("%Y-%m-%dT%H:%M:%SZ"))' "$start")"
     if [ "$(echo "$phase_out" | out unreported_previous)" = "true" ]; then
         "${QUEUE[@]}" report --run-url "$RUN_URL" --dry-run "$DRY_RUN" --out "$WORK/previous-report.json"
         send_report "$WORK/previous-report.json"
@@ -132,7 +135,10 @@ if [ "$phase" = "triage" ]; then
     reset_repo
     git -C "$REPO" fetch -q --tags
     render "$HERE/triage-prompt.md" "$WORK/triage-prompt.md" \
-        WINDOW_START="$start" WINDOW_END="$end" OUTPUT="$WORK/triage.json" STATE_FILE="$STATE_DIR/state.json"
+        WINDOW_START="$start" WINDOW_END="$end" LOOKBACK_START="$lookback" \
+        TIER_STARTS="$(echo "$phase_out" | out tier_starts)" OUTPUT="$WORK/triage.json" STATE_FILE="$STATE_DIR/state.json"
+    # Start from an empty result, so a triage that stops before finishing any tier still reports every tier as missing
+    echo '{"tiers": [], "issues": []}' > "$WORK/triage.json"
     run_claude "$WORK/triage-prompt.md" "$WORK/logs/triage.jsonl" 120
     limit="$("${QUEUE[@]}" limit --log "$WORK/logs/triage.jsonl" | out limit)"
     if [ "$limit" != "none" ]; then
@@ -149,8 +155,11 @@ if [ "$phase" = "triage" ]; then
         tail -n 50 "$WORK/logs/triage.jsonl"
         exit 1
     fi
+    # Triage rewrites triage.json after each tier, so a timeout or crash still leaves the finished tiers to queue and
+    # report; init notes the tiers it didn't finish
+    [ "$CLAUDE_STATUS" = "0" ] || echo "::warning::Triage exited with $CLAUDE_STATUS; queuing the tiers it finished"
     "${QUEUE[@]}" init --triage "$WORK/triage.json" --night-id "$night" \
-        --window-start "$start" --window-end "$end" --dry-run "$DRY_RUN"
+        --window-start "$start" --window-end "$end" --dry-run "$DRY_RUN" --claude-status "$CLAUDE_STATUS"
     save_state "Triage for $night"
     phase="fix"
 fi
