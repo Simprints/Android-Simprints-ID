@@ -11,6 +11,7 @@ import com.simprints.core.domain.common.FlowType
 import com.simprints.core.domain.permission.PermissionStatus
 import com.simprints.core.tools.time.TimeHelper
 import com.simprints.core.tools.time.Timestamp
+import com.simprints.face.capture.models.FaceDetection
 import com.simprints.face.capture.screens.CaptureAttemptTracker
 import com.simprints.face.capture.usecases.GetSpoofCheckConfigurationUseCase
 import com.simprints.face.capture.usecases.IsUsingAutoCaptureUseCase
@@ -1457,11 +1458,154 @@ internal class LiveFeedbackViewModelTest {
     }
 
     @Test
-    fun `quality relaxation - off in a mode that is not supported yet`() = runTest {
+    fun `quality relaxation - on mode starts imaging at the step reached`() = runTest {
         enableQualityRelaxation(mode = "ON")
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
 
-        assertThat(attemptReachingFirstStep().payload.qualityRelaxationMode).isNull()
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 3_900)
         assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+        processFrames(fromMs = 4_000, untilMs = 4_100)
+
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.CAPTURING)
+        assertThat(viewModel.state.value.feedback).isEqualTo(LiveFeedbackState.Feedback.VALID_CAPTURING)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+
+        assertThat(viewModel.sortedQualifyingCaptures.map { it.face?.quality }).containsExactly(0.46f)
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) {
+            eventReporter.addCaptureEvents(match { it.hasValidStatus() }, any(), QUALITY_THRESHOLD, any(), true, 0.45f)
+        }
+        with(attemptEvent().payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.ON)
+            assertThat(effectiveQualityThreshold).isEqualTo(0.45f)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(4_000L)
+            // The attempt is still judged against the configured threshold
+            assertThat(validFrameCount).isEqualTo(0)
+            assertThat(timeToFirstValidMs).isNull()
+            assertThat(rejectionStats.badQuality?.count).isEqualTo(42)
+            assertThat(statusRuns.map { it.status })
+                .containsExactly(FaceCaptureAttemptEvent.FaceCaptureAttemptPayload.RunStatus.BAD_QUALITY)
+        }
+    }
+
+    @Test
+    fun `quality relaxation - on mode starts imaging with the best frame of the wait when a step it clears applies`() = runTest {
+        enableQualityRelaxation(mode = "ON")
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.47f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 0)
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.1f)
+        processFrames(fromMs = 100, untilMs = 3_900)
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+        processFrames(fromMs = 4_000, untilMs = 4_000)
+
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.CAPTURING)
+        assertThat(viewModel.state.value.feedback).isEqualTo(LiveFeedbackState.Feedback.VALID)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+        with(viewModel.sortedQualifyingCaptures.single()) {
+            assertThat(face?.quality).isEqualTo(0.47f)
+            assertThat(status).isEqualTo(FaceDetection.Status.VALID)
+        }
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), 0.45f) }
+        assertThat(attemptEvent().payload.timeToFirstRelaxedValidMs).isEqualTo(4_000L)
+    }
+
+    @Test
+    fun `quality relaxation - on mode keeps the threshold of the trigger for the whole imaging window`() = runTest {
+        enableQualityRelaxation(
+            mode = "ON",
+            steps = """[{"afterMs": 1000, "threshold": 0.45}, {"afterMs": 2000, "threshold": 0.4}]""",
+        )
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.3f)
+
+        startAutoCapture(samplesToCapture = 2)
+        processFrames(fromMs = 0, untilMs = 900)
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+        processFrames(fromMs = 1_000, untilMs = 1_000)
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.CAPTURING)
+        // Would pass the second step, which the dwell time would reach during imaging if it kept running
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.42f)
+        processFrames(fromMs = 1_100, untilMs = 3_900)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+
+        assertThat(viewModel.sortedQualifyingCaptures.map { it.face?.quality }).containsExactly(0.46f)
+        assertThat(attemptEvent().payload.effectiveQualityThreshold).isEqualTo(0.45f)
+    }
+
+    @Test
+    fun `quality relaxation - on mode reports the configured threshold when no step applied`() = runTest {
+        enableQualityRelaxation(mode = "ON")
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.6f)
+
+        startAutoCapture()
+        processFrames(fromMs = 100, untilMs = 100)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), QUALITY_THRESHOLD) }
+        with(attemptEvent().payload) {
+            assertThat(qualityRelaxationMode).isEqualTo(QualityRelaxationMode.ON)
+            assertThat(effectiveQualityThreshold).isEqualTo(QUALITY_THRESHOLD)
+            assertThat(timeToFirstRelaxedValidMs).isEqualTo(100L)
+            assertThat(timeToFirstValidMs).isEqualTo(100L)
+        }
+    }
+
+    @Test
+    fun `quality relaxation - on mode reports the fallback capture at the configured threshold`() = runTest {
+        enableQualityRelaxation(mode = "ON")
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.6f)
+
+        initAutoCapture()
+        viewModel.process(frame, frame) // fallback capture, taken before the capture button
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+        viewModel.startCapture()
+        processFrames(fromMs = 0, untilMs = 4_000)
+        advanceTimeBy(AUTO_CAPTURE_IMAGING_DURATION_MS + 1)
+
+        coVerify(exactly = 2) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(match { it.isFallback }, any(), any(), any(), any(), QUALITY_THRESHOLD) }
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(match { !it.isFallback }, any(), any(), any(), any(), 0.45f) }
+    }
+
+    @Test
+    fun `quality relaxation - on mode judges frames against the configured threshold while capture is paused`() = runTest {
+        enableQualityRelaxation(mode = "ON")
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.44f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 5_000) // the first step is reached, but not passed
+        viewModel.holdOffAutoCapture()
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+        processFrames(fromMs = 5_100, untilMs = 5_300)
+
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+        verify(exactly = 0) { eventReporter.addFallbackCaptureEvent(any(), any()) }
+        assertThat(attemptEvent().payload.effectiveQualityThreshold).isEqualTo(0.45f)
+    }
+
+    @Test
+    fun `quality relaxation - on mode starts again from the configured threshold after a failed spoof check`() = runTest {
+        enableQualityRelaxation(mode = "ON")
+        every { getSpoofCheckConfiguration.invoke(any(), any()) } returns spoofConfig(FaceConfiguration.SpoofCheckMode.ENFORCED)
+        coEvery { faceDetector.spoofCheck(any(), any()) } returns SpoofCheckResult(score = 0.9f)
+        every { faceDetector.analyze(frame) } returns getFace(quality = 0.46f)
+
+        startAutoCapture()
+        processFrames(fromMs = 0, untilMs = 4_000)
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.CAPTURING)
+        advanceUntilIdle() // imaging ends, the spoof check fails and capture is reset
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+        coVerify(exactly = 1) { eventReporter.addCaptureEvents(any(), any(), any(), any(), any(), 0.45f) }
+
+        processFrames(fromMs = 4_100, untilMs = 4_300) // before the capture button is pressed again
+        viewModel.startCapture()
+        processFrames(fromMs = 4_400, untilMs = 4_600)
+
+        assertThat(viewModel.state.value.phase).isEqualTo(LiveFeedbackState.Phase.NOT_STARTED)
+        verify(exactly = 0) { eventReporter.addFallbackCaptureEvent(any(), any()) }
     }
 
     @Test
@@ -1564,12 +1708,23 @@ internal class LiveFeedbackViewModelTest {
         )
     }
 
-    /** Starts an auto-capture attempt at time 0, on a clock that only [processFrames] moves. */
-    private suspend fun startAutoCapture(flowType: FlowType? = FlowType.IDENTIFY) {
+    /** Sets up auto-capture on a clock that only [processFrames] moves. */
+    private suspend fun initAutoCapture(
+        flowType: FlowType? = FlowType.IDENTIFY,
+        samplesToCapture: Int = 1,
+    ) {
         every { isUsingAutoCapture.invoke(any()) } returns true
         every { timeHelper.now() } answers { Timestamp(clockMs) }
         viewModel.initAutoCapture()
-        viewModel.initCapture(ModalitySdkType.SIM_FACE, 1, flowType)
+        viewModel.initCapture(ModalitySdkType.SIM_FACE, samplesToCapture, flowType)
+    }
+
+    /** Starts an auto-capture attempt at time 0. */
+    private suspend fun startAutoCapture(
+        flowType: FlowType? = FlowType.IDENTIFY,
+        samplesToCapture: Int = 1,
+    ) {
+        initAutoCapture(flowType, samplesToCapture)
         viewModel.startCapture()
     }
 

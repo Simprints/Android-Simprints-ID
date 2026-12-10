@@ -1,27 +1,27 @@
 package com.simprints.face.capture.screens.livefeedback
 
+import android.graphics.Bitmap
+import android.graphics.Rect
 import com.google.common.truth.Truth.*
+import com.simprints.core.tools.time.Timestamp
+import com.simprints.face.capture.models.FaceDetection
 import com.simprints.face.capture.screens.livefeedback.QualityRelaxationTracker.Frame
+import com.simprints.face.infra.basebiosdk.detection.Face
 import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation
 import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation.Mode
 import com.simprints.infra.config.store.models.FaceAutoCaptureQualityRelaxation.Step
+import io.mockk.mockk
 import org.junit.Before
 import org.junit.Test
 
 class QualityRelaxationTrackerTest {
+    private val bitmap: Bitmap = mockk(relaxed = true)
     private lateinit var tracker: QualityRelaxationTracker
 
     @Before
     fun setUp() {
         tracker = QualityRelaxationTracker()
-        tracker.configure(
-            FaceAutoCaptureQualityRelaxation(
-                mode = Mode.LOG,
-                steps = listOf(Step(STEP_1_MS, STEP_1), Step(STEP_2_MS, STEP_2)),
-                minFrames = MIN_FRAMES,
-            ),
-            THRESHOLD,
-        )
+        configure(Mode.LOG)
         tracker.startAttempt(ATTEMPT)
     }
 
@@ -227,11 +227,238 @@ class QualityRelaxationTrackerTest {
         assertThat(onTarget(0.46f, atMs = STEP_1_MS + 200)!!.threshold).isEqualTo(THRESHOLD)
     }
 
+    @Test
+    fun `log mode enforces the configured threshold whatever the step reached`() {
+        val decision = badFrames(untilMs = STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.enforcedThreshold).isEqualTo(THRESHOLD)
+    }
+
+    @Test
+    fun `log mode keeps no frame`() {
+        keep(0.47f, atMs = 0)
+
+        val decision = badFrames(fromMs = 100, untilMs = STEP_1_MS)
+
+        assertThat(decision.isTrigger).isTrue()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `applied relaxation enforces the step reached`() {
+        configure(Mode.ON)
+
+        assertThat(badFrames(untilMs = STEP_1_MS - 100).enforcedThreshold).isEqualTo(THRESHOLD)
+        assertThat(onTarget(0.1f, atMs = STEP_1_MS)!!.enforcedThreshold).isEqualTo(STEP_1)
+    }
+
+    @Test
+    fun `applied relaxation keeps enforcing the threshold frozen by the trigger`() {
+        configure(Mode.ON)
+        badFrames(untilMs = STEP_1_MS)
+        onTarget(0.46f, atMs = STEP_1_MS + 100)
+
+        // Would reach the second step if the tracker kept running
+        val later = badFrames(fromMs = STEP_1_MS + 200, untilMs = STEP_2_MS * 2)
+
+        assertThat(later.enforcedThreshold).isEqualTo(STEP_1)
+    }
+
+    @Test
+    fun `kept frame starts imaging when a step it clears applies`() {
+        configure(Mode.ON)
+        val best = keep(0.47f, atMs = 0)
+        badFrames(fromMs = 100, untilMs = STEP_1_MS - 100)
+
+        val decision = onTarget(0.1f, atMs = STEP_1_MS)!!
+
+        assertThat(decision.isTrigger).isTrue()
+        assertThat(decision.enforcedThreshold).isEqualTo(STEP_1)
+        assertThat(decision.promotedFrame?.id).isEqualTo(best.id)
+        assertThat(decision.promotedFrame?.status).isEqualTo(FaceDetection.Status.VALID)
+    }
+
+    @Test
+    fun `only the best frame of the wait is kept`() {
+        configure(Mode.ON)
+        keep(0.42f, atMs = 0)
+        val best = keep(0.47f, atMs = 100)
+        keep(0.44f, atMs = 200)
+
+        val decision = badFrames(fromMs = 300, untilMs = STEP_1_MS)
+
+        assertThat(decision.promotedFrame?.id).isEqualTo(best.id)
+    }
+
+    @Test
+    fun `frame that passes the step reached starts imaging without the kept frame`() {
+        configure(Mode.ON)
+        keep(0.42f, atMs = 0)
+        badFrames(fromMs = 100, untilMs = STEP_1_MS)
+
+        val decision = onTarget(0.46f, atMs = STEP_1_MS + 100)!!
+
+        assertThat(decision.isTrigger).isTrue()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `too dark frame is not kept`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0, isTooDark = true)
+
+        val decision = badFrames(fromMs = 100, untilMs = 100 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `kept frame is dropped after a long no face gap`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0)
+        badFrames(fromMs = 100, untilMs = 3_000)
+        noFace(fromMs = 3_100, untilMs = 3_100 + QualityRelaxationTracker.NO_FACE_RESET_MS)
+
+        val decision = badFrames(fromMs = 5_200, untilMs = 5_200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `kept frame is released when the attempt stops`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0)
+
+        tracker.stopAttempt()
+        tracker.startAttempt(ATTEMPT)
+
+        val decision = badFrames(fromMs = 100, untilMs = 100 + STEP_1_MS)
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+    }
+
+    @Test
+    fun `kept frame is dropped on a frame that fails geometry`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0)
+        tracker.onFrame(ATTEMPT, Frame.OffTarget, 100)
+
+        val decision = badFrames(fromMs = 200, untilMs = 200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `kept frame is dropped on a short no face gap`() {
+        configure(Mode.ON)
+        keep(0.47f, atMs = 0)
+        tracker.onFrame(ATTEMPT, Frame.NoFace, 100)
+
+        val decision = badFrames(fromMs = 200, untilMs = 200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+        assertThat(decision.promotedFrame).isNull()
+    }
+
+    @Test
+    fun `log mode forgets the best frame of the wait on a frame that fails geometry`() {
+        onTarget(0.47f, atMs = 0)
+        tracker.onFrame(ATTEMPT, Frame.OffTarget, 100)
+
+        val decision = badFrames(fromMs = 200, untilMs = 200 + STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+    }
+
+    @Test
+    fun `frozen threshold is kept when the configuration changes during imaging`() {
+        configure(Mode.ON)
+        badFrames(untilMs = STEP_2_MS)
+        onTarget(0.41f, atMs = STEP_2_MS + 100)
+
+        configure(Mode.ON, steps = listOf(Step(STEP_1_MS, STEP_1)))
+        val afterShorterSteps = onTarget(0.1f, atMs = STEP_2_MS + 200)!!
+        tracker.configure(null, THRESHOLD)
+        val afterOff = onTarget(0.1f, atMs = STEP_2_MS + 300)!!
+
+        assertThat(afterShorterSteps.enforcedThreshold).isEqualTo(STEP_2)
+        assertThat(afterOff.enforcedThreshold).isEqualTo(STEP_2)
+        assertThat(afterOff.isTrigger).isFalse()
+    }
+
+    @Test
+    fun `new configuration before the trigger restarts the wait`() {
+        badFrames(untilMs = STEP_2_MS)
+
+        configure(Mode.LOG, steps = listOf(Step(STEP_1_MS, STEP_1)))
+
+        assertThat(onTarget(0.1f, atMs = STEP_2_MS + 100)!!.threshold).isEqualTo(THRESHOLD)
+    }
+
+    @Test
+    fun `same configuration again keeps the wait`() {
+        badFrames(untilMs = STEP_1_MS)
+
+        configure(Mode.LOG)
+
+        assertThat(onTarget(0.1f, atMs = STEP_1_MS + 100)!!.threshold).isEqualTo(STEP_1)
+    }
+
+    @Test
+    fun `best frame of the wait cannot start imaging when the frame itself was not given`() {
+        configure(Mode.ON)
+        onTarget(0.47f, atMs = 0)
+
+        val decision = badFrames(fromMs = 100, untilMs = STEP_1_MS)
+
+        assertThat(decision.threshold).isEqualTo(STEP_1)
+        assertThat(decision.isTrigger).isFalse()
+    }
+
+    private fun configure(
+        mode: Mode,
+        steps: List<Step> = listOf(Step(STEP_1_MS, STEP_1), Step(STEP_2_MS, STEP_2)),
+    ) = tracker.configure(
+        FaceAutoCaptureQualityRelaxation(
+            mode = mode,
+            steps = steps,
+            minFrames = MIN_FRAMES,
+        ),
+        THRESHOLD,
+    )
+
     private fun onTarget(
         quality: Float,
         atMs: Long,
         isTooDark: Boolean = false,
     ) = tracker.onFrame(ATTEMPT, Frame.OnTarget(quality, isTooDark), atMs)
+
+    /** A bad quality frame given to the tracker with the frame itself, as the view model does. */
+    private fun keep(
+        quality: Float,
+        atMs: Long,
+        isTooDark: Boolean = false,
+    ): FaceDetection {
+        val detection = FaceDetection(
+            original = bitmap,
+            bitmap = bitmap,
+            face = Face(100, 100, Rect(0, 0, 60, 60), 0f, 0f, quality, ByteArray(0), "format"),
+            status = FaceDetection.Status.BAD_QUALITY,
+            detectionStartTime = Timestamp(atMs),
+            detectionEndTime = Timestamp(atMs),
+        )
+        tracker.onFrame(ATTEMPT, Frame.OnTarget(quality, isTooDark, detection), atMs)
+        return detection
+    }
 
     /** A well positioned frame far below every step, every 100 ms. Returns the last decision. */
     private fun badFrames(
