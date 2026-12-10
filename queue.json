@@ -150,6 +150,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/firebase-core-app-deleted-race",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
+        "reason": "A PR from branch crashbunny/firebase-core-app-deleted-race already exists and was merged on 2026-10-27; the current events come only from old 2024.1.x builds that predate the fix.",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed by merged PR #1888 (commits 60b994e4c6, e77e04ca53, 0da9f42831 are on main)"
+      },
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -181,9 +189,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
       "root_cause": "In FirebaseAuthManager.getCurrentToken the core FirebaseApp can be deleted (tryToDeleteCoreApp) while a token fetch resolves it, which throws 'FirebaseApp was deleted'. Fixed on main by 60b994e4c6, e77e04ca53 and 0da9f42831 (singleton plus a token task created under the core-app lock); none of these is in a release tag yet. This window's events come only from old 2024.1.x builds.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "night_id": "2026-12-11",
