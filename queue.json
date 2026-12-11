@@ -126,6 +126,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/down-sync-scope-deleted-by-concurrent-master-sync",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1949",
+        "reason": "Existing PR #1949 on branch crashbunny/down-sync-scope-deleted-by-concurrent-master-sync was found (merged 2026-12-10T15:30:10Z), so no new work was done",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Fix already exists: PR #1949 (concurrent master sync deleting the other sync's down-sync scope) was merged on 2026-12-10"
+      },
       "impact": "low",
       "issue_ids": [
         "178de8246c0eb6f255cd914c2c962763"
@@ -157,9 +165,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1949",
       "root_cause": "Re-check, unchanged: two EventSyncMasterWorker runs race past the non-atomic isSyncRunning() check and the second's closeAllOpenScopes(DOWN_SYNC) deletes the first chain's empty down-sync scope, so getEventScope throws 'input required'. Race still on main (only logged at info from 2026.3.0); the other chain completes the down-sync. No open PR.",
       "root_cause_id": "down-sync-scope-deleted-by-concurrent-master-sync",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
