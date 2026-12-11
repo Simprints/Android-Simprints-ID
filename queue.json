@@ -3,6 +3,14 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
+        "reason": "PR #1886 for this branch was already merged (2026-10-27); commit 116d453996 is in main. Remaining events come from released builds (<= v2026.3.2) that predate the fix and stop once a later release ships.",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed on main: Simber.e/w skip CancellationException (directly or as cause) via shouldSkipThrowableReporting"
+      },
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -111,9 +119,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
       "root_cause": "Re-check, unchanged (2026.3.0+173.1/174.1): background sync/config workers are cancelled by WorkManager and the CancellationException is caught as a generic failure (e.g. FirebaseAuthManager.getCurrentToken, SimprintsEventDownSyncDownloaderWorker) and reported via Simber.e. Simber.e/w now skip CancellationException (directly or as cause) on main via 116d453996 (Simber.shouldSkipThrowableReporting), which is not in any release tag yet (latest v2026.3.2); events stop once a later build ships. No open PR.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
