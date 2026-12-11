@@ -821,6 +821,33 @@ class ProjectConfigurationTest {
         assertThat(result).isEmpty()
     }
 
+    @Test
+    fun `determineFaceSDKs ignores an SDK that is not in allowedSDKs when age restricted`() {
+        // A SimFace-only project with an age range, plus an unrestricted RankOne block that is not allowed
+        val config = projectConfiguration.copy(
+            face = faceConfiguration.copy(
+                allowedSDKs = listOf(ModalitySdkType.SIM_FACE),
+                rankOne = faceSdkConfiguration.copy(allowedAgeRange = AgeGroup(0, null)),
+                simFace = faceSdkConfiguration.copy(allowedAgeRange = AgeGroup(0, 1000)),
+            ),
+        )
+        val result = config.getSdkListForAgeGroup(Modality.FACE, AgeGroup(20, 30))
+        assertThat(result).containsExactly(ModalitySdkType.SIM_FACE)
+    }
+
+    @Test
+    fun `determineFingerprintSDKs ignores an SDK that is not in allowedSDKs when age restricted`() {
+        val config = projectConfiguration.copy(
+            fingerprint = fingerprintConfiguration.copy(
+                allowedSDKs = listOf(ModalitySdkType.NEC),
+                secugenSimMatcher = fingerprintSdkConfiguration.copy(allowedAgeRange = AgeGroup(10, 30)),
+                nec = fingerprintSdkConfiguration.copy(allowedAgeRange = AgeGroup(10, 30)),
+            ),
+        )
+        val result = config.getSdkListForAgeGroup(Modality.FINGERPRINT, AgeGroup(15, 25))
+        assertThat(result).containsExactly(ModalitySdkType.NEC)
+    }
+
     private fun createAgeUnrestrictedFaceConfig() = projectConfiguration.copy(
         face = faceConfiguration.copy(
             allowedSDKs = listOf(ModalitySdkType.RANK_ONE, ModalitySdkType.SIM_FACE),
@@ -834,6 +861,7 @@ class ProjectConfigurationTest {
         simFaceRange: AgeGroup,
     ) = projectConfiguration.copy(
         face = faceConfiguration.copy(
+            allowedSDKs = listOf(ModalitySdkType.RANK_ONE, ModalitySdkType.SIM_FACE),
             rankOne = faceSdkConfiguration.copy(allowedAgeRange = rankOneRange),
             simFace = faceSdkConfiguration.copy(allowedAgeRange = simFaceRange),
         ),
@@ -857,6 +885,7 @@ class ProjectConfigurationTest {
         necRange: AgeGroup,
     ) = projectConfiguration.copy(
         fingerprint = fingerprintConfiguration.copy(
+            allowedSDKs = listOf(ModalitySdkType.SECUGEN_SIM_MATCHER, ModalitySdkType.NEC),
             secugenSimMatcher = fingerprintConfiguration.secugenSimMatcher?.copy(allowedAgeRange = secugenRange),
             nec = fingerprintConfiguration.nec?.copy(allowedAgeRange = necRange),
         ),

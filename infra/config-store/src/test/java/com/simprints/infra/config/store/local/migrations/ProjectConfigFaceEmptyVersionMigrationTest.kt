@@ -76,4 +76,25 @@ class ProjectConfigFaceEmptyVersionMigrationTest {
 
         assertThat(migrated.face.rankOne.version).isEqualTo(ProjectConfigFaceEmptyVersionMigration.ROC_V1_VERSION)
     }
+
+    @Test
+    fun `should not migrate a SimFace-only face configuration`() = runTest {
+        val currentData = ProtoProjectConfiguration
+            .newBuilder()
+            .setFace(
+                ProtoFaceConfiguration
+                    .newBuilder()
+                    .addAllowedSdks(ProtoFaceConfiguration.ProtoBioSdk.SIM_FACE)
+                    .setSimFace(
+                        ProtoFaceSdkConfiguration
+                            .newBuilder()
+                            .setVersion("1")
+                            .build(),
+                    ).build(),
+            ).build()
+
+        val migration = ProjectConfigFaceEmptyVersionMigration()
+
+        assertThat(migration.shouldMigrate(currentData)).isFalse()
+    }
 }
