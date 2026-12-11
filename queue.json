@@ -172,6 +172,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/firebase-core-app-deleted-race",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
+        "reason": "Existing PR #1888 on branch crashbunny/firebase-core-app-deleted-race was merged on 2026-11-12; the window's only event comes from an old 2024.2.2 build.",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed on main by merged PR #1888 (getCurrentToken creates the token task under the same lock as tryToDeleteCoreApp)."
+      },
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -202,9 +210,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1888",
       "root_cause": "Re-check, unchanged: getCurrentToken races with tryToDeleteCoreApp and hits 'FirebaseApp was deleted'; fixed on main by merged PR #1888 (unreleased). This window's single event is from an old 2024.2.2 build.",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "night_id": "2026-12-12",
