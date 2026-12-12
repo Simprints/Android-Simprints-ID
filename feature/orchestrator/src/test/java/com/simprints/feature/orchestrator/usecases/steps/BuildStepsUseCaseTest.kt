@@ -790,6 +790,7 @@ class BuildStepsUseCaseTest {
         every { nec.allowedAgeRange } returns ageGroup
         every { projectConfiguration.face?.rankOne?.allowedAgeRange } returns ageGroup
         every { projectConfiguration.face?.simFace?.allowedAgeRange } returns ageGroup
+        every { projectConfiguration.face?.allowedSDKs } returns listOf(ModalitySdkType.RANK_ONE, ModalitySdkType.SIM_FACE)
 
         val action = mockk<ActionRequest.VerifyActionRequest>(relaxed = true)
 
