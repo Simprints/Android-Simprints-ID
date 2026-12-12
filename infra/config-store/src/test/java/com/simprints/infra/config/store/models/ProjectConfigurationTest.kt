@@ -848,6 +848,20 @@ class ProjectConfigurationTest {
         assertThat(result).containsExactly(ModalitySdkType.NEC)
     }
 
+    @Test
+    fun `determineFaceSDKs returns empty list when face is not configured`() {
+        val config = projectConfiguration.copy(face = null)
+        val result = config.getSdkListForAgeGroup(Modality.FACE, AgeGroup(20, 30))
+        assertThat(result).isEmpty()
+    }
+
+    @Test
+    fun `determineFingerprintSDKs returns empty list when fingerprint is not configured`() {
+        val config = projectConfiguration.copy(fingerprint = null)
+        val result = config.getSdkListForAgeGroup(Modality.FINGERPRINT, AgeGroup(20, 30))
+        assertThat(result).isEmpty()
+    }
+
     private fun createAgeUnrestrictedFaceConfig() = projectConfiguration.copy(
         face = faceConfiguration.copy(
             allowedSDKs = listOf(ModalitySdkType.RANK_ONE, ModalitySdkType.SIM_FACE),
