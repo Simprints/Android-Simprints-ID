@@ -7,7 +7,7 @@
       "verdict": "noise"
     },
     "02ca2632210c8f37647cffa1a9b52347": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "hg.q1 (Job was cancelled)",
       "verdict": "app_bug"
@@ -19,7 +19,7 @@
       "verdict": "app_bug"
     },
     "05ae5e1d98686e7494af8e5dd8342c03": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "old-build-error-level-debug-logging",
       "title": "com.simprints.infra.logging.Simber.w",
       "verdict": "noise"
@@ -37,7 +37,7 @@
       "verdict": "noise"
     },
     "0e77edd7d946c5332d1101b9aee1d710": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "kotlinx.coroutines.TimeoutKt.TimeoutCancellationException",
       "verdict": "app_bug"
@@ -85,7 +85,7 @@
       "verdict": "external"
     },
     "315d257c4dc34255d99032683d4f862c": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
       "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
       "verdict": "noise"
@@ -133,7 +133,7 @@
       "verdict": "external"
     },
     "4cddb74671504f936037c6481d4d08d2": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "firebase-core-app-deleted-race",
       "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend",
       "verdict": "app_bug"
@@ -211,13 +211,13 @@
       "verdict": "noise"
     },
     "97d5fc613b1b573a93d15b941152c678": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
       "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
       "verdict": "noise"
     },
     "9cf671682a5dec83266ee9ff26fd44d8": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "a22 (Job was cancelled)",
       "verdict": "app_bug"
@@ -235,7 +235,7 @@
       "verdict": "noise"
     },
     "9d98adfcb32c5f9f91ead1e93f12e219": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "b22 (Job was cancelled)",
       "verdict": "app_bug"
@@ -289,7 +289,7 @@
       "verdict": "app_bug"
     },
     "bfbb96184d9e207c18940f3b30b54baa": {
-      "last_seen": "2026-12-10T22:07:45Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
       "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0",
       "verdict": "noise"
@@ -349,7 +349,7 @@
       "verdict": "app_bug"
     },
     "e36a354f7f859092470e039455d10e7f": {
-      "last_seen": "2026-12-11T22:07:37Z",
+      "last_seen": "2026-12-12T22:07:26Z",
       "root_cause_id": "worker-runs-while-signed-out",
       "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend",
       "verdict": "noise"
@@ -385,5 +385,5 @@
       "verdict": "app_bug"
     }
   },
-  "last_window_end": "2026-12-11T22:07:37Z"
+  "last_window_end": "2026-12-12T22:07:26Z"
 }
