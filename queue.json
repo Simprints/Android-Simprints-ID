@@ -126,7 +126,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "4cddb74671504f936037c6481d4d08d2"
@@ -162,7 +162,7 @@
       ],
       "root_cause": "Re-check, unchanged: getCurrentToken races with tryToDeleteCoreApp and hits 'FirebaseApp was deleted'. Fixed on main by merged PR #1888, which is not in any release tag yet (latest v2026.3.2); this window's 4 events come from old builds (2024.1.2 to 2025.4.2).",
       "root_cause_id": "firebase-core-app-deleted-race",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "night_id": "2026-12-13",
