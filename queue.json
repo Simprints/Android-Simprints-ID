@@ -175,7 +175,7 @@
     }
   ],
   "night_id": "2026-12-13",
-  "reported": false,
+  "reported": true,
   "triage": {
     "issues": [
       {
