@@ -127,6 +127,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/realm-unsupported-legacy-file-format-not-recovered",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1887",
+        "reason": "PR #1887 on branch crashbunny/realm-unsupported-legacy-file-format-not-recovered is already merged. The 2025.2.0 events come from a build that predates that fix.",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed on main: RealmWrapperImpl.isFileCorruptException treats RLM_ERR_UNSUPPORTED_FILE_FORMAT_VERSION as corrupt and resets the DB."
+      },
       "impact": "low",
       "issue_ids": [
         "cb0a48a89916e642b574a3dc26365cf4"
@@ -157,9 +165,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1887",
       "root_cause": "Re-check, unchanged: RealmWrapperImpl.createRealm fails with RLM_ERR_UNSUPPORTED_FILE_FORMAT_VERSION (9) and 2025.2.0 does not recover by resetting the DB, so background workers fail. Seen on one device (SM-A107F) only. Main now also resets on this error (RealmWrapperImpl.kt:88, merged PR #1887); the device needs a newer build. No open PR.",
       "root_cause_id": "realm-unsupported-legacy-file-format-not-recovered",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
