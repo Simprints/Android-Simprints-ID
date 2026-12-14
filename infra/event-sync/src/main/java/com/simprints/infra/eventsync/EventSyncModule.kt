@@ -51,7 +51,8 @@ internal class EventSyncProvider {
             context.applicationContext,
             CommCareSyncDatabase::class.java,
             CommCareSyncDatabase.DATABASE_NAME,
-        ).build()
+        ).addMigrations(CommCareSyncDatabase.MIGRATION_1_2)
+        .build()
 
     @Provides
     @Singleton
