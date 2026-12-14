@@ -162,7 +162,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "cb0a48a89916e642b574a3dc26365cf4"
@@ -196,7 +196,7 @@
       ],
       "root_cause": "Re-check, unchanged: RealmWrapperImpl.createRealm fails with RLM_ERR_UNSUPPORTED_FILE_FORMAT_VERSION (9). 2025.2.0 does not recover by resetting the DB, so background workers fail. Seen on one device (SM-A107F) only. Main now also resets on this error (RealmWrapperImpl.kt:88, merged PR #1887); the device needs a newer build. No open PR.",
       "root_cause_id": "realm-unsupported-legacy-file-format-not-recovered",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
