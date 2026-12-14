@@ -67,7 +67,9 @@ versions, `projects`, `forward_message`), use only its late events for a late ar
 `users_window` count them. Analyse late arrivals after the tier's issues with events in the window.
 
 If an issue's previous verdict is in the state file and nothing material changed (same versions, similar volume),
-reuse that verdict and `root_cause_id` with a short re-check instead of a full analysis.
+reuse that verdict and `root_cause_id` with a short re-check instead of a full analysis. The re-check still checks
+whether `main` now fixes a previous `app_bug` or `regression` (e.g. its CrashBunny PR was merged): if every event
+predates that fix, apply the already-fixed rule in step 3 instead of reusing the verdict.
 
 ## Per issue
 
