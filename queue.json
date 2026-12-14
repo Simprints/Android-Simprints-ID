@@ -255,7 +255,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "b90297a5aeaa4065406b9800f319a3d8"
@@ -290,7 +290,7 @@
       ],
       "root_cause": "Re-check: the window event is on 2026.3.2. After repeated 'Vero connection issue' errors the user exited via the exit form, and FingerprintCaptureViewModel.onCleared called scannerManager.scanner.disconnect() in externalScope. ScannerManagerImpl.scanner throws NullScannerException because no scanner was ever initialised, and AppCoroutineExceptionHandler reported it. v2026.3.2 still has the unguarded call; it is fixed on main but not released yet (f810dd513f, PR #1962, which catches NullScannerException). Same session as 31b48f11.",
       "root_cause_id": "fingerprint-capture-null-scanner-on-cleared",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "night_id": "2026-12-15",
