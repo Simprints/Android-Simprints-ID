@@ -16,7 +16,11 @@ from pathlib import Path
 FIX_VERDICTS = {"app_bug", "regression"}
 DONE_STATUSES = {"pr_opened", "would_fix", "skipped_existing"}
 IMPACT_ORDER = {"high": 0, "medium": 1, "low": 2}
+TIERS = ["open_crash", "open_anr", "open_non_fatal", "closed_crash", "closed_anr", "closed_non_fatal"]
 DEFAULT_LOOKBACK = timedelta(hours=24)
+# Crashlytics files events by when they happened, but fatal crashes and ANRs upload on the next app launch, often
+# after that night's triage. Triage re-checks this far before the window for issues it hasn't seen yet
+LATE_ARRIVAL_LOOKBACK = timedelta(hours=72)
 # A "night" is keyed by the morning it is reported on, so runs from 22:00 UTC onwards count towards the next day
 NIGHT_SHIFT = timedelta(hours=6)
 
@@ -30,6 +34,10 @@ def now():
 
 def iso(dt):
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso(value):
+    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
 def night_id(dt):
@@ -60,11 +68,20 @@ def cmd_phase(args):
     state = load(state_path, {})
     queue = load(queue_path, {})
     current = night_id(now())
+    # Tiers an earlier triage didn't finish keep the window start they had then, so nothing in between is skipped.
+    # Printed in every phase, so a forced triage outside the usual triage phase keeps them too
+    tier_starts = "; ".join(
+        f"{tier} from {tier_start} (lookback from {iso(parse_iso(tier_start) - LATE_ARRIVAL_LOOKBACK)})"
+        for tier, tier_start in state.get("unfinished_tiers", {}).items()
+    )
+    gh_output(tier_starts=tier_starts or "none")
     if queue.get("night_id") != current:
         start = state.get("last_window_end") or iso(now() - DEFAULT_LOOKBACK)
         # A previous night that never got its report out (e.g. the webhook failed) is reported before it's replaced
         unreported = "true" if queue and not queue.get("reported") else "false"
-        gh_output(phase="triage", night_id=current, window_start=start, window_end=iso(now()), unreported_previous=unreported)
+        lookback_start = iso(parse_iso(start) - LATE_ARRIVAL_LOOKBACK)
+        gh_output(phase="triage", night_id=current, window_start=start, window_end=iso(now()),
+                  lookback_start=lookback_start, unreported_previous=unreported)
         return
     pending = [i for i in queue["items"] if i["status"] in ("pending", "in_progress")]
     if queue.get("weekly_limit_hit") and not args.ignore_weekly_limit:
@@ -82,10 +99,28 @@ def cmd_init(args):
     state_path, queue_path = paths(args.state_dir)
     state = load(state_path, {"issues": {}})
     previous = load(queue_path, {})
-    triage = json.loads(Path(args.triage).read_text())
+    try:
+        triage = json.loads(Path(args.triage).read_text())
+    except json.JSONDecodeError as e:
+        sys.exit(f"triage result is not valid JSON (cut off mid-write?): {e}")
     for key in ("tiers", "issues"):
         if key not in triage:
             sys.exit(f"triage result is missing '{key}'")
+    done = {t.get("tier") for t in triage["tiers"]}
+    # An unfinished tier keeps its earliest uncovered start, which the next triage uses instead of the window start
+    carried = state.get("unfinished_tiers", {})
+    unfinished = {t: carried.get(t, args.window_start) for t in TIERS if t not in done}
+    missing = ", ".join(unfinished)
+    if args.claude_status == 124:
+        stopped = "Triage timed out"
+    elif args.claude_status != 0:
+        stopped = f"Triage stopped with exit code {args.claude_status}"
+    else:
+        stopped = "Triage finished" if missing else None
+    note = None
+    if stopped:
+        note = (f"{stopped} and didn't cover these tiers: {missing}. The next triage covers them from where they were left"
+                if missing else f"{stopped} after covering every tier")
 
     items = {}
     for item in previous.get("items", []):
@@ -129,8 +164,10 @@ def cmd_init(args):
         "items": sorted(items.values(), key=lambda i: IMPACT_ORDER.get(i.get("impact"), 3)),
         "reported": False,
         "weekly_limit_hit": False,
+        "note": note,
     }
     state["last_window_end"] = args.window_end
+    state["unfinished_tiers"] = unfinished
     save(queue_path, queue)
     save(state_path, state)
     print(f"Queued {len(queue['items'])} fix item(s) from {len(triage['issues'])} issue(s)")
@@ -261,6 +298,7 @@ def cmd_report(args):
             "workflow_run_url": args.run_url,
             "queue_status": status,
             "pending": pending,
+            "note": queue.get("note"),
         },
         "tiers": queue.get("triage", {}).get("tiers", []),
         "issues": [
@@ -293,6 +331,8 @@ def main():
     init.add_argument("--window-start", required=True)
     init.add_argument("--window-end", required=True)
     init.add_argument("--dry-run", choices=["true", "false"], required=True)
+    init.add_argument("--claude-status", type=int, default=0,
+                      help="triage's exit status; when not 0, triage.json holds only the tiers it finished")
     init.set_defaults(func=cmd_init)
 
     nxt = sub.add_parser("next")
