@@ -3,6 +3,14 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/sync-worker-cancellation-logged-as-error",
+        "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
+        "reason": "A PR already exists on branch crashbunny/sync-worker-cancellation-logged-as-error (#1886, merged 2026-10-27) and its fix is on origin/main. Events continue only because no release tag includes it yet (v2026.3.2 lacks it), so this needs a release that includes main, not a new code change.",
+        "review": null,
+        "status": "skipped_existing",
+        "summary": "Already fixed on main by PR #1886 (116d453996): Simber.isSkippableException treats CancellationException (incl. JobCancellationException and TimeoutCancellationException) as skippable, so it is logged as info rather than reported to Crashlytics."
+      },
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -148,9 +156,10 @@
           "warning": null
         }
       ],
+      "pr_url": "https://github.com/Simprints/Android-Simprints-ID/pull/1886",
       "root_cause": "Re-check, unchanged: WorkManager cancels background sync/config workers and the JobCancellationException is caught as a generic failure and reported via Simber.e. The jump from 187 to 335 is spread wider, not one new call site: 288 events/92 users on 2026.3.0+173.1 and 47/9 on +174.1; the latest 100 events come from 33 devices and end with 'Failed to save the event' (EventRepositoryImpl.reportException, 51), '[LOGIN] Failed to get access token' (FirebaseAuthManager.getCurrentToken, 34), '[SYNC] Failed to upload event scopes' (8), EventDownSyncDownloader (4), SAMPLE_UPLOAD (2), EventSyncMasterWorker (1). Fixed on main by 116d453996 (PR #1886: Simber.isSkippableException now includes CancellationException, so Simber.e/w log it as info), not in any release tag (v2026.3.2 Simber still lacks it); events stop once a later build ships.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "attempts": 0,
