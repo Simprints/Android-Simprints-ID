@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "9d98adfcb32c5f9f91ead1e93f12e219",
@@ -150,7 +150,7 @@
       ],
       "root_cause": "Re-check, unchanged: WorkManager cancels background sync/config workers and the JobCancellationException is caught as a generic failure and reported via Simber.e. The jump from 187 to 335 is spread wider, not one new call site: 288 events/92 users on 2026.3.0+173.1 and 47/9 on +174.1; the latest 100 events come from 33 devices and end with 'Failed to save the event' (EventRepositoryImpl.reportException, 51), '[LOGIN] Failed to get access token' (FirebaseAuthManager.getCurrentToken, 34), '[SYNC] Failed to upload event scopes' (8), EventDownSyncDownloader (4), SAMPLE_UPLOAD (2), EventSyncMasterWorker (1). Fixed on main by 116d453996 (PR #1886: Simber.isSkippableException now includes CancellationException, so Simber.e/w log it as info), not in any release tag (v2026.3.2 Simber still lacks it); events stop once a later build ships.",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
