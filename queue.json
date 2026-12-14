@@ -256,6 +256,14 @@
     },
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/fingerprint-capture-null-scanner-on-cleared",
+        "pr_url": null,
+        "reason": "Already fixed on main by f810dd513f (PR #1962): FingerprintCaptureViewModel.onCleared (fingerprint/capture/.../FingerprintCaptureViewModel.kt:759-766) catches NullScannerException around scannerManager.scanner.disconnect(). The Crashlytics event is from 2026.3.2, which predates the fix; it will stop once a release containing f810dd513f ships.",
+        "review": null,
+        "status": "failed",
+        "summary": "No change needed: main already guards scanner disconnect in FingerprintCaptureViewModel.onCleared"
+      },
       "impact": "low",
       "issue_ids": [
         "b90297a5aeaa4065406b9800f319a3d8"
@@ -288,9 +296,10 @@
           "warning": null
         }
       ],
+      "pr_url": null,
       "root_cause": "Re-check: the window event is on 2026.3.2. After repeated 'Vero connection issue' errors the user exited via the exit form, and FingerprintCaptureViewModel.onCleared called scannerManager.scanner.disconnect() in externalScope. ScannerManagerImpl.scanner throws NullScannerException because no scanner was ever initialised, and AppCoroutineExceptionHandler reported it. v2026.3.2 still has the unguarded call; it is fixed on main but not released yet (f810dd513f, PR #1962, which catches NullScannerException). Same session as 31b48f11.",
       "root_cause_id": "fingerprint-capture-null-scanner-on-cleared",
-      "status": "in_progress"
+      "status": "failed"
     }
   ],
   "night_id": "2026-12-15",
