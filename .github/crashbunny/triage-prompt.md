@@ -90,9 +90,13 @@ reuse that verdict and `root_cause_id` with a short re-check instead of a full a
    - `noise`: expected or harmless (e.g. cancellations on shutdown, network blips that are handled), or too little
      signal to act on.
    - `unclear`: the evidence doesn't support a confident call. Say what is missing in `root_cause`.
-   For a closed issue that is not a regression, with events only on pre-fix versions: use `external` with
-   `external_owner: delivery` when the volume is significant, and name the versions and projects (if visible) in
-   `warning`. Otherwise use `noise`.
+   When `main` already fixes the code path and every event is on a version from before the fix, the issue is not
+   `app_bug` or `regression`, whether it is open or closed: no code change is left to make. Find the fix through git
+   history and set `fixed_in` to the first release that has it and the PR, e.g. `2026.2.0 (#1648)`. Use `external`
+   with `external_owner: delivery` when the volume is significant, and name the versions and projects (if visible) in
+   `warning`, with updating to `fixed_in` or later as the ask. Otherwise use `noise`. For an open issue, end
+   `root_cause` with `Can be closed in Crashlytics.` An event on a version at or after `fixed_in` means the fix did
+   not hold: then it is `regression` for a closed issue and `app_bug` for an open one, and `fixed_in` stays null.
    For every `external` issue, also:
    - Find every Simprints project it comes from: page through all of the window's events (not a sample) and count
      them by the `Project_ID` custom key. Fill `projects` with each project id, its event count and the app versions
@@ -141,6 +145,7 @@ Add a tier to `tiers` only when all of its issues are finished.
       "root_cause_id": "kebab-case-slug",
       "module": "fingerprint:connect",
       "files": ["fingerprint/connect/src/main/java/..."],
+      "fixed_in": null,
       "external_owner": null,
       "warning": null,
       "projects": null,
@@ -154,4 +159,4 @@ Include every issue you scanned, including `noise`. For a late arrival, `events_
 lookback events received after `{{WINDOW_START}}`. `module` is the Gradle module path (as in
 `settings.gradle.kts`) where a fix would go, or null. For `external` issues, `projects` looks like
 `[{"project_id": "abc123", "events": 31, "versions": ["2025.2.0"]}]`. Leave `projects` and `forward_message`
-null for other verdicts.
+null for other verdicts. `fixed_in` is null unless `main` already fixes the issue and every event predates the fix.
