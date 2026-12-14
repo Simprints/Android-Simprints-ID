@@ -92,11 +92,17 @@ reuse that verdict and `root_cause_id` with a short re-check instead of a full a
    - `unclear`: the evidence doesn't support a confident call. Say what is missing in `root_cause`.
    When `main` already fixes the code path and every event is on a version from before the fix, the issue is not
    `app_bug` or `regression`, whether it is open or closed: no code change is left to make. Find the fix through git
-   history and set `fixed_in` to the first release that has it and the PR, e.g. `2026.2.0 (#1648)`. Use `external`
-   with `external_owner: delivery` when the volume is significant, and name the versions and projects (if visible) in
-   `warning`, with updating to `fixed_in` or later as the ask. Otherwise use `noise`. For an open issue, end
-   `root_cause` with `Can be closed in Crashlytics.` An event on a version at or after `fixed_in` means the fix did
-   not hold: then it is `regression` for a closed issue and `app_bug` for an open one, and `fixed_in` stays null.
+   history and set `fixed_in` to the first release that has it and the PR, e.g. `2026.2.0 (#1648)`. Find the release
+   with `git tag --contains <commit>`. When no release tag contains it yet, set `fixed_in` to
+   `unreleased (<short commit>, #<PR>)`.
+   - Released fix: use `external` with `external_owner: delivery` when the volume is significant, and name the
+     versions and projects (if visible) in `warning`, with updating to `fixed_in` or later as the ask. Otherwise use
+     `noise`. For an open issue, end `root_cause` with `Can be closed in Crashlytics.`
+   - Unreleased fix: there is no version to update to yet, so never ask Delivery to update. Use `noise`, and say in
+     `root_cause` that the crash continues until the next release ships the fix. For `high` impact, also say whether
+     it warrants a cherry-pick to the current release branch. Don't suggest closing it in Crashlytics yet.
+   An event on a version that contains the fix means the fix did not hold: then it is `regression` for a closed issue
+   and `app_bug` for an open one, and `fixed_in` stays null.
    For every `external` issue, also:
    - Find every Simprints project it comes from: page through all of the window's events (not a sample) and count
      them by the `Project_ID` custom key. Fill `projects` with each project id, its event count and the app versions
