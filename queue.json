@@ -208,7 +208,7 @@
       "status": "done"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "low",
       "issue_ids": [
         "178de8246c0eb6f255cd914c2c962763"
@@ -243,7 +243,7 @@
       ],
       "root_cause": "Re-check: same race. Event logs show two EventSyncMasterWorker runs starting 2 ms apart; both pass the non-atomic isSyncRunning() check, and the second's closeAllOpenScopes(DOWN_SYNC) deletes the first's still-empty down-sync scope, so getEventScope throws 'input required'. Now fixed on main, not released yet: syncStartMutex around the check and enqueue in EventSyncMasterWorker (49303ef069, PR #1949, not in any tag).",
       "root_cause_id": "down-sync-scope-deleted-by-concurrent-master-sync",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "attempts": 0,
