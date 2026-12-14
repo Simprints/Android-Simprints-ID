@@ -22,6 +22,7 @@ import com.simprints.infra.enrolment.records.repository.domain.models.EnrolmentR
 import com.simprints.infra.enrolment.records.repository.usecases.CompareImplicitTokenizedStringsUseCase
 import com.simprints.infra.events.event.cosync.CoSyncEnrolmentRecordEvents
 import com.simprints.infra.events.event.domain.models.EnrolmentRecordCreationEvent
+import com.simprints.infra.events.event.domain.models.EnrolmentRecordEvent
 import com.simprints.infra.events.event.domain.models.FaceReference
 import com.simprints.infra.events.event.domain.models.FingerprintReference
 import com.simprints.infra.logging.Simber
@@ -201,9 +202,9 @@ internal class CommCareCandidateRecordDataSource @Inject constructor(
             ?.use { caseDataCursor ->
                 val subjectActions = getSubjectActionsValue(caseDataCursor)
                 Simber.d(subjectActions)
-                val coSyncEnrolmentRecordEvents = parseRecordEvents(subjectActions)
+                val enrolmentRecordEvents = parseRecordEvents(subjectActions)
 
-                coSyncEnrolmentRecordEvents?.toDomainEvents()?.filterIsInstance<EnrolmentRecordCreationEvent>()?.filter { event ->
+                enrolmentRecordEvents?.filterIsInstance<EnrolmentRecordCreationEvent>()?.filter { event ->
                     // [MS-852] Plain strings from CommCare might be tokenized or untokenized. The only way to properly compare them
                     // is by trying to decrypt the values to check if already tokenized, and then compare the values
                     isSubjectIdNullOrMatching(query, event) &&
@@ -256,9 +257,13 @@ internal class CommCareCandidateRecordDataSource @Inject constructor(
         return ""
     }
 
-    private fun parseRecordEvents(subjectActions: String) = subjectActions.takeIf(String::isNotEmpty)?.let {
+    /**
+     * Parses `subjectActions` and converts them to domain events. Both steps are inside the
+     * try/catch so that a single invalid case is skipped instead of failing the whole batch.
+     */
+    private fun parseRecordEvents(subjectActions: String): List<EnrolmentRecordEvent>? = subjectActions.takeIf(String::isNotEmpty)?.let {
         try {
-            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(it)
+            SimJson.decodeFromString<CoSyncEnrolmentRecordEvents>(it).toDomainEvents()
         } catch (e: Exception) {
             Simber.e("Error while parsing subjectActions", e)
             null

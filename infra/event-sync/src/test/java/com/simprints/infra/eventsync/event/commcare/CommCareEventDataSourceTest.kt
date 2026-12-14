@@ -46,6 +46,8 @@ class CommCareEventDataSourceTest {
         private const val SUBJECT_ACTIONS_EVENT_2 =
             """{"events":[{"id":"1eafcd03-96c4-4ca5-b802-292da6d4f799","payload":{"subjectId":"$SUBJECT_ACTIONS_EVENT_2_SUBJECT_ID","projectId":"nXcj9neYhXP9rFp56uWk","moduleId":{"value":"AWuA3H0WGtHI2uod+ePZ3yiWTt9etQ=="},"attendantId":{"value":"AdySMrjuy7uq0Dcxov3rUFIw66uXTFrKd0BnzSr9MYXl5maWEpyKQT8AUdcPuVHUWpOkO88="},"biometricReferences":[{"id":"2b9b4991-29d7-3eee-ac02-191afaa0c1a2","templates":[{"quality":88,"template":"456","finger":"LEFT_INDEX_FINGER"}],"format":"ISO_19794_2","type":"FINGERPRINT_REFERENCE"}]},"type":"EnrolmentRecordCreation"}]}"""
         private const val INVALID_JSON = """{"invalid": json"""
+        private const val SUBJECT_ACTIONS_RAW_CREDENTIAL =
+            """{"events":[{"id":"2fafcd03-96c4-4ca5-b802-292da6d4f799","payload":{"subjectId":"c3c6a1d2-5f3e-4b8a-9d2e-1f0a2b3c4d5e","projectId":"nXcj9neYhXP9rFp56uWk","moduleId":{"value":"module"},"attendantId":{"value":"attendant"},"biometricReferences":[],"externalCredentials":[{"id":"cred-1","value":{"className":"TokenizableString.Raw","value":"123"},"subjectId":"c3c6a1d2-5f3e-4b8a-9d2e-1f0a2b3c4d5e","type":"NHISCard"}]},"type":"EnrolmentRecordCreation"}]}"""
 
         private const val COLUMN_INDEX_DATUM_ID = 0
         private const val COLUMN_INDEX_VALUE = 1
@@ -645,6 +647,29 @@ class CommCareEventDataSourceTest {
         verify { Simber.e(any(), ofType<Exception>()) }
         verify { mockContentResolver.query(mockMetadataUri, arrayOf(COLUMN_CASE_ID, COLUMN_LAST_MODIFIED), any(), any(), any()) }
         verify { mockContentResolver.query(mockDataCaseIdUri, any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `case with invalid external credential is skipped and remaining cases are synced`() = runTest {
+        val invalidCaseId = "case1"
+        val validCaseId = "case2"
+        every { mockMetadataCursor.count } returns 2
+        every { mockMetadataCursor.moveToNext() } returnsMany listOf(true, true, false)
+        every { mockMetadataCursor.getString(COLUMN_INDEX_CASE_ID) } returnsMany listOf(invalidCaseId, validCaseId)
+
+        every { mockDataCursor.moveToNext() } returnsMany listOf(true, true, false)
+        every { mockDataCursor.getString(COLUMN_INDEX_DATUM_ID) } returns SIMPRINTS_COSYNC_SUBJECT_ACTIONS
+        every { mockDataCursor.getString(COLUMN_INDEX_VALUE) } returnsMany listOf(SUBJECT_ACTIONS_RAW_CREDENTIAL, SUBJECT_ACTIONS_EVENT_2)
+
+        val result = dataSource.getEvents(emptyEventQuery)
+        val events = result.eventFlow.toList()
+
+        assertEquals(1, events.size)
+        assertEquals(SUBJECT_ACTIONS_EVENT_2_SUBJECT_ID, (events.single() as EnrolmentRecordCreationEvent).payload.subjectId)
+        verify { Simber.e(any(), ofType<IllegalStateException>()) }
+        coVerify {
+            mockCommCareSyncCache.addSyncedCase(match<SyncedCaseEntity> { it.caseId == invalidCaseId && it.simprintsId == "" })
+        }
     }
 
     @Test
