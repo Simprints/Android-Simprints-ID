@@ -17,6 +17,7 @@ import com.simprints.infra.network.exceptions.SyncCloudIntegrationException
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.MockK
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -114,6 +115,13 @@ internal class AuthenticatorTest {
         val result = mockException(AuthRequestInvalidCredentialsException())
 
         assertThat(result).isInstanceOf(AuthenticateDataResult.BadCredentials::class.java)
+    }
+
+    @Test
+    fun `failed authentication should not clear the credentials of the current sign-in`() = runTest {
+        mockException(SyncCloudIntegrationException(cause = Exception()))
+
+        verify(exactly = 0) { authStore.cleanCredentials() }
     }
 
     private suspend fun mockException(exception: Exception): AuthenticateDataResult {

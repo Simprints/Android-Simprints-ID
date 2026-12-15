@@ -205,6 +205,17 @@ internal class SignerManagerTest {
     }
 
     @Test
+    fun signOut_shouldDeleteEventsOnlyAfterCredentialsAreCleared() = runTest {
+        signerManager.signOut()
+
+        coVerifyOrder {
+            mockEnrolmentRecordRepository.deleteAll()
+            mockAuthStore.cleanCredentials()
+            mockEventRepository.deleteAll()
+        }
+    }
+
+    @Test
     fun `when signedInProjectId is accessed then authStore is invoked`() {
         signerManager.signedInProjectId
 

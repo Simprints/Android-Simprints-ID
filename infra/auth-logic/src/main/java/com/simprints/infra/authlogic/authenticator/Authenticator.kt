@@ -36,9 +36,9 @@ internal class Authenticator @Inject constructor(
         deviceId: String,
     ): AuthenticateDataResult {
         val result = try {
+            // Credentials are not cleared up front: a failed login would leave the device signed out but still
+            // holding the previous project's data, which then leaks into the next sign-in to another project.
             log("Making authentication request")
-            authStore.cleanCredentials()
-
             loginStartTime = timeHelper.now()
             val nonceScope = NonceScope(projectId, deviceId)
             projectAuthenticator.authenticate(nonceScope, projectSecret)

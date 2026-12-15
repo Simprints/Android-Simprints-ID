@@ -62,13 +62,18 @@ internal class SignerManager @Inject constructor(
 
         imageRepository.deleteStoredImages()
         credentialImageRepository.deleteAllCredentialScans()
-        eventRepository.deleteAll()
+        // Needs the signed-in project ID to open the encrypted database
         enrolmentRecordRepository.deleteAll()
         scannerManager.deleteFirmwareFiles()
         licenseRepository.deleteCachedLicenses()
 
         authStore.cleanCredentials()
         authStore.clearFirebaseToken()
+
+        // Events are wiped only once the project ID is cleared: scopes created by work still running until then
+        // are stamped with the old project ID and would otherwise survive into the next sign-in, where the
+        // backend rejects their upload. Scopes created from now on are stamped NOT_SIGNED_IN and dropped when closed.
+        eventRepository.deleteAll()
 
         Simber.i("Signed out", tag = LOGOUT)
     }
