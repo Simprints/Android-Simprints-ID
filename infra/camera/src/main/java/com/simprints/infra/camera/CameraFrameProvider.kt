@@ -89,7 +89,6 @@ class CameraFrameProvider @Inject internal constructor(
         lifecycleOwner: LifecycleOwner,
         cameraPreviewView: CameraPreviewView,
         target: Rect? = null,
-        highResolution: Boolean = false,
         meterExposureOnTarget: Boolean = false,
         onError: (Throwable) -> Unit = {},
     ) = withContext(bgDispatcher) {
@@ -106,8 +105,6 @@ class CameraFrameProvider @Inject internal constructor(
         ensureExecutor()
         previewSurface = previewView
         injectionOverlay = cameraPreviewView.injectionOverlay
-
-        frameEmissionHelper.configure(highResolution = highResolution)
 
         val cameraSelector = DEFAULT_BACK_CAMERA
         val resolutionSelector = ResolutionSelector
@@ -130,7 +127,11 @@ class CameraFrameProvider @Inject internal constructor(
         imageAnalysis?.setAnalyzer(executor) { proxy ->
             proxy.use { frame ->
                 when {
-                    frameEmissionHelper.shouldEmitAnalyserFrame() -> emitFrame(frame.toBitmap(), frame.imageInfo.rotationDegrees)
+                    frameEmissionHelper.shouldEmitAnalyserFrame() -> emitFrame(
+                        bitmap = frame.toBitmap(),
+                        rotation = frame.imageInfo.rotationDegrees,
+                        isHighResolution = false,
+                    )
                     frameEmissionHelper.beginHighResolutionCapture() -> captureHighResolutionFrame()
                 }
             }
@@ -138,7 +139,8 @@ class CameraFrameProvider @Inject internal constructor(
 
         val capture = ImageCapture
             .Builder()
-            .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+            // Note: MAXIMIZE_QUALITY overrides tap-to-focus on some devices
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .build()
         imageCapture = capture
 
@@ -196,6 +198,16 @@ class CameraFrameProvider @Inject internal constructor(
     }
 
     /**
+     * Toggle between emitting preview-sized analyzer frames (default) and full-resolution still captures.
+     *
+     * Stills are expensive, so enable only while a consumer actually needs the detail
+     * (e.g. while OCR is running) and disable afterwards. Resets to disabled on [release].
+     */
+    fun setHighResolutionEnabled(enabled: Boolean) {
+        frameEmissionHelper.setHighResolutionEnabled(enabled)
+    }
+
+    /**
      * Toggle camera flash.
      */
     fun setTorchEnabled(enabled: Boolean) {
@@ -237,13 +249,14 @@ class CameraFrameProvider @Inject internal constructor(
     private fun emitFrame(
         bitmap: Bitmap,
         rotation: Int,
+        isHighResolution: Boolean,
     ) {
         val frame = framePreProcessUseCase(
             bitmap = bitmap,
             rotation = rotation,
             previewRect = previewRect,
             targetRect = targetRect,
-        )
+        ).copy(isHighResolution = isHighResolution)
         displayInjectedImage(frame)
         if (frame.isInjected) {
             // Clone injected frames so callers can recycle the bitmap without affecting the preview overlay.
@@ -282,13 +295,14 @@ class CameraFrameProvider @Inject internal constructor(
 
                             if (shouldEmitFrame) {
                                 emitFrame(
-                                    normalizeHighResBitmapToPreviewUseCase(
-                                        capturedFrame.toBitmap(),
-                                        rotationDegrees,
-                                        previewViewWidth,
-                                        previewViewHeight,
+                                    bitmap = normalizeHighResBitmapToPreviewUseCase(
+                                        originalBitmap = capturedFrame.toBitmap(),
+                                        rotationDegrees = rotationDegrees,
+                                        previewWidth = previewViewWidth,
+                                        previewHeight = previewViewHeight,
                                     ),
-                                    rotationDegrees,
+                                    rotation = rotationDegrees,
+                                    isHighResolution = true,
                                 )
                             }
                         }

@@ -14,7 +14,7 @@ internal class FrameEmissionHelperTest {
 
     @Test
     fun `should emit analyser frames when frame emission is enabled in standard mode`() {
-        controller.configure(highResolution = false)
+        controller.setHighResolutionEnabled(false)
 
         assertThat(controller.shouldEmitAnalyserFrame()).isTrue()
         assertThat(controller.beginHighResolutionCapture()).isFalse()
@@ -22,19 +22,19 @@ internal class FrameEmissionHelperTest {
 
     @Test
     fun `should not emit frames or capture high resolution images when frame emission is disabled`() {
-        controller.configure(highResolution = false)
+        controller.setHighResolutionEnabled(false)
         controller.setFrameEmissionEnabled(false)
 
         assertThat(controller.shouldEmitAnalyserFrame()).isFalse()
 
-        controller.configure(highResolution = true)
+        controller.setHighResolutionEnabled(true)
 
         assertThat(controller.beginHighResolutionCapture()).isFalse()
     }
 
     @Test
     fun `should only allow one high resolution capture at a time`() {
-        controller.configure(highResolution = true)
+        controller.setHighResolutionEnabled(true)
 
         assertThat(controller.beginHighResolutionCapture()).isTrue()
         assertThat(controller.beginHighResolutionCapture()).isFalse()
@@ -46,7 +46,7 @@ internal class FrameEmissionHelperTest {
 
     @Test
     fun `should drop completed high resolution frame when emission is disabled during capture`() {
-        controller.configure(highResolution = true)
+        controller.setHighResolutionEnabled(true)
 
         assertThat(controller.beginHighResolutionCapture()).isTrue()
 
@@ -58,12 +58,27 @@ internal class FrameEmissionHelperTest {
 
     @Test
     fun `should reset capture state when switching back to standard mode`() {
-        controller.configure(highResolution = true)
+        controller.setHighResolutionEnabled(true)
         assertThat(controller.beginHighResolutionCapture()).isTrue()
 
-        controller.configure(highResolution = false)
+        controller.setHighResolutionEnabled(false)
 
         assertThat(controller.shouldEmitAnalyserFrame()).isTrue()
         assertThat(controller.beginHighResolutionCapture()).isFalse()
+    }
+
+    @Test
+    fun `should not start overlapping capture when high resolution is toggled during capture`() {
+        controller.setHighResolutionEnabled(true)
+        assertThat(controller.beginHighResolutionCapture()).isTrue()
+
+        controller.setHighResolutionEnabled(false)
+        controller.setHighResolutionEnabled(true)
+
+        assertThat(controller.beginHighResolutionCapture()).isFalse()
+
+        controller.completeHighResolutionCapture()
+
+        assertThat(controller.beginHighResolutionCapture()).isTrue()
     }
 }

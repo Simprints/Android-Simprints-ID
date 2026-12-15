@@ -12,7 +12,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * ### State model
  * - [isFrameEmissionEnabled] controls whether any new frame should be delivered to downstream collectors.
- * - [isHighResolutionEnabled] switches behavior between direct analyzer emission and manual still capture.
+ * - [isHighResolutionEnabled] switches behavior between direct analyzer emission and manual still capture;
+ *      consumers toggle it at runtime so stills are only taken while they are actually needed.
  * - [isHighResolutionCaptureInProgress] prevents overlapping still captures in high-resolution mode.
  *
  * ### Typical high-resolution flow
@@ -27,9 +28,8 @@ internal class FrameEmissionHelper {
     private val isHighResolutionEnabled = AtomicBoolean(false)
     private val isHighResolutionCaptureInProgress = AtomicBoolean(false)
 
-    fun configure(highResolution: Boolean) {
-        isHighResolutionEnabled.set(highResolution)
-        isHighResolutionCaptureInProgress.set(false)
+    fun setHighResolutionEnabled(enabled: Boolean) {
+        isHighResolutionEnabled.set(enabled)
     }
 
     fun reset() {

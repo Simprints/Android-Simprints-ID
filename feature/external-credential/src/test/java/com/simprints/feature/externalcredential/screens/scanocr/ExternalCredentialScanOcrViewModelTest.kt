@@ -76,6 +76,7 @@ internal class ExternalCredentialScanOcrViewModelTest {
         viewModel = initViewModel(documentType)
 
         every { timeHelper.now() } returns Timestamp(1L)
+        every { frame.isHighResolution } returns true
     }
 
     private fun initViewModel(
@@ -119,7 +120,7 @@ internal class ExternalCredentialScanOcrViewModelTest {
         val observer = viewModel.scanOcrStateLiveData.test()
         viewModel.startScanning()
 
-        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3))
+        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3, useHighResolution = true))
     }
 
     @Test
@@ -133,7 +134,7 @@ internal class ExternalCredentialScanOcrViewModelTest {
         viewModel.startScanning()
         viewModel.processImage(frame)
 
-        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3))
+        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3, useHighResolution = true))
         assertThat(viewModel.isProcessingImage.value).isFalse()
     }
 
@@ -379,7 +380,7 @@ internal class ExternalCredentialScanOcrViewModelTest {
 
         val observer = viewModel.scanOcrStateLiveData.test()
         viewModel.startScanning()
-        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3))
+        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3, useHighResolution = true))
 
         viewModel.processImage(frame)
 
@@ -437,6 +438,41 @@ internal class ExternalCredentialScanOcrViewModelTest {
 
         coVerify(exactly = 1) { getLightingConditionsAssessment(any(), any()) }
         coVerify(exactly = 0) { scanMfidDocumentUseCase.invoke(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `processImage runs lighting assessment but not OCR on low resolution frame during high resolution scan`() = runTest {
+        viewModel = initViewModel(
+            documentType = documentType,
+            customConfig = mapOf(MFID_LIGHTING_CONDITIONS_ASSESSMENT_ENABLED to JsonPrimitive(true)),
+        )
+        runCurrent()
+        stubOcrDocument()
+        every { frame.isHighResolution } returns false
+
+        viewModel.startScanning()
+        viewModel.processImage(frame)
+
+        coVerify(exactly = 1) { getLightingConditionsAssessment(any(), any()) }
+        coVerify(exactly = 0) { scanMfidDocumentUseCase.invoke(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `processImage runs OCR on low resolution frame when high resolution is disabled in config`() = runTest {
+        viewModel = initViewModel(
+            documentType = documentType,
+            customConfig = mapOf("ocrHighRes" to JsonPrimitive(false)),
+        )
+        runCurrent()
+        stubOcrDocument()
+        every { frame.isHighResolution } returns false
+        val observer = viewModel.scanOcrStateLiveData.test()
+
+        viewModel.startScanning()
+        viewModel.processImage(frame)
+
+        assertThat(observer.value()).isEqualTo(ScanOcrState.ScanningInProgress(maxScansRequired = 3, useHighResolution = false))
+        coVerify(exactly = 1) { scanMfidDocumentUseCase.invoke(any(), any(), any(), any()) }
     }
 
     @Test

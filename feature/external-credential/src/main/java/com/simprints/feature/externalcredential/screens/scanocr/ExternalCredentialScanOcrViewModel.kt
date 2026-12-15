@@ -101,7 +101,10 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
         val captureConfig = ocrConfigFlow.value ?: return
         captureState = MfidCaptureState(ocrDocumentType, captureConfig)
         startTime = timeHelper.now()
-        ocrState = ScanOcrState.ScanningInProgress(captureState.maxScansRequired)
+        ocrState = ScanOcrState.ScanningInProgress(
+            maxScansRequired = captureConfig.capturesRequired,
+            useHighResolution = captureConfig.useHighRes,
+        )
     }
 
     fun processImage(frame: Frame) {
@@ -109,7 +112,8 @@ internal class ExternalCredentialScanOcrViewModel @AssistedInject constructor(
         imageProcessingStarted()
         viewModelScope.launch(bgDispatcher) {
             try {
-                val isOcrAllowed = ocrState is ScanOcrState.ScanningInProgress
+                val scanState = ocrState as? ScanOcrState.ScanningInProgress
+                val isOcrAllowed = scanState != null && frame.isHighResolution == scanState.useHighResolution
                 val isLightningAssessmentEnabled = lightingConditionsAssessmentConfig != null
 
                 if (!isOcrAllowed && !isLightningAssessmentEnabled) return@launch // no-op

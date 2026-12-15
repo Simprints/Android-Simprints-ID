@@ -59,7 +59,7 @@ internal class CameraFocusHelper @AssistedInject constructor(
             MotionEvent.ACTION_DOWN -> true
 
             MotionEvent.ACTION_UP -> {
-                val focusPoint = getFocusOnTapPoint(view, event)
+                val focusPoint = previewView.meteringPointFactory.createPoint(event.x, event.y)
 
                 val focusAction = FocusMeteringAction
                     .Builder(
@@ -158,14 +158,6 @@ internal class CameraFocusHelper @AssistedInject constructor(
             },
         )
     }
-
-    private fun getFocusOnTapPoint(
-        view: View,
-        event: MotionEvent,
-    ): MeteringPoint = SurfaceOrientedMeteringPointFactory(
-        view.width.toFloat(),
-        view.height.toFloat(),
-    ).createPoint(event.x, event.y)
 
     private fun getAutoFocusPoint(view: View): MeteringPoint {
         val width = view.width.toFloat()
