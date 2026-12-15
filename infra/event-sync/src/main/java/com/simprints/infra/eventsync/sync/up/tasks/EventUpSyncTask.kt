@@ -216,12 +216,30 @@ internal class EventUpSyncTask @Inject constructor(
         Simber.d("Uploading event scope - $eventScopeTypeToUpload in batches of $batchSize", tag = SYNC)
 
         while (eventRepository.getClosedEventScopesCount(eventScopeTypeToUpload) > 0 && currentCoroutineContext().isActive) {
-            val sessionScopes = getClosedScopesForType(eventScopeTypeToUpload, batchSize)
+            val closedScopes = getClosedScopesForType(eventScopeTypeToUpload, batchSize)
+            val (sessionScopes, otherProjectScopes) = closedScopes.partitionByProject(project.id)
+            val dumpedScopes = mutableListOf<String>()
+
+            // Scopes stamped with another project (left over from a previous sign-in) make the backend reject
+            // the whole batch with a 403, which would block the up-sync of this scope type forever.
+            // They cannot be uploaded to their own project anymore, so they are dumped like corrupted ones.
+            if (otherProjectScopes.isNotEmpty()) {
+                Simber.i(
+                    "Found ${otherProjectScopes.size} $eventScopeTypeToUpload scopes of another project, dumping them",
+                    tag = SYNC,
+                )
+            }
+            attemptInvalidEventUpload(
+                project.id,
+                otherProjectScopes,
+                dumpedScopes,
+            ).collect { emit(it) }
 
             // Re-emitting the number of uploaded corrupted events
             attemptInvalidEventUpload(
                 project.id,
                 sessionScopes.getCorruptedScopes(),
+                dumpedScopes,
             ).collect { emit(it) }
 
             val scopesToUpload = sessionScopes
@@ -266,6 +284,11 @@ internal class EventUpSyncTask @Inject constructor(
             if (isNetworkUnavailable) {
                 break
             }
+            // Nothing was removed from the local DB in this iteration, so the next one would read the
+            // very same scopes again. Stop until the next scheduled sync attempt instead of spinning.
+            if (uploadedScopes.isEmpty() && dumpedScopes.isEmpty()) {
+                break
+            }
         }
     }
 
@@ -278,6 +301,9 @@ internal class EventUpSyncTask @Inject constructor(
     }
 
     private fun Map<EventScope, List<Event>?>.getCorruptedScopes() = filterValues { it == null }.keys
+
+    private fun Map<EventScope, List<Event>?>.partitionByProject(projectId: String): Pair<Map<EventScope, List<Event>?>, Set<EventScope>> =
+        filterKeys { it.projectId == projectId } to keys.filterNot { it.projectId == projectId }.toSet()
 
     /**
      * Returns a map of closed event scopes with associated events.
@@ -393,6 +419,7 @@ internal class EventUpSyncTask @Inject constructor(
     private fun attemptInvalidEventUpload(
         projectId: String,
         corruptedScopes: Set<EventScope>,
+        dumpedScopeIds: MutableList<String>,
     ) = flow {
         corruptedScopes.forEach { scope ->
             try {
@@ -406,6 +433,7 @@ internal class EventUpSyncTask @Inject constructor(
                     listOf(scopeString) + eventJsons,
                 )
                 eventRepository.deleteEventScope(scope.id)
+                dumpedScopeIds.add(scope.id)
             } catch (t: Throwable) {
                 when (t) {
                     // We don't need to report http exceptions as cloud logs all of them.

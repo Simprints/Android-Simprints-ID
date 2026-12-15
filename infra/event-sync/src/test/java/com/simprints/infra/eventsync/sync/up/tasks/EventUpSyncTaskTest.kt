@@ -16,6 +16,7 @@ import com.simprints.infra.events.EventRepository
 import com.simprints.infra.events.event.domain.models.Event
 import com.simprints.infra.events.event.domain.models.EventUpSyncRequestEvent
 import com.simprints.infra.events.event.domain.models.scope.EventScope
+import com.simprints.infra.eventsync.event.remote.models.session.ApiEventScope
 import com.simprints.infra.events.event.domain.models.scope.EventScopeType
 import com.simprints.infra.events.sampledata.SampleDefaults.DEFAULT_PROJECT_ID
 import com.simprints.infra.events.sampledata.SampleDefaults.GUID1
@@ -116,6 +117,8 @@ internal class EventUpSyncTaskTest {
         every { projectWithConfig.configuration } returns projectConfiguration
         every { projectConfiguration.synchronization } returns synchronizationConfiguration
         coEvery { configRepository.getProjectConfiguration() } returns projectConfiguration
+        coEvery { configRepository.getProject() } returns project
+        every { project.id } returns DEFAULT_PROJECT_ID
 
         eventUpSyncTask = EventUpSyncTask(
             authStore = authStore,
@@ -586,6 +589,57 @@ internal class EventUpSyncTaskTest {
     }
 
     @Test
+    fun `upload should dump scopes of another project and upload the rest`() = runTest {
+        setUpSyncKind(UpSynchronizationConfiguration.UpSynchronizationKind.ALL)
+
+        coEvery { eventRepo.getClosedEventScopes(any(), any()) } returns emptyList()
+        coEvery { eventRepo.getClosedEventScopesCount(EventScopeType.SESSION) } returns 2 andThen 0
+        coEvery { eventRepo.getClosedEventScopes(EventScopeType.SESSION, any()) } returns listOf(
+            createSessionScope(GUID1, projectId = OTHER_PROJECT_ID),
+            createSessionScope(GUID2),
+        )
+        coEvery { eventRepo.getEventsFromScope(GUID1) } returns listOf(createEventWithSessionId(GUID1, GUID1))
+        coEvery { eventRepo.getEventsFromScope(GUID2) } returns listOf(createEventWithSessionId(GUID2, GUID2))
+        coEvery { eventRepo.getEventsJsonFromScope(GUID1) } returns listOf("{}")
+        coEvery { mapDomainEventScopeToApiUseCase(any(), any(), any()) } answers {
+            mockk<ApiEventScope>(relaxed = true) { every { id } returns firstArg<EventScope>().id }
+        }
+
+        eventUpSyncTask.upSync(operation, eventScope).toList()
+
+        coVerify(exactly = 1) { eventRemoteDataSource.dumpInvalidEvents(DEFAULT_PROJECT_ID, any()) }
+        coVerify(exactly = 1) { eventRepo.deleteEventScope(GUID1) }
+        coVerify(exactly = 0) { mapDomainEventScopeToApiUseCase(match { it.id == GUID1 }, any(), any()) }
+        coVerify(exactly = 1) { eventRemoteDataSource.post(any(), DEFAULT_PROJECT_ID, any()) }
+        coVerify { eventRepo.deleteEventScopes(listOf(GUID2)) }
+    }
+
+    @Test
+    fun `failed dump of scopes of another project should not delete them or loop indefinitely`() = runTest {
+        setUpSyncKind(UpSynchronizationConfiguration.UpSynchronizationKind.ALL)
+
+        // The scope is never removed, so the count would stay the same forever
+        coEvery { eventRepo.getClosedEventScopesCount(EventScopeType.SESSION) } returns 1
+        coEvery { eventRepo.getClosedEventScopes(any(), any()) } returns emptyList()
+        coEvery { eventRepo.getClosedEventScopes(EventScopeType.SESSION, any()) } returns listOf(
+            createSessionScope(GUID1, projectId = OTHER_PROJECT_ID),
+        )
+        coEvery { eventRepo.getEventsFromScope(GUID1) } returns listOf(createEventWithSessionId(GUID1, GUID1))
+        coEvery { eventRepo.getEventsJsonFromScope(GUID1) } returns listOf("{}")
+        coEvery { eventRemoteDataSource.dumpInvalidEvents(any(), any()) } throws SyncCloudIntegrationException(
+            cause = Exception(),
+        )
+
+        eventUpSyncTask.upSync(operation, eventScope).toList()
+
+        coVerify(exactly = 1) { eventRemoteDataSource.dumpInvalidEvents(any(), any()) }
+        coVerify(exactly = 0) {
+            eventRemoteDataSource.post(any(), any(), any())
+            eventRepo.deleteEventScope(GUID1)
+        }
+    }
+
+    @Test
     fun `upSync should emit a failure if data fetch fails`() = runTest {
         coEvery { eventRepo.getClosedEventScopes(any(), any()) } returns emptyList()
         coEvery { eventRepo.getClosedEventScopesCount(EventScopeType.SESSION) } returns 1
@@ -814,5 +868,6 @@ internal class EventUpSyncTaskTest {
 
     companion object {
         private val NOW = Timestamp(1000L)
+        private const val OTHER_PROJECT_ID = "other-project-id"
     }
 }
