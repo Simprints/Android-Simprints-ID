@@ -10,6 +10,8 @@ sonarqube {
         property "sonar.organization", "simprints-github"
         property "sonar.projectKey", "Simprints_Android-Simprints-ID"
         property "sonar.java.coveragePlugin", "jacoco"
+        // CI scripts (e.g. the CrashBunny queue) have no coverage reports, so they'd fail the new-code coverage gate
+        property "sonar.coverage.exclusions", ".github/**"
     }
 }
 subprojects {

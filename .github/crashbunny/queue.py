@@ -14,7 +14,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 FIX_VERDICTS = {"app_bug", "regression"}
-DONE_STATUSES = {"pr_opened", "would_fix", "skipped_existing"}
+# already_fixed: main fixed it after every affected version, so there is nothing to change and no ticket to file
+DONE_STATUSES = {"pr_opened", "would_fix", "skipped_existing", "already_fixed"}
 IMPACT_ORDER = {"high": 0, "medium": 1, "low": 2}
 TIERS = ["open_crash", "open_anr", "open_non_fatal", "closed_crash", "closed_anr", "closed_non_fatal"]
 DEFAULT_LOOKBACK = timedelta(hours=24)
