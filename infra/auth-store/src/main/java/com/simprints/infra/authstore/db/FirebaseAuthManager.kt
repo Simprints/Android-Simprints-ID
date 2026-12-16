@@ -4,9 +4,11 @@ import android.content.Context
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.initialize
 import com.simprints.core.DispatcherIO
 import com.simprints.infra.authstore.domain.JwtTokenHelper.Companion.extractTokenPayloadAsJson
@@ -76,7 +78,11 @@ internal class FirebaseAuthManager @Inject constructor(
             }
             tokenTask?.await()
         } catch (ex: Exception) {
-            Simber.e("Failed to get access token", ex, tag = LOGIN)
+            if (ex.isInternalErrorCausedByNetwork()) {
+                Simber.i("Failed to get access token", ex, tag = LOGIN)
+            } else {
+                Simber.e("Failed to get access token", ex, tag = LOGIN)
+            }
             throw transformFirebaseExceptionIfNeeded(ex)
         }
 
@@ -180,14 +186,35 @@ internal class FirebaseAuthManager @Inject constructor(
         getCoreFirebaseApp()
     }
 
-    private fun transformFirebaseExceptionIfNeeded(e: Exception): Exception = when (e) {
+    private fun transformFirebaseExceptionIfNeeded(e: Exception): Exception = when {
         // Rethrow as NetworkConnectionException so we handle it properly as connectivity issue
-        is FirebaseNetworkException, is ApiException -> NetworkConnectionException(cause = e)
+        e is FirebaseNetworkException || e is ApiException || e.isInternalErrorCausedByNetwork() -> NetworkConnectionException(cause = e)
         else -> e
+    }
+
+    // Firebase Auth reports some connection failures as a generic internal error without a cause,
+    // e.g. "An internal error has occurred. [ Software caused connection abort ]"
+    private fun Exception.isInternalErrorCausedByNetwork(): Boolean {
+        if (this !is FirebaseException || this is FirebaseAuthException) return false
+        val reason = message?.substringAfter('[', missingDelimiterValue = "")?.substringBefore(']') ?: return false
+        return NETWORK_ERROR_REASONS.any { reason.contains(it, ignoreCase = true) }
     }
 
     companion object {
         private const val TOKEN_PROJECT_ID_CLAIM = "projectId"
         private const val CORE_BACKEND_PROJECT = "coreBackendFirebaseProject"
+        private val NETWORK_ERROR_REASONS = listOf(
+            "connection abort",
+            "connection reset",
+            "connection refused",
+            "connection closed",
+            "unexpected end of stream",
+            "broken pipe",
+            "timeout",
+            "timed out",
+            "failed to connect",
+            "unable to resolve host",
+            "network is unreachable",
+        )
     }
 }

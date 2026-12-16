@@ -3,11 +3,13 @@ package com.simprints.infra.logging
 import co.touchlab.kermit.Logger
 import com.google.firebase.FirebaseNetworkException
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag
-import java.net.SocketTimeoutException
+import java.io.InterruptedIOException
+import java.net.ProtocolException
+import java.net.SocketException
 import java.net.UnknownHostException
 import java.util.concurrent.CancellationException
-import javax.net.ssl.SSLHandshakeException
-import javax.net.ssl.SSLProtocolException
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * A very lightweight wrapper around logging library in case we ever decide to use a different one.
@@ -177,21 +179,33 @@ object Simber {
         return message
     }
 
-    // Some exception do not provide any value when logged into crashlytics,
-    // e.g. issues due to bad network or coroutine cancellation
-    private fun shouldSkipThrowableReporting(t: Throwable) = isSkippableException(t) || isSkippableException(t.cause)
+    // Some exceptions do not provide any value when logged into crashlytics,
+    // e.g. issues due to bad network or coroutine cancellation.
+    // The whole cause chain is checked, since such exceptions are often wrapped more than once.
+    private fun shouldSkipThrowableReporting(t: Throwable): Boolean = generateSequence(t) { it.cause?.takeIf { cause -> cause !== it } }
+        .take(MAX_CAUSE_DEPTH)
+        .any(::isSkippableException)
 
-    private fun isSkippableException(it: Throwable?) = it is SocketTimeoutException ||
-        it is UnknownHostException ||
-        it is SSLProtocolException ||
-        it is SSLHandshakeException ||
-        it is FirebaseNetworkException ||
-        it is CancellationException
+    private fun isSkippableException(it: Throwable) = when (it) {
+        // Certificate problems point to a real misconfiguration, not a flaky connection
+        is SSLPeerUnverifiedException -> false
+        is SocketException, // includes connection reset/abort, ConnectException and NoRouteToHostException
+        is InterruptedIOException, // includes SocketTimeoutException
+        is UnknownHostException,
+        is ProtocolException, // e.g. "unexpected end of stream"
+        is SSLException, // includes SSLHandshakeException and SSLProtocolException
+        is FirebaseNetworkException,
+        is CancellationException,
+        -> true
+
+        else -> false
+    }
 
     // companion object {
     const val DEFAULT_TAG = "Simber"
     const val USER_PROPERTY_TAG = "zzUserPropertyTag"
     private const val FIREBASE_ANALYTICS_MAX_MESSAGE_LENGTH = 100
     private const val FIREBASE_ANALYTICS_MAX_USER_TAG_LENGTH = 40
+    private const val MAX_CAUSE_DEPTH = 10
     private val firebaseInvalidCharactersRegex = Regex("[^a-zA-Z0-9_]")
 }

@@ -8,9 +8,11 @@ import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.initialize
@@ -143,6 +145,40 @@ class FirebaseAuthManagerTest {
             every { firebaseAuth.currentUser } returns firebaseUser
             every { firebaseUser.getIdToken(any()) } throws ApiException(Status.RESULT_TIMEOUT)
             assertThrows<NetworkConnectionException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken throws NetworkConnectionException if Firebase throws an internal error caused by the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            listOf(
+                "An internal error has occurred. [ Software caused connection abort ]",
+                "An internal error has occurred. [ unexpected end of stream on com.android.okhttp.Address@9b48277f ]",
+                "An internal error has occurred. [ Connection reset ]",
+            ).map(::FirebaseException).forEach { exception ->
+                every { firebaseUser.getIdToken(any()) } throws exception
+                assertThrows<NetworkConnectionException> { firebaseAuthManager.getCurrentToken() }
+            }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows an internal Firebase error that is not caused by the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            val exception = FirebaseException("An internal error has occurred. [ INVALID_REFRESH_TOKEN ]")
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws exception
+            assertThrows<FirebaseException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows FirebaseAuthException even if its message mentions the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws FirebaseAuthException("ERROR_USER_TOKEN_EXPIRED", "Failed [ timeout ]")
+            assertThrows<FirebaseAuthException> { firebaseAuthManager.getCurrentToken() }
         }
     }
 

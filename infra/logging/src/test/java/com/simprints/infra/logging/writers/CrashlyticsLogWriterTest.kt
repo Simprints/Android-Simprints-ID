@@ -11,6 +11,7 @@ import io.mockk.verify
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.net.SocketException
 
 class CrashlyticsLogWriterTest {
     @Before
@@ -43,6 +44,18 @@ class CrashlyticsLogWriterTest {
         Simber.i("Test Message", null)
 
         verify { crashMock.log("[${Simber.DEFAULT_TAG}] Test Message") }
+    }
+
+    @Test
+    fun `should log exception type on INFO priority`() {
+        val crashMock = mockk<FirebaseCrashlytics>(relaxed = true)
+        val spyCrashReportingTree = spyk(CrashlyticsLogWriter(crashMock))
+
+        Logger.setLogWriters(spyCrashReportingTree)
+        Simber.e("Test Message", SocketException("Connection reset"))
+
+        verify { crashMock.log("[${Simber.DEFAULT_TAG}] Test Message (java.net.SocketException)") }
+        verify(exactly = 0) { crashMock.recordException(any()) }
     }
 
     @Test
