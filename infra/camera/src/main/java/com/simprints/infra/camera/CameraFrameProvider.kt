@@ -25,6 +25,7 @@ import com.simprints.core.ExcludedFromGeneratedTestCoverageReports
 import com.simprints.core.tools.extensions.clone
 import com.simprints.infra.camera.helpers.CameraFocusHelper
 import com.simprints.infra.camera.helpers.FrameEmissionHelper
+import com.simprints.infra.camera.helpers.logHighResCaptureError
 import com.simprints.infra.camera.usecase.FramePreProcessUseCase
 import com.simprints.infra.camera.usecase.NormalizeHighResBitmapToPreviewUseCase
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag
@@ -310,13 +311,13 @@ class CameraFrameProvider @Inject internal constructor(
 
                     override fun onError(exception: ImageCaptureException) {
                         frameEmissionHelper.cancelHighResolutionCapture()
-                        Simber.e("High-res frame capture failed", exception, tag = CrashReportTag.CAMERA)
+                        logHighResCaptureError(exception)
                     }
                 },
             )
         } catch (e: Exception) {
             frameEmissionHelper.cancelHighResolutionCapture()
-            Simber.e("High-res frame capture failed", e, tag = CrashReportTag.CAMERA)
+            logHighResCaptureError(e)
         }
     }
 
