@@ -1,6 +1,13 @@
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.variant.AndroidComponentsExtension
+import com.android.build.api.variant.ScopedArtifacts
 import common.getLibs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.file.Directory
+import org.gradle.api.file.RegularFile
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
@@ -59,7 +66,7 @@ class PipelineJacocoConventionPlugin : Plugin<Project> {
     )
 
     private fun Project.createJacocoTask() {
-        tasks.create("jacocoTestReport", JacocoReport::class.java) {
+        val reportTask = tasks.register("jacocoTestReport", ProjectClassesJacocoReport::class.java) {
             dependsOn(tasks.withType<Test>().matching { it.name.lowercase().contains("debug") })
 
             reports.xml.required.set(true)
@@ -67,22 +74,13 @@ class PipelineJacocoConventionPlugin : Plugin<Project> {
 
             val buildDir = layout.buildDirectory.get().asFile
 
-            val compiledClassPaths = listOf(
-                "tmp/kotlin-classes/debug",
-                "intermediates/javac/debug/classes",
-                "intermediates/asm_instrumented_project_classes/debug",
-                "intermediates/classes/debug",
-                "intermediates/local_classes/debug",
-                "intermediates/project_classes/debug",
-            )
-
-            val classTrees = compiledClassPaths.map { path ->
-                fileTree(buildDir.resolve(path)) {
+            // The variant's final project classes: after bytecode transforms (e.g. Hilt) when there are any,
+            // otherwise straight from the compilers. These are the classes that run in unit tests.
+            classDirectories.setFrom(
+                files(projectClassDirs).asFileTree.matching {
                     exclude(excludedPatterns)
-                }
-            }
-
-            classDirectories.setFrom(files(classTrees))
+                },
+            )
             sourceDirectories.setFrom(
                 files(
                     "${project.projectDir}/src/main/java",
@@ -101,6 +99,19 @@ class PipelineJacocoConventionPlugin : Plugin<Project> {
                 },
             )
         }
+
+        extensions.getByType(AndroidComponentsExtension::class.java).onVariants(
+            extensions.getByType(AndroidComponentsExtension::class.java).selector().withBuildType("debug"),
+        ) { variant ->
+            variant.artifacts
+                .forScope(ScopedArtifacts.Scope.PROJECT)
+                .use(reportTask)
+                .toGet(
+                    ScopedArtifact.CLASSES,
+                    ProjectClassesJacocoReport::projectClassJars,
+                    ProjectClassesJacocoReport::projectClassDirs,
+                )
+        }
     }
 
     private fun Project.configureJacoco() {
@@ -115,4 +126,17 @@ class PipelineJacocoConventionPlugin : Plugin<Project> {
             }
         }
     }
+}
+
+/**
+ * Receives the variant's project classes from AGP, so the report reads the classes that actually ran in tests
+ * (built-in Kotlin, Java and any bytecode transform output) instead of guessing intermediate directories.
+ * Jars are not reported on: they only hold generated or third-party classes.
+ */
+abstract class ProjectClassesJacocoReport : JacocoReport() {
+    @get:Internal
+    abstract val projectClassJars: ListProperty<RegularFile>
+
+    @get:Internal
+    abstract val projectClassDirs: ListProperty<Directory>
 }
