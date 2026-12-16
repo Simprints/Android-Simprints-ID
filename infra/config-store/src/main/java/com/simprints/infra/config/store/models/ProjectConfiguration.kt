@@ -121,6 +121,11 @@ fun ProjectConfiguration.getSdkListForAgeGroup(
         }
     }
 
+    val allowedSdks = when (modality) {
+        Modality.FACE -> face?.allowedSDKs.orEmpty()
+        Modality.FINGERPRINT -> fingerprint?.allowedSDKs.orEmpty()
+    }
+
     return buildList {
         ageGroup?.let { age ->
             when (modality) {
@@ -143,7 +148,7 @@ fun ProjectConfiguration.getSdkListForAgeGroup(
                 }
             }
         }
-    }
+    }.filter { it in allowedSdks } // An SDK block that is not in allowedSDKs must never be used
 }
 
 fun ProjectConfiguration.getModalitySdkConfig(bioSdk: ModalitySdkType): ModalitySdkConfiguration? = when (bioSdk) {

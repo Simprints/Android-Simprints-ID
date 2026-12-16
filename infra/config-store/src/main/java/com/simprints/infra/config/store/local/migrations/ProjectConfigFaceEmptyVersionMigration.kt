@@ -11,8 +11,10 @@ class ProjectConfigFaceEmptyVersionMigration @Inject constructor() : DataMigrati
         Simber.i("Migration of project configuration face bio sdk empty version is done", tag = MIGRATION)
     }
 
+    // Only a configured RankOne block needs a version. Without the hasRankOne() check, a SimFace-only
+    // configuration would get a RankOne block added, and the app would then treat RankOne as configured.
     override suspend fun shouldMigrate(currentData: ProtoProjectConfiguration) = with(currentData) {
-        hasFace() && face.rankOne.version.isEmpty()
+        hasFace() && face.hasRankOne() && face.rankOne.version.isEmpty()
     }
 
     override suspend fun migrate(currentData: ProtoProjectConfiguration): ProtoProjectConfiguration {
