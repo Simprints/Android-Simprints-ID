@@ -198,10 +198,10 @@ internal class FirebaseAuthManager @Inject constructor(
     private fun Exception.internalErrorNetworkReason(): String? {
         if (this !is FirebaseException || this is FirebaseAuthException) return null
         val reason = message
-            ?.substringAfter('[', missingDelimiterValue = "")
-            ?.substringBefore(']')
-            ?.trim()
-            ?: return null
+            .orEmpty()
+            .substringAfter('[', missingDelimiterValue = "")
+            .substringBefore(']')
+            .trim()
         return reason.takeIf { NETWORK_ERROR_REASONS.any { reason.contains(it, ignoreCase = true) } }
     }
 

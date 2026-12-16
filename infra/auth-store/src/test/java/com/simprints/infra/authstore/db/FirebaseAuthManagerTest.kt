@@ -179,6 +179,24 @@ class FirebaseAuthManagerTest {
     }
 
     @Test
+    fun `getCurrentToken rethrows a non-Firebase exception even if its message mentions the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws IllegalStateException("Failed [ Connection reset ]")
+            assertThrows<IllegalStateException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows an internal Firebase error without a reason`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws FirebaseException("An internal error has occurred.")
+            assertThrows<FirebaseException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
     fun `getCurrentToken rethrows FirebaseAuthException even if its message mentions the network`() {
         runTest(UnconfinedTestDispatcher()) {
             every { firebaseAuth.currentUser } returns firebaseUser
