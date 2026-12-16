@@ -182,24 +182,22 @@ object Simber {
     // Some exceptions do not provide any value when logged into crashlytics,
     // e.g. issues due to bad network or coroutine cancellation.
     // The whole cause chain is checked, since such exceptions are often wrapped more than once.
-    private fun shouldSkipThrowableReporting(t: Throwable): Boolean = generateSequence(t) { it.cause?.takeIf { cause -> cause !== it } }
-        .take(MAX_CAUSE_DEPTH)
-        .any(::isSkippableException)
-
-    private fun isSkippableException(it: Throwable) = when (it) {
+    private fun shouldSkipThrowableReporting(t: Throwable): Boolean {
+        val chain = generateSequence(t) { it.cause?.takeIf { cause -> cause !== it } }
+            .take(MAX_CAUSE_DEPTH)
+            .toList()
         // Certificate problems point to a real misconfiguration, not a flaky connection
-        is SSLPeerUnverifiedException -> false
-        is SocketException, // includes connection reset/abort, ConnectException and NoRouteToHostException
-        is InterruptedIOException, // includes SocketTimeoutException
-        is UnknownHostException,
-        is ProtocolException, // e.g. "unexpected end of stream"
-        is SSLException, // includes SSLHandshakeException and SSLProtocolException
-        is FirebaseNetworkException,
-        is CancellationException,
-        -> true
-
-        else -> false
+        if (chain.any { it is SSLPeerUnverifiedException }) return false
+        return chain.any(::isSkippableException)
     }
+
+    private fun isSkippableException(it: Throwable) = it is SocketException || // includes connection reset/abort, ConnectException
+        it is InterruptedIOException || // includes SocketTimeoutException
+        it is UnknownHostException ||
+        it is ProtocolException || // e.g. "unexpected end of stream"
+        it is SSLException || // includes SSLHandshakeException and SSLProtocolException
+        it is FirebaseNetworkException ||
+        it is CancellationException
 
     // companion object {
     const val DEFAULT_TAG = "Simber"

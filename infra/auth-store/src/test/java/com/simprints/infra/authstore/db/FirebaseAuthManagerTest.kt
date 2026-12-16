@@ -28,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.management.ManagementFactory
+import java.net.SocketException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -158,7 +159,11 @@ class FirebaseAuthManagerTest {
                 "An internal error has occurred. [ Connection reset ]",
             ).map(::FirebaseException).forEach { exception ->
                 every { firebaseUser.getIdToken(any()) } throws exception
-                assertThrows<NetworkConnectionException> { firebaseAuthManager.getCurrentToken() }
+                val thrown = assertThrows<NetworkConnectionException> { firebaseAuthManager.getCurrentToken() }
+
+                // The socket failure sits between the two, so Simber skips the transformed exception wherever it is logged
+                assertThat(thrown.cause).isInstanceOf(SocketException::class.java)
+                assertThat(thrown.cause?.cause).isSameInstanceAs(exception)
             }
         }
     }

@@ -22,6 +22,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.net.SocketException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -78,12 +79,9 @@ internal class FirebaseAuthManager @Inject constructor(
             }
             tokenTask?.await()
         } catch (ex: Exception) {
-            if (ex.isInternalErrorCausedByNetwork()) {
-                Simber.i("Failed to get access token", ex, tag = LOGIN)
-            } else {
-                Simber.e("Failed to get access token", ex, tag = LOGIN)
-            }
-            throw transformFirebaseExceptionIfNeeded(ex)
+            val transformed = transformFirebaseExceptionIfNeeded(ex)
+            Simber.e("Failed to get access token", transformed, tag = LOGIN)
+            throw transformed
         }
 
         result
@@ -186,18 +184,25 @@ internal class FirebaseAuthManager @Inject constructor(
         getCoreFirebaseApp()
     }
 
-    private fun transformFirebaseExceptionIfNeeded(e: Exception): Exception = when {
+    private fun transformFirebaseExceptionIfNeeded(e: Exception): Exception {
         // Rethrow as NetworkConnectionException so we handle it properly as connectivity issue
-        e is FirebaseNetworkException || e is ApiException || e.isInternalErrorCausedByNetwork() -> NetworkConnectionException(cause = e)
-        else -> e
+        if (e is FirebaseNetworkException || e is ApiException) return NetworkConnectionException(cause = e)
+
+        // Firebase Auth reports some connection failures as a generic internal error without a cause,
+        // e.g. "An internal error has occurred. [ Software caused connection abort ]".
+        // Restore the socket failure as the cause, so it is handled (and logged) like any other network failure.
+        val networkReason = e.internalErrorNetworkReason() ?: return e
+        return NetworkConnectionException(cause = SocketException(networkReason).apply { initCause(e) })
     }
 
-    // Firebase Auth reports some connection failures as a generic internal error without a cause,
-    // e.g. "An internal error has occurred. [ Software caused connection abort ]"
-    private fun Exception.isInternalErrorCausedByNetwork(): Boolean {
-        if (this !is FirebaseException || this is FirebaseAuthException) return false
-        val reason = message?.substringAfter('[', missingDelimiterValue = "")?.substringBefore(']') ?: return false
-        return NETWORK_ERROR_REASONS.any { reason.contains(it, ignoreCase = true) }
+    private fun Exception.internalErrorNetworkReason(): String? {
+        if (this !is FirebaseException || this is FirebaseAuthException) return null
+        val reason = message
+            ?.substringAfter('[', missingDelimiterValue = "")
+            ?.substringBefore(']')
+            ?.trim()
+            ?: return null
+        return reason.takeIf { NETWORK_ERROR_REASONS.any { reason.contains(it, ignoreCase = true) } }
     }
 
     companion object {

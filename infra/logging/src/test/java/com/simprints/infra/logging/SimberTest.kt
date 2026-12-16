@@ -3,6 +3,7 @@ package com.simprints.infra.logging
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.LoggerConfig
 import co.touchlab.kermit.Severity
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.simprints.infra.logging.Simber.USER_PROPERTY_TAG
 import io.mockk.*
@@ -133,6 +134,25 @@ class SimberTest {
     fun `reports certificate verification failures`() {
         Simber.e("test", RuntimeException(SSLPeerUnverifiedException("Stub")))
         verify(exactly = 1) { Logger.processLog(Severity.Error, any<String>(), any<Throwable>(), "test") }
+    }
+
+    @Test
+    fun `reports certificate verification failures wrapped in a skippable exception`() {
+        Simber.e("test", SSLException("Stub", SSLPeerUnverifiedException("Stub")))
+        Simber.e("test", SocketException("Stub").apply { initCause(SSLPeerUnverifiedException("Stub")) })
+        verify(exactly = 2) { Logger.processLog(Severity.Error, any<String>(), any<Throwable>(), "test") }
+    }
+
+    @Test
+    fun `skips crash reporting for a Firebase internal error transformed into a network failure`() {
+        val firebaseError = FirebaseException("An internal error has occurred. [ Software caused connection abort ]")
+        val transformed = RuntimeException(
+            "NetworkConnectionException",
+            SocketException("Software caused connection abort").apply { initCause(firebaseError) },
+        )
+
+        Simber.e("test", transformed)
+        verify(exactly = 0) { Logger.processLog(Severity.Error, any<String>(), any<Throwable>(), "test") }
     }
 
     @Test
