@@ -9,4 +9,5 @@ data class Frame(
     val targetBounds: Rect,
     val previewBounds: Rect,
     val isInjected: Boolean = false,
+    val isHighResolution: Boolean = false,
 )

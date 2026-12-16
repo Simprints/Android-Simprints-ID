@@ -31,7 +31,6 @@ import com.simprints.core.tools.extensions.permissionFromResult
 import com.simprints.feature.externalcredential.R
 import com.simprints.feature.externalcredential.databinding.FragmentExternalCredentialScanOcrBinding
 import com.simprints.feature.externalcredential.screens.controller.ExternalCredentialViewModel
-import com.simprints.feature.externalcredential.screens.scanocr.model.OcrConfig
 import com.simprints.feature.externalcredential.screens.scanocr.usecase.GetBoundsRelativeToParentUseCase
 import com.simprints.feature.externalcredential.screens.search.model.ScannedCredentialResult
 import com.simprints.infra.camera.CameraFrameProvider
@@ -46,7 +45,6 @@ import com.simprints.infra.uibase.view.fadeOut
 import com.simprints.infra.uibase.viewbinding.viewBinding
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -153,10 +151,9 @@ internal class ExternalCredentialScanOcrFragment : Fragment(R.layout.fragment_ex
     }
 
     private fun initializeFragment() = viewLifecycleOwner.lifecycleScope.launch {
-        val ocrConfig = viewModel.ocrConfig.first()
         cameraInitLock.withLock {
             if (!cameraFrameProvider.isInitialised()) {
-                initCamera(ocrConfig)
+                initCamera()
             }
         }
     }
@@ -172,6 +169,7 @@ internal class ExternalCredentialScanOcrFragment : Fragment(R.layout.fragment_ex
         }
 
         viewModel.scanOcrStateLiveData.observe(viewLifecycleOwner) { state ->
+            updateCameraResolution(state)
             when (state) {
                 ScanOcrState.NotScanning -> renderInitialState()
                 is ScanOcrState.ScanningInProgress -> renderProgress(state)
@@ -184,7 +182,12 @@ internal class ExternalCredentialScanOcrFragment : Fragment(R.layout.fragment_ex
         }
     }
 
-    private suspend fun initCamera(ocrConfig: OcrConfig) {
+    private fun updateCameraResolution(state: ScanOcrState) {
+        val useHighResolution = state is ScanOcrState.ScanningInProgress && state.useHighResolution
+        cameraFrameProvider.setHighResolutionEnabled(useHighResolution)
+    }
+
+    private suspend fun initCamera() {
         if (cameraFrameProvider.isInitialised()) {
             return
         }
@@ -200,7 +203,6 @@ internal class ExternalCredentialScanOcrFragment : Fragment(R.layout.fragment_ex
             lifecycleOwner = viewLifecycleOwner,
             cameraPreviewView = binding.preview,
             target = targetRect,
-            highResolution = ocrConfig.useHighRes,
         ) {
             Simber.e("Camera binding failed in OCR", it, MULTI_FACTOR_ID)
         }

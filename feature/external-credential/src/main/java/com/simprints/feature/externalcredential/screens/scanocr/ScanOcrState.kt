@@ -9,6 +9,7 @@ internal sealed class ScanOcrState {
 
     data class ScanningInProgress(
         val maxScansRequired: Int,
+        val useHighResolution: Boolean,
     ) : ScanOcrState()
 
     data object ScansProcessing : ScanOcrState()
