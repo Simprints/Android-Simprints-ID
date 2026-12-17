@@ -4,9 +4,11 @@ import android.content.Context
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.initialize
 import com.simprints.core.DispatcherIO
 import com.simprints.infra.authstore.domain.JwtTokenHelper.Companion.extractTokenPayloadAsJson
@@ -20,6 +22,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.net.SocketException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -76,8 +79,9 @@ internal class FirebaseAuthManager @Inject constructor(
             }
             tokenTask?.await()
         } catch (ex: Exception) {
-            Simber.e("Failed to get access token", ex, tag = LOGIN)
-            throw transformFirebaseExceptionIfNeeded(ex)
+            val transformed = transformFirebaseExceptionIfNeeded(ex)
+            Simber.e("Failed to get access token", transformed, tag = LOGIN)
+            throw transformed
         }
 
         result
@@ -180,14 +184,42 @@ internal class FirebaseAuthManager @Inject constructor(
         getCoreFirebaseApp()
     }
 
-    private fun transformFirebaseExceptionIfNeeded(e: Exception): Exception = when (e) {
+    private fun transformFirebaseExceptionIfNeeded(e: Exception): Exception {
         // Rethrow as NetworkConnectionException so we handle it properly as connectivity issue
-        is FirebaseNetworkException, is ApiException -> NetworkConnectionException(cause = e)
-        else -> e
+        if (e is FirebaseNetworkException || e is ApiException) return NetworkConnectionException(cause = e)
+
+        // Firebase Auth reports some connection failures as a generic internal error without a cause,
+        // e.g. "An internal error has occurred. [ Software caused connection abort ]".
+        // Restore the socket failure as the cause, so it is handled (and logged) like any other network failure.
+        val networkReason = e.internalErrorNetworkReason() ?: return e
+        return NetworkConnectionException(cause = SocketException(networkReason).apply { initCause(e) })
+    }
+
+    private fun Exception.internalErrorNetworkReason(): String? {
+        if (this !is FirebaseException || this is FirebaseAuthException) return null
+        val reason = message
+            .orEmpty()
+            .substringAfter('[', missingDelimiterValue = "")
+            .substringBefore(']')
+            .trim()
+        return reason.takeIf { NETWORK_ERROR_REASONS.any { reason.contains(it, ignoreCase = true) } }
     }
 
     companion object {
         private const val TOKEN_PROJECT_ID_CLAIM = "projectId"
         private const val CORE_BACKEND_PROJECT = "coreBackendFirebaseProject"
+        private val NETWORK_ERROR_REASONS = listOf(
+            "connection abort",
+            "connection reset",
+            "connection refused",
+            "connection closed",
+            "unexpected end of stream",
+            "broken pipe",
+            "timeout",
+            "timed out",
+            "failed to connect",
+            "unable to resolve host",
+            "network is unreachable",
+        )
     }
 }

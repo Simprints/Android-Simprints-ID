@@ -32,7 +32,8 @@ internal class CrashlyticsLogWriter(
         val message = messageStringFormatter.formatMessage(severity, Tag(tag), Message(message))
 
         if (severity == Severity.Info) {
-            crashlytics.log(message)
+            // Exceptions skipped from crash reporting are logged as info, so keep their type in the log
+            crashlytics.log(if (throwable != null) "$message (${throwable.javaClass.name})" else message)
         }
 
         if (severity == Severity.Warn || severity == Severity.Error) {

@@ -8,9 +8,11 @@ import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.initialize
@@ -26,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.management.ManagementFactory
+import java.net.SocketException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -143,6 +146,62 @@ class FirebaseAuthManagerTest {
             every { firebaseAuth.currentUser } returns firebaseUser
             every { firebaseUser.getIdToken(any()) } throws ApiException(Status.RESULT_TIMEOUT)
             assertThrows<NetworkConnectionException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken throws NetworkConnectionException if Firebase throws an internal error caused by the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            listOf(
+                "An internal error has occurred. [ Software caused connection abort ]",
+                "An internal error has occurred. [ unexpected end of stream on com.android.okhttp.Address@9b48277f ]",
+                "An internal error has occurred. [ Connection reset ]",
+            ).map(::FirebaseException).forEach { exception ->
+                every { firebaseUser.getIdToken(any()) } throws exception
+                val thrown = assertThrows<NetworkConnectionException> { firebaseAuthManager.getCurrentToken() }
+
+                // The socket failure sits between the two, so Simber skips the transformed exception wherever it is logged
+                assertThat(thrown.cause).isInstanceOf(SocketException::class.java)
+                assertThat(thrown.cause?.cause).isSameInstanceAs(exception)
+            }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows an internal Firebase error that is not caused by the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            val exception = FirebaseException("An internal error has occurred. [ INVALID_REFRESH_TOKEN ]")
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws exception
+            assertThrows<FirebaseException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows a non-Firebase exception even if its message mentions the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws IllegalStateException("Failed [ Connection reset ]")
+            assertThrows<IllegalStateException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows an internal Firebase error without a reason`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws FirebaseException("An internal error has occurred.")
+            assertThrows<FirebaseException> { firebaseAuthManager.getCurrentToken() }
+        }
+    }
+
+    @Test
+    fun `getCurrentToken rethrows FirebaseAuthException even if its message mentions the network`() {
+        runTest(UnconfinedTestDispatcher()) {
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.getIdToken(any()) } throws FirebaseAuthException("ERROR_USER_TOKEN_EXPIRED", "Failed [ timeout ]")
+            assertThrows<FirebaseAuthException> { firebaseAuthManager.getCurrentToken() }
         }
     }
 
