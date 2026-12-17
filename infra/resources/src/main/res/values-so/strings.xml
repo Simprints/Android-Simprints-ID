@@ -3,8 +3,8 @@
 
     <!-- Alert -->
     <string name="alert_title_fallback">Digniin</string>
-    <string name="alert_button_close">Xir</string>
-    <string name="alert_export_data">Koobiyee faahfaahinta</string>
+    <string name="alert_button_close">Xidh</string>
+    <string name="alert_export_data">Faafaahinta Koobigaree</string>
     <string name="alert_export_copied">Xogta waa la koobiyeeyay</string>
 
     <!-- Consent -->
@@ -14,10 +14,10 @@
     <string name="consent_id_verify">Waxaan jeclaan lahaa inaan %2$s si aan u helo diiwaannadaada %1$s.</string>
     <string name="consent_share_data_no">Simprints, oo ah hay\'ad aan macaash doon ahayn oo fadhigeedu yahay UK, waxay heli doontaa %1$s ee aad leedahay iyo goobta aad hadda joogto.</string>
     <string name="consent_share_data_yes">%1$s iyo Simprints, oo ah hay\'ad aan macaash doon ahayn oo fadhigeedu yahay UK, waxay heli doonaan %2$s ee aad leedahay iyo goobta aad hadda joogto.</string>
-    <string name="consent_collect_yes">Simprints waxay sidoo kale xogta u isticmaali doontaa ujeeddooyin cilmi-baaris.</string>
+    <string name="consent_collect_yes">Hayada Simprints waxay sidoo kale xogta u isticmaali doontaa cilmi-baaris.</string>
     <string name="consent_privacy_rights">Haddii aad aqbasho, waxaad ka noqon kartaa oggolaanshahaaga wakhti kasta, waxaadna codsan kartaa in xogtaada la tirtiro.</string>
     <string name="consent_confirmation">Ma ii oggolaanaysaa inaan %1$s? Fadlan dheh \"Waan aqbalay\", \"Waan diiday\", ama \"Su\'aalo ayaan qabaa.\"</string>
-    <string name="consent_parental_title">Oggolaanshaha Waalidka</string>
+    <string name="consent_parental_title">Ogolaanshaha Waalidka</string>
     <string name="consent_parental_enrol_only">Waxaan jeclaan lahaa inaan %2$s si aan ilmahaaga ugu diiwaangeliyo %1$s.</string>
     <string name="consent_parental_enrol">Waxaan jeclaan lahaa inaan %2$s si aan ilmahaaga ugu diiwaangeliyo %1$s oo aan mustaqbalka u aqoonsado.</string>
     <string name="consent_parental_id_verify">Waxaan jeclaan lahaa inaan %2$s si aan u helo diiwaannada ilmahaaga ee %1$s.</string>
@@ -29,55 +29,55 @@
     <string name="consent_biometric_general_face">sawiro ka qaado wejigaaga</string>
     <string name="consent_biometrics_access_fingerprint">macluumaadka raadadka faraha</string>
     <string name="consent_biometrics_access_face">sawirrada</string>
-    <string name="consent_credentials_general">iskaan gareeyo dukumentiga aqoonsigaaga qaranka ama aqoonsiyo kale oo dibadda ah iyo lambar(rada) gaarka ah ee ay leeyihiin</string>
+    <string name="consent_credentials_general">iskaan garee Aqoonsigaaga Qaran ama aqoonsiyo kale oo dibadda oo kuu gaarka ah</string>
     <string name="consent_credentials_access">faahfaahinta aqoonsiga qaranka</string>
-    <string name="consent_credentials_your_id">qaado macluumaadka aqoonsigaaga qaranka ama aqoonsi kale oo dibadda ah</string>
-    <string name="consent_biometrics_access_fingerprint_face">macluumaadka raadadka faraha, sawirrada</string>
-    <string name="consent_biometrics_parental_fingerprint">isticmaalo raadadka faraha ilmahaaga</string>
-    <string name="consent_biometrics_parental_face">sawiro ka qaado wejiga ilmahaaga</string>
-    <string name="consent_credentials_parental_general">iskaan gareeyo dukumentiga aqoonsiga qaranka ee ilmahaaga ama aqoonsiyo kale oo dibadda ah iyo lambar(rada) gaarka ah ee ay leeyihiin</string>
+    <string name="consent_credentials_your_id">siwiro Aqoonsigaaga Qaran ama aqoonsiyo kale oo dibadda oo kuu gaarka ah</string>
+    <string name="consent_biometrics_access_fingerprint_face">Sawirrada macluumaadka raadadka faraha</string>
+    <string name="consent_biometrics_parental_fingerprint">Isticmaal raadadka faraha ee ilmahaaga</string>
+    <string name="consent_biometrics_parental_face">ka qaado siwiro wajiga ilmahaaga</string>
+    <string name="consent_credentials_parental_general">Iskaan garee Aqoonsigaaga Qaran ama aqoonsiyo kale oo dibadda oo kuu gaarka ah</string>
     <string name="consent_credentials_parental_access">faahfaahinta aqoonsiga qaranka ee ilmaha</string>
-    <string name="consent_credentials_parental_your_id">qaado macluumaadka aqoonsiga qaranka ee ilmahaaga ama aqoonsi kale oo dibadda ah</string>
+    <string name="consent_credentials_parental_your_id">siwiro Aqoonsigaaga Qaran ama aqoonsiyo kale oo dibadda oo kuu gaarka ah</string>
     <string name="consent_biometric_concat_modalities">iyo</string>
     <string name="consent_decline_button">Diid</string>
     <string name="consent_accept_button">Aqbal</string>
-    <string name="consent_privacy_notice_button">Ogeysiiska Asturnaanta</string>
-    <string name="consent_privacy_notice_title">Ogeysiiska Asturnaanta</string>
-    <string name="consent_privacy_notice_download_button">Soo deji Ogeysiiska Asturnaanta</string>
-    <string name="consent_privacy_notice_downloading">Ogeysiiska Asturnaanta waa la soo dejinayaa</string>
-    <string name="consent_privacy_notice_failed_to_download">Lama soo dejin karin ogeysiiska asturnaanta.</string>
+    <string name="consent_privacy_notice_button">Ogeysiiska Qarsoodiga</string>
+    <string name="consent_privacy_notice_title">Ogeysiiska Qarsoodiga</string>
+    <string name="consent_privacy_notice_download_button">Lasoo dag Ogeysiiska Qarsoodiga</string>
+    <string name="consent_privacy_notice_downloading">Waa Lasoo dajinayaa Ogeysiiska Qarsoodiga</string>
+    <string name="consent_privacy_notice_failed_to_download">Lama soo dajinin Ogeysiiska Qarsoodiga</string>
 
     <!-- Enrol last -->
-    <string name="enrol_last_biometrics_success">Diiwaangelin guulaysatay</string>
+    <string name="enrol_last_biometrics_success">Waa lagu guuleystay diwaangalinta</string>
     <string name="enrol_last_biometrics_alert_title">Lama kaydin karo</string>
     <string name="enrol_last_biometrics_alert_message">1. Diiwaanka %1$s lama kaydin karin \n 2. Taabo xir</string>
     <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Diiwaanka %1$s lama kaydin karin maadaama uu la mid yahay diiwaan jira \n 2. Taabo xir</string>
-    <string name="enrol_last_biometrics_alert_message_face_param">Weji</string>
-    <string name="enrol_last_biometrics_alert_message_fingerprint_param">Raad far</string>
-    <string name="enrol_last_biometrics_alert_message_all_param">Weji/Raad far</string>
+    <string name="enrol_last_biometrics_alert_message_face_param">Waji</string>
+    <string name="enrol_last_biometrics_alert_message_fingerprint_param">Sawirka Farta</string>
+    <string name="enrol_last_biometrics_alert_message_all_param">Sawirka farta ama Wajiga</string>
 
     <!-- Exit form -->
-    <string name="exit_form_title">Maxaad uga boodday bayoometrigga?</string>
+    <string name="exit_form_title">Maxaad sawir qaadista oga booday?</string>
     <string name="exit_form_other_reason_hint">Macluumaad Dheeraad ah</string>
-    <string name="exit_form_continue_button">Qaado bayoometrigga</string>
-    <string name="exit_form_submit_button">Gudbi</string>
-    <string name="exit_form_select_option_submit_warning">Fadlan dooro hal doorasho oo gudbi</string>
-    <string name="exit_form_submit_warning">Fadlan gudbi foomka</string>
-    <string name="exit_form_reason_religious_concerns">Walaac diimeed</string>
+    <string name="exit_form_continue_button">Qaad Sawirka Bayoometriga</string>
+    <string name="exit_form_submit_button">Dir</string>
+    <string name="exit_form_select_option_submit_warning">Fadlan dooro ficilka</string>
+    <string name="exit_form_submit_warning">Fadlan Dir Foomka</string>
+    <string name="exit_form_reason_religious_concerns">Walwal la xidhiidha diinta</string>
     <string name="exit_form_reason_data_concerns">Ma doonayo inuu xog bixiyo</string>
-    <string name="exit_form_reason_does_not_have_permission">Ma haysto oggolaansho</string>
-    <string name="exit_form_reason_app_not_working">Abku ma shaqaynayo</string>
+    <string name="exit_form_reason_does_not_have_permission">Ogolaansho ma haysto</string>
+    <string name="exit_form_reason_app_not_working">App-ku Ma shaqaynayo</string>
     <string name="exit_form_reason_scanner_not_working">Iskaanku ma shaqaynayo</string>
     <string name="exit_form_reason_person_not_present">Qofku ma joogo</string>
     <string name="exit_form_reason_too_young">Aad buu u yar yahay</string>
-    <string name="exit_form_reason_wrong_age_group_selected">Koox da\' khaldan ayaa la doortay</string>
-    <string name="exit_form_reason_uncooperative_child">Ilmo aan wada shaqaynayn</string>
+    <string name="exit_form_reason_wrong_age_group_selected">Da\' khaldan ayaa la doortay</string>
+    <string name="exit_form_reason_uncooperative_child">Ilmo aan waxbo loo qaban</string>
     <string name="exit_form_reason_other">Kale</string>
 
     <!-- Fetch subject -->
     <string name="fetch_subject_checking_person">Qofka ayaa laga hubinayaa kaydka xogta</string>
     <string name="fetch_subject_guid_not_found_alert_title">Qofka lama helin</string>
-    <string name="fetch_subject_guid_not_found_online_message">Qofka loo doortay xaqiijinta kuma jiro kaydka xogta</string>
+    <string name="fetch_subject_guid_not_found_online_message">Qofka loo doortay in la hubiyo kuma jiro kaydka xogta</string>
     <string name="fetch_subject_guid_not_found_offline_message">Qofka lama helin, fadlan hubi inaad ku xiran tahay internetka oo isku day mar kale</string>
     <string name="fetch_subject_try_again_button">Isku day mar kale</string>
 
@@ -87,19 +87,19 @@
     <string name="login_user_id_hint">Aqoonsiga Isticmaalaha</string>
     <string name="login_scan_qr_button">Iskaan QR</string>
     <string name="login_log_in_button">Gal</string>
-    <string name="login_qr_code_scanning_problem_error">Dhibaato ayaa dhacday markii la iskaanayay koodka QR</string>
-    <string name="login_qr_code_scanning_camera_permission_error">Koodka QR lama iskaan karo oggolaanshaha kamarada la\'aantiis</string>
+    <string name="login_qr_code_scanning_problem_error">Markii la iskaan gareenayay Koodhka QR dhibaato ayaa dhacday</string>
+    <string name="login_qr_code_scanning_camera_permission_error">Lama iskaan gareenkaro QR koodhka iyadoon ogolaansho laga helin icsticmaalka kaamirada</string>
     <string name="login_qr_code_scanning_camera_unavailable_error">Dhibaato ayaa dhacday markii la isku dayay in kamarada la isticmaalo, fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="login_invalid_qr_code_error">Koodka QR ee la iskaanay ma ansaxsana.</string>
+    <string name="login_invalid_qr_code_error">Ma saxsana QR koodhka la iskaan gareeyay</string>
     <string name="login_missing_credentials_error">Xogta galitaanka ayaa maqan. Fadlan hubi Aqoonsiga Isticmaalaha, Aqoonsiga Mashruuca, iyo furaha, oo isku day mar kale.</string>
-    <string name="login_invalid_credentials_error">Khalad galitaan. Fadlan hubi xogta galitaanka mashruuca iyo in mashruucu firfircoon yahay.</string>
+    <string name="login_invalid_credentials_error">Galitaanka waa khalad. Fadlan hubi xogta galitaanka mashruuca iyo in mashruucu firfircoon yahay.</string>
     <string name="login_project_id_intent_mismatch_error">Aqoonsiga Mashruuca wuu ka duwan yahay kan lagu soo diray intent-ka. Fadlan la xiriir maamulaha nidaamkaaga.</string>
     <string name="login_no_network_error">Hadda internet kuma xirnid. Fadlan hubi xiriirkaaga internetka.</string>
-    <string name="login_integrity_service_down_error">Dhibaato ayaa dhacday markii lala xiriirayay Integrity Service. Fadlan isku day mar dambe.</string>
-    <string name="login_server_error">Dhibaato ayaa dhacday markii lala xiriirayay server-ka. Fadlan isku day mar dambe.</string>
-    <string name="login_change_url">Beddel URL-ka backend-ka</string>
+    <string name="login_integrity_service_down_error">Dhibaato ayaa dhacday iyadoo la isku dayayo in lala xidhiidho Adeegga Daacadnimada. Fadlan isku day mar kale.</string>
+    <string name="login_server_error">Dhibaato ayaa dhacday iyadoo la isku dayayo in lala xidhiidho server-ka. Fadlan isku day mar kale.</string>
+    <string name="login_change_url">Baddel URL-ka ee dhinaca dambe</string>
     <string name="login_change_url_save">Kaydi</string>
-    <string name="login_change_url_reset">Isticmaal kan caadiga ah</string>
+    <string name="login_change_url_reset">Isticmaal hab caadi ah</string>
     <string name="login_change_url_cancel">Jooji</string>
 
     <!-- Matcher -->
@@ -111,8 +111,8 @@
         <item quantity="other">Waxaa la barbardhigay %d musharax.</item>
     </plurals>
     <plurals name="matcher_returned_results">
-        <item quantity="one">Waxaa la soo celiyay %d natiijo.</item>
-        <item quantity="other">Waxaa la soo celiyay %d natiijo.</item>
+        <item quantity="one">Waa la soo celiyay natiijada %d</item>
+        <item quantity="other">Waa la soo celiyay natiijada %d</item>
     </plurals>
     <plurals name="matcher_tier1or2_matches">
         <item quantity="one">%d isku-eg aad u wanaagsan</item>
@@ -126,13 +126,13 @@
         <item quantity="one">%d isku-eg</item>
         <item quantity="other">%d isku-eg</item>
     </plurals>
-    <string name="matcher_missing_access_permission">Oggolaansho ayaa loo baahan yahay si loo helo xogta uu bixiyay abka Data Collector</string>
+    <string name="matcher_missing_access_permission">Oggolaansho ayaa loo baahan yahay si loo helo xogta uu bixiyay app-ka uruuriyaha xogta</string>
     <string name="matcher_grant_permission_action">Bixi oggolaansho</string>
 
     <!-- Orchestrator -->
     <string name="orchestrator_generic_error_title">Khalad ayaa dhacay</string>
-    <string name="orchestrator_configuration_error_title">Khalad Habaynta</string>
-    <string name="orchestrator_project_id_error_message">Khalad habayn ayaa dhacay (Aqoonsi Mashruuc oo kala duwan), fadlan ka bax shaashadda hore ama la xiriir maamulaha nidaamkaaga</string>
+    <string name="orchestrator_configuration_error_title">Hagaajinta Khaladka</string>
+    <string name="orchestrator_project_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Kala duwanaanshaha Aqoonsi Mashruuca), fadlan ka bax shaashadda hore ama la xidhiidh maamulaha nidaamkaaga</string>
     <string name="orchestrator_unexpected_error_message">Fadlan isku day mar kale, haddii Simprints aanu shaqaynna la xiriir maamulaha nidaamkaaga</string>
     <string name="orchestrator_outdated_google_play_services_alert_title">\"Google Play Services\" waa duugoobay</string>
     <string name="orchestrator_outdated_google_play_services_alert_message">Nooca \"Google Play Services\" ee ku rakiban qalabkan ayaa ka duugsan kan uu SID u baahan yahay</string>
@@ -140,20 +140,20 @@
     <string name="orchestrator_missing_google_play_services_alert_message">\"Google Play Services\" kuma rakibna qalabkan.</string>
     <string name="orchestrator_missing_or_outdated_google_play_store_app_alert_title">\"Google Play Store app\" waa maqan yahay ama waa duugoobay</string>
     <string name="orchestrator_missing_or_outdated_google_play_store_app_alert_message">\"Google Play Store app\" ma rakibna ama lama cusboonaysiin.</string>
-    <string name="orchestrator_project_ending_title">Mashruucu hadda wuu dhammaanayaa</string>
+    <string name="orchestrator_project_ending_title">Hada mashruuca waa gabo-gabo</string>
     <string name="orchestrator_project_ending_body">Fadhiga lama bilaabi karo sababtoo ah mashruucu hadda wuu dhammaanayaa. Fadlan la xiriir kormeerahaaga si aad u hesho macluumaad dheeraad ah</string>
-    <string name="orchestrator_project_paused_title">Mashruuca hadda waa la hakiyay</string>
+    <string name="orchestrator_project_paused_title">Hada mashruuca waa la hakiyay</string>
     <string name="orchestrator_project_paused_body">Fadhiga lama bilaabi karo sababtoo ah mashruuca hadda waa la hakiyay. Fadlan la xiriir kormeerahaaga si aad u hesho macluumaad dheeraad ah</string>
-    <string name="orchestrator_invalid_project_id_error_message">Khalad habayn ayaa dhacay (Aqoonsiga Mashruuca oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_invalid_selected_id_error_message">Khalad habayn ayaa dhacay (Aqoonsiga la doortay oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_invalid_session_id_error_message">Khalad habayn ayaa dhacay (Aqoonsiga fadhiga oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orcehstrator_invalid_action_error_message">Khalad habayn ayaa dhacay (ficilka intent oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_invalid_metadata_error_message">Khalad habayn ayaa dhacay (metadata aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_invalid_user_id_error_message">Khalad habayn ayaa dhacay (Aqoonsiga isticmaalaha oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_invalid_module_id_error_message">Khalad habayn ayaa dhacay (Aqoonsiga moduulka oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_invalid_verify_id_error_message">Khalad habayn ayaa dhacay (GUID-ka xaqiijinta oo aan sax ahayn), fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="orchestrator_rooted_device_error_title">Qalab rooted ah ayaa la ogaaday</string>
-    <string name="orcehstrator_rooted_device_error_message">1. La xiriir kormeerahaaga - qalab rooted ah ayaa la ogaaday\n2. Taabo Xir</string>
+    <string name="orchestrator_invalid_project_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Aqoonsiga Mashruuca oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_invalid_selected_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Aqoonsiga la doortay oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_invalid_session_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Aqoonsiga fadhiga oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orcehstrator_invalid_action_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (ficil ujeeddo oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_invalid_metadata_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (metadata aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_invalid_user_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Aqoonsiga isticmaalaha oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_invalid_module_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Aqoonsiga moduulka oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_invalid_verify_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (GUID-ka xaqiijinta oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
+    <string name="orchestrator_rooted_device_error_title">Qalab xididaysan ayaa la ogaaday</string>
+    <string name="orcehstrator_rooted_device_error_message">1. La xiriir kormeerahaaga - Qalab xididaysan ayaa la ogaaday\n2. Taabo Xir</string>
 
     <!-- Select subject -->
     <string name="select_subject_confirmation_sent">Xaqiijinta waa la diray</string>
@@ -163,10 +163,10 @@
     <string name="configuration_started">Habaynta hababka bayoometrigga</string>
     <string name="configuration_downloading">Soo dejinta faylasha lagama maarmaanka ah</string>
     <string name="configuration_backend_maintenance_title">Qaabka dayactirka</string>
-    <string name="configuration_backend_maintenance_message">Nidaamku hadda wuu xiran yahay dayactir awgeed. Fadlan isku day mar dambe.</string>
+    <string name="configuration_backend_maintenance_message">Dayactir awgeed Nidaamku hadda wuu xidhan yahay. Fadlan isku day mar kale.</string>
     <string name="configuration_licence_invalid_title">Shatiga ma ansaxsana</string>
     <string name="configuration_licence_invalid_message">Shatigu ma ansaxsana, fadlan la xiriir maamulaha nidaamkaaga</string>
-    <string name="configuration_generic_error_title">Khalad habayn %1$s</string>
+    <string name="configuration_generic_error_title">Hagaajinta Khaladka %1$s</string>
     <string name="configuration_generic_error_message">Khalad ayaa dhacay markii la soo qaadanayay shatiga, fadlan la xiriir maamulaha nidaamkaaga</string>
 
 
@@ -209,7 +209,7 @@
     <!-- Fingerprint connect -->
     <string name="fingerprint_connect_error_title">Khalad ayaa dhacay</string>
     <string name="fingerprint_connect_unexpected_error_message">Fadlan isku day mar kale, haddii Simprints aanu shaqaynna la xiriir maamulaha nidaamkaaga</string>
-    <string name="fingerprint_connect_error_close_button">Xir</string>
+    <string name="fingerprint_connect_error_close_button">Xidh</string>
     <string name="fingerprint_connect_try_again_button">Isku day mar kale</string>
     <string name="fingerprint_connect_phone_settings_button">Dejinta taleefanka</string>
     <string name="fingerprint_connect_pair_scanner_button">Dejinta</string>
@@ -220,10 +220,10 @@
     <string name="fingerprint_connect_scanner_wake_un20">UN20 waa la toosinayaa…</string>
     <string name="fingerprint_connect_scanner_setup">Vero waa la habaynayaa…</string>
     <string name="fingerprint_connect_scanner_finished">Waa ku xiran yahay</string>
-    <string name="fingerprint_connect_bluetooth_off_title">Bluetooth waa dansan yahay</string>
-    <string name="fingerprint_connect_turn_on_bluetooth">Shid Bluetooth</string>
-    <string name="fingerprint_connect_bluetooth_on">✓ Bluetooth waa shidan yahay</string>
-    <string name="fingerprint_connect_bluetooth_off_error">Bluetooth lama shidi karin. Fadlan ka shid bluetooth dejinta qalabka.</string>
+    <string name="fingerprint_connect_bluetooth_off_title">Bluetooth-ka wuu xidhanyahay</string>
+    <string name="fingerprint_connect_turn_on_bluetooth">Bluetooth-ka fur</string>
+    <string name="fingerprint_connect_bluetooth_on">✓ Bluetooth-ka wuu furanyahay</string>
+    <string name="fingerprint_connect_bluetooth_off_error">Bluetooth lama furi karin. Fadlan ka fur bluetooth-ka ee dejinta qalabka.</string>
     <string name="fingerprint_connect_nfc_off_title">NFC waa dansan yahay</string>
     <string name="fingerprint_connect_turn_on_nfc">Shid NFC</string>
     <string name="fingerprint_connect_nfc_on">✓ NFC waa shidan yahay</string>
@@ -239,8 +239,8 @@
     <string name="fingerprint_connect_nfc_pairing_rejected_instruction">Isku xirka waa la joojiyay, fadlan isku day mar kale oo aqbal codsiga isku xirka marka lagu weydiiyo.</string>
     <string name="fingerprint_connect_nfc_pair_toast_try_again">Chip-ka NFC lama akhriyi karin, fadlan isku day mar kale</string>
     <string name="fingerprint_connect_nfc_pair_toast_invalid">Chip NFC aan sax ahayn ayaa la ogaaday</string>
-    <string name="fingerprint_connect_serial_entry_ok">OK</string>
-    <string name="fingerprint_connect_serial_entry_pair_title">Iskaanku kuma xirna</string>
+    <string name="fingerprint_connect_serial_entry_ok">Haye</string>
+    <string name="fingerprint_connect_serial_entry_pair_title">kuma xidhna iskaanka</string>
     <string name="fingerprint_connect_enter_scanner_number">Geli lambarka iskaanka</string>
     <string name="fingerprint_connect_enter_scanner_number_detail">Waxaa laga helayaa xagga hoose ee iskaanka</string>
     <string name="fingerprint_connect_serial_entry_pair_failed">Fadlan hubi in iskaanka %1$s uu shidan yahay oo isku day mar kale.</string>
@@ -258,13 +258,13 @@
     <string name="fingerprint_connect_ota_failed_title">Cusboonaysiinta iskaanku way fashilantay</string>
     <string name="fingerprint_connect_ota_failed_instructions">Fadlan la xiriir kormeerahaaga si aad caawimaad u hesho</string>
     <string name="fingerprint_connect_ota_continue_button">Sii wad</string>
-    <string name="fingerprint_connect_low_battery_error_title">Baytari hooseeya</string>
+    <string name="fingerprint_connect_low_battery_error_title">Dabka batariga oo hooseeya</string>
     <string name="fingerprint_connect_low_battery_error_message">Baytariga iskaanku waa hooseeyaa, fadlan dallac iskaankaaga</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">Isku xir iskaanka iyo qalabka</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Hubi in iskaanku shidan yahay \n 2. Taabo Dejinta \n 3. Ka jar iskaan kasta oo ku xiran \n 4. Iskaankaaga ku xir qalabka \n 5. Taabo dib si aad ugu laabato Simprints</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">Shid iskaanka</string>
     <string name="fingerprint_connect_turn_scanner_on_error_message">1. Shid iskaanka \n 2. Taabo Isku day mar kale</string>
-    <string name="fingerprint_connect_no_permission_error_title">Oggolaansho ma jiro</string>
+    <string name="fingerprint_connect_no_permission_error_title">Ogolaansho la,aan</string>
     <string name="fingerprint_connect_no_permission_error_message">Fadlan ka oggolow oggolaanshaha Bluetooth dejinta taleefanka</string>
     <string name="fingerprint_connect_bluetooth_not_supported_error_message">Bluetooth lagama taageero qalabkan, fadlan la xiriir maamulaha nidaamkaaga</string>
     <string name="fingerprint_connect_bluetooth_not_enabled_error_message">Bluetooth lama shidin, fadlan hubi inuu ka shidan yahay dejinta oo isku day mar kale</string>
@@ -278,10 +278,10 @@
     <string name="fingerprint_capture_finger_l_5">Farta Shanaad ee Bidix</string>
     <string name="fingerprint_capture_finger_l_4">Farta Afraad ee Bidix</string>
     <string name="fingerprint_capture_finger_l_3">Farta Saddexaad ee Bidix</string>
-    <string name="fingerprint_capture_finger_l_2">Murdiska Bidix</string>
+    <string name="fingerprint_capture_finger_l_2">Far Murdiska Bidix</string>
     <string name="fingerprint_capture_finger_l_1">Suulka Bidix</string>
     <string name="fingerprint_capture_finger_r_1">Suulka Midig</string>
-    <string name="fingerprint_capture_finger_r_2">Murdiska Midig</string>
+    <string name="fingerprint_capture_finger_r_2">Far Murdiska midig</string>
     <string name="fingerprint_capture_finger_r_3">Farta Saddexaad ee Midig</string>
     <string name="fingerprint_capture_finger_r_4">Farta Afraad ee Midig</string>
     <string name="fingerprint_capture_finger_r_5">Farta Shanaad ee Midig</string>
@@ -294,7 +294,7 @@
     <string name="fingerprint_capture_scanning">Waa la iskaanayaa…</string>
     <string name="fingerprint_capture_transfering_data">Xogta waa la wareejinayaa…</string>
     <string name="fingerprint_capture_good_scan_message">Iskaan Wanaagsan</string>
-    <string name="fingerprint_capture_poor_scan_message">Iskaan Liita</string>
+    <string name="fingerprint_capture_poor_scan_message">iskaanka oo liita</string>
     <string name="fingerprint_capture_no_finger_detected_message">Far lama helin</string>
     <string name="fingerprint_capture_finger_skipped_message">Farta waa laga booday</string>
     <string name="fingerprint_capture_no_fingers_scanned">Fadlan iskaan garee ugu yaraan 1 far oo loo baahan yahay</string>
@@ -303,8 +303,8 @@
     <string name="fingerprint_capture_confirm_fingers_dialog_no">Dib u bilow</string>
     <string name="fingerprint_capture_capture_number_text">Iskaan %1$s ee %2$s</string>
     <string name="fingerprint_capture_please_scan_again">Fadlan mar kale iskaan garee</string>
-    <string name="fingerprint_capture_rescan">Dib u iskaan</string>
-    <string name="fingerprint_capture_rescan_question">Dib u iskaan?</string>
+    <string name="fingerprint_capture_rescan">Dib u iskaan garee</string>
+    <string name="fingerprint_capture_rescan_question">Dib u iskaan garee?</string>
     <string name="fingerprint_capture_scan">Iskaan</string>
     <string name="fingerprint_capture_please_wait">Fadlan Sug</string>
     <string name="fingerprint_capture_missing_finger_button">Ka bood Farta</string>
@@ -313,14 +313,14 @@
 
     <!-- Dashboard -->
     <string name="dashboard_title">Bogga Guud</string>
-    <string name="dashboard_menu_privacy_notice">Ogeysiiska Asturnaanta</string>
+    <string name="dashboard_menu_privacy_notice">Ogaysiiska qarsoodiga ah</string>
     <string name="dashboard_menu_settings">Dejinta</string>
-    <string name="dashboard_sync_project_ending_alert_title">Mashruucu hadda wuu dhammaanayaa</string>
+    <string name="dashboard_sync_project_ending_alert_title">Hada mashruuca waa gabo-gabo</string>
     <string name="dashboard_sync_project_ending_message">Fadhiga lama bilaabi karo sababtoo ah mashruucu hadda wuu dhammaanayaa. Fadlan la xiriir kormeerahaaga si aad u hesho macluumaad dheeraad ah</string>
 
     <string name="dashboard_request_login_message">Waxaad u baahan tahay inaad gasho. Fadlan isticmaal abka macmiilkaaga si aad u furto Simprints ID oo aad u gasho.</string>
     <string name="dashboard_request_login_device_id">Aqoonsiga Qalabka: %s</string>
-    <string name="dashboard_request_login_close_reason_dialog">Xir</string>
+    <string name="dashboard_request_login_close_reason_dialog">Xidh</string>
 
     <!-- Dashboard - Project card -->
     <string name="dashboard_project_card_scanner_used">Iskaanka la isticmaalay: %1$s</string>
@@ -334,11 +334,11 @@
 
     <string name="sync_info_re_login_required">Waxaad u baahan tahay inaad mar kale gasho si aad isku-waafajin u samayso</string>
 
-    <string name="sync_info_section_record_sync">Isku-waafajinta Diiwaannada</string>
-    <string name="sync_info_section_image_sync">Isku-waafajinta Sawirrada</string>
+    <string name="sync_info_section_record_sync">Isku-Xidhka Diiwaanka</string>
+    <string name="sync_info_section_image_sync">Isku-xidhka Sawirrada</string>
     <string name="sync_info_section_module_selection">Moduullada la Doortay</string>
 
-    <string name="sync_info_instruction_records">Gacanta ku isku-waafaji diiwaannada adigoo riixaya badhankan. <font fgcolor='#FF7C00'><u>Macluumaad dheeraad ah</u></font></string>
+    <string name="sync_info_instruction_records">Isku xidh diiwaannada adigoo riixaya badhankan. <font fgcolor='#FF7C00'><u>Macluumaad dheeraad ah</u></font></string>
     <string name="sync_info_instruction_images">Gacanta ku dir sawirrada cloud-ka adigoo riixaya badhankan. <font fgcolor='#FF7C00'><u>Macluumaad dheeraad ah</u></font></string>
     <string name="sync_info_instruction_modules">Diiwaannada moduullada la doortay waa la isku-waafajin doonaa. <font fgcolor='#FF7C00'><u>Macluumaad dheeraad ah</u></font></string>
     <string name="sync_info_instruction_comm_care_permission">Isku-waafajinta CommCare waxay u baahan tahay oggolaansho laga bixiyo <font fgcolor='#FF7C00'><u>Dejinta Nidaamka</u></font></string>
@@ -349,21 +349,21 @@
     <string name="sync_info_details_event_sync_default">Gacanta ku isku-waafaji diiwaannada adigoo riixaya badhankan. Qalabkaagu sidoo kale si joogto ah ayuu isugu dayi doonaa inuu diiwaannada ku isku-waafajiyo gadaasha.</string>
     <string name="sync_info_details_image_sync_default">Gacanta ku dir sawirrada cloud-ka adigoo riixaya badhankan. Qalabkaagu sidoo kale si joogto ah ayuu isugu dayi doonaa inuu sawirrada ku diro gadaasha. Ogow in isku-waafajinta sawirradu u baahan karto internet xoog leh.</string>
     <string name="sync_info_details_module_selection">Diiwaannada moduullada la doortay waxaa lagu isku-waafajin doonaa qalabkaaga. Hoos/kor ka guji si aad u doorato moduullada lagu isku-waafajinayo qalabkaaga.</string>
-    <string name="sync_info_details_error">Isku-waafajintu way fashilantay. Fadlan la xiriir kormeerahaaga</string>
+    <string name="sync_info_details_error">Isku xidhku wuu dhici-soobay. Fadlan la xidhiidh kormeerahaaga</string>
     <string name="sync_info_details_too_many_modules">Moduullo aad u badan ayaa la soo dejiyay.</string>
-    <string name="sync_info_details_ok">OK</string>
+    <string name="sync_info_details_ok">Haye</string>
 
-    <string name="sync_info_records_on_device">Wadarta diiwaannada qalabka ku jira</string>
+    <string name="sync_info_records_on_device">Wadarta Diwaanada ee ku diwaangashan qalabka</string>
     <string name="sync_info_records_to_up_sync">Diiwaannada la dirayo</string>
-    <string name="sync_info_records_to_down_sync">Diiwaannada la isku-waafajinayo</string>
+    <string name="sync_info_records_to_down_sync">Diiwaannada la isku-xidhayo ama la dirayo</string>
     <string name="sync_info_images_to_up_sync">Sawirrada la dirayo</string>
 
-    <string name="sync_info_button_sync_records">Hadda isku-waafaji diiwaannada</string>
-    <string name="sync_info_button_records_syncing">Waa la isku-waafajinayaa</string>
+    <string name="sync_info_button_sync_records">Hada waa dirista diwaanada</string>
+    <string name="sync_info_button_records_syncing">Waa la isku xidhayaa</string>
     <string name="sync_info_button_sync_images">Hadda isku-waafaji sawirrada</string>
     <string name="sync_info_button_images_sync_stop">Jooji isku-waafajinta sawirrada</string>
     <string name="sync_info_button_try_again">Isku day mar kale</string>
-    <string name="sync_info_button_select_modules">Dooro moduullada</string>
+    <string name="sync_info_button_select_modules">Dooro Qaybaha</string>
 
     <string name="sync_info_progress_pending">Isku-waafajinta %1$s waa la sugayaa…</string>
     <string name="sync_info_progress_complete">Isku-waafajinta %1$s waa dhammaatay</string>
@@ -407,9 +407,9 @@
     <string name="dashboard_preference_logout_title">Ka Bax</string>
     <string name="dashboard_preference_select_language_title">Luqadda</string>
     <string name="dashboard_preference_view_fingers_title">Eeg faraha caadiga ah</string>
-    <string name="dashboard_preference_select_modules_title">Dooro moduullada</string>
+    <string name="dashboard_preference_select_modules_title">Dooro Qaybaha</string>
     <string name="dashboard_preference_app_version_title">Nooca Abka</string>
-    <string name="dashboard_preference_sync_information_title">Macluumaadka Isku-waafajinta</string>
+    <string name="dashboard_preference_sync_information_title">Isku xidhka macluumaadka</string>
     <string name="dashboard_preference_update_config_title">Cusboonaysii habaynta</string>
     <string name="dashboard_preference_scanner_version_title">Nooca Iskaanka</string>
     <string name="dashboard_preference_device_id_title">Aqoonsiga Qalabka</string>
@@ -428,11 +428,11 @@
     <!-- Dashboard - Module selection -->
     <string name="dashboard_select_modules_no_modules">Doorasho khaldan. Fadlan dooro ugu yaraan hal moduul.</string>
     <string name="dashboard_select_modules_too_many_modules">Doorasho khaldan. Fadlan ha dooran wax ka badan %1$d moduul.</string>
-    <string name="dashboard_select_modules_search_hint">Raadi moduullada</string>
-    <string name="dashboard_select_modules_no_modules_selected">Moduul lama dooran</string>
+    <string name="dashboard_select_modules_search_hint">Raadi Qaybaha</string>
+    <string name="dashboard_select_modules_no_modules_selected">Qaybaha lama dooran</string>
     <string name="dashboard_select_modules_no_results">Natiijo ma jirto</string>
-    <string name="dashboard_select_modules_selected">Moduullada la doortay</string>
-    <string name="dashboard_select_modules_confirm_title">Moduullada waa la doortay</string>
+    <string name="dashboard_select_modules_selected">Qaybaha La doortay</string>
+    <string name="dashboard_select_modules_confirm_title">Qaybaha waa la doortay</string>
     <string name="dashboard_select_modules_confirm_yes">Xaqiiji</string>
     <string name="dashboard_select_modules_confirm_no">Jooji</string>
 
@@ -461,11 +461,11 @@
     <string name="dashboard_logout_confirmation_cancel_button">Jooji</string>
 
     <!-- Module selection -->
-    <string name="select_modules_title">Dooro moduullada</string>
-    <string name="select_modules_error_no_modules">Fadlan dooro ugu yaraan hal moduul.</string>
+    <string name="select_modules_title">Dooro qaybaha(Majuul)</string>
+    <string name="select_modules_error_no_modules">Fadlan dooro ugu yaraan hal mojuul.</string>
     <string name="select_modules_error_too_many_modules">Fadlan ha dooran wax ka badan %1$d moduul.</string>
-    <string name="select_modules_no_modules_selected">Moduul lama dooran</string>
-    <string name="select_modules_search_hint">Raadi moduullada</string>
+    <string name="select_modules_no_modules_selected">Qaybaha lama dooran</string>
+    <string name="select_modules_search_hint">Raadi qaybaha</string>
     <string name="select_modules_no_results">Natiijo ma jirto</string>
     <string name="select_modules_confirm">Xaqiiji</string>
     <string name="select_modules_cancel">Jooji</string>
@@ -492,7 +492,7 @@
     <string name="id_pool_validation_syncing_message">Isku-waafajin ayaa socota…</string>
     <string name="id_pool_validation_action_sync">Isku-waafaji oo isku day mar kale</string>
     <string name="id_pool_validation_action_select_modules">Dooro moduullada</string>
-    <string name="id_pool_validation_action_close">Xir</string>
+    <string name="id_pool_validation_action_close">Xidh</string>
     <string name="id_pool_validation_action_continue">Sii wad</string>
 
     <!-- Age group selection -->
