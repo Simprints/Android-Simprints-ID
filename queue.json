@@ -3,7 +3,7 @@
   "items": [],
   "night_id": "2026-12-18",
   "note": "Triage finished and didn't cover these tiers: closed_non_fatal. The next triage covers them from where they were left",
-  "reported": false,
+  "reported": true,
   "triage": {
     "issues": [
       {
