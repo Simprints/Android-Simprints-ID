@@ -7,25 +7,25 @@
       "verdict": "noise"
     },
     "02ca2632210c8f37647cffa1a9b52347": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "hg.q1 (Job was cancelled)",
       "verdict": "noise"
     },
     "03f8d46b4d05958e44f63716f05509d3": {
-      "last_seen": "2026-12-18T22:05:34Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "outdated-app-build-in-field",
       "title": "SerializerProvider.reportBadDefinition (Jackson InvalidDefinitionException)",
       "verdict": "external"
     },
     "0552d941bebf05f77676957643d1ad90": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "S6.t0 (Job was cancelled)",
       "verdict": "noise"
     },
     "05ae5e1d98686e7494af8e5dd8342c03": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "old-build-error-level-debug-logging",
       "title": "com.simprints.infra.logging.Simber.w (fgh / Setting API base URL)",
       "verdict": "noise"
@@ -49,7 +49,7 @@
       "verdict": "noise"
     },
     "0e77edd7d946c5332d1101b9aee1d710": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "kotlinx.coroutines.TimeoutKt.TimeoutCancellationException (Timed out waiting for 10000 ms)",
       "verdict": "noise"
@@ -67,7 +67,7 @@
       "verdict": "app_bug"
     },
     "1e397ff40fcf20f006fc93041dc683da": {
-      "last_seen": "2026-12-17T22:05:26Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "old-build-legacy-sqlcipher-event-db-locked",
       "title": "com.simprints.infra.events.event.local.SessionScopeRoomDao_Impl$8.call",
       "verdict": "noise"
@@ -97,7 +97,7 @@
       "verdict": "noise"
     },
     "2845a07a2b8a5f7f6b32fc6d505b74d0": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
       "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0 (Connection reset)",
       "verdict": "noise"
@@ -121,7 +121,7 @@
       "verdict": "external"
     },
     "315d257c4dc34255d99032683d4f862c": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
       "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0 (Software caused connection abort)",
       "verdict": "noise"
@@ -145,7 +145,7 @@
       "verdict": "external"
     },
     "3a697ee90fff8fe4fac3413813de3eaa": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "worker-runs-while-signed-out",
       "title": "com.simprints.id.data.db.common.FirebaseManagerImpl$getCurrentToken$2.invokeSuspend",
       "verdict": "noise"
@@ -169,7 +169,7 @@
       "verdict": "noise"
     },
     "4014c16f71a455e78f32c62194ca5090": {
-      "last_seen": "2026-12-18T22:05:34Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "firebase-auth-token-network-error-uncaught-old-build",
       "title": "zzdv.zza (FirebaseNetworkException)",
       "verdict": "noise"
@@ -181,7 +181,7 @@
       "verdict": "external"
     },
     "4cddb74671504f936037c6481d4d08d2": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "firebase-core-app-deleted-race",
       "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend (FirebaseApp was deleted)",
       "verdict": "noise"
@@ -193,7 +193,7 @@
       "verdict": "noise"
     },
     "4d6337961d712bed5c38651c26cc57f8": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "j6.t0 (Job was cancelled)",
       "verdict": "noise"
@@ -217,13 +217,13 @@
       "verdict": "external"
     },
     "5f6d5f9f0001e34a29d5ac0c359edc02": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "kotlinx.coroutines.TimeoutKt.TimeoutCancellationException (hg.p2)",
       "verdict": "noise"
     },
     "6060d9ae8ab2f817a6c3775ca82f1137": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "camerax-capture-aborted-on-lifecycle-stop",
       "title": "androidx.camera.core.ImageCaptureException.<init> (Camera is closed)",
       "verdict": "noise"
@@ -241,15 +241,15 @@
       "verdict": "noise"
     },
     "72d9f9d5b11b26db9cc0e204f24c4f11": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "W6.s0 (Job was cancelled)",
       "verdict": "noise"
     },
     "7cc5f28c811770d5121d917bdf2115dc": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
-      "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0 (SSL read error)",
+      "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0 (Connection reset by peer)",
       "verdict": "noise"
     },
     "811adb3a05d32aba13d6a04c0e172a6a": {
@@ -283,7 +283,7 @@
       "verdict": "noise"
     },
     "8f33b8134345fa1edad03e2c5b1e724b": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "outdated-app-build-in-field",
       "title": "FirebaseExceptionMapper.getException (FirebaseApiNotAvailableException)",
       "verdict": "external"
@@ -301,13 +301,13 @@
       "verdict": "noise"
     },
     "97d5fc613b1b573a93d15b941152c678": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "firebase-auth-token-refresh-network-error-unclassified",
       "title": "com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0 (Software caused connection abort)",
       "verdict": "noise"
     },
     "9cf671682a5dec83266ee9ff26fd44d8": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "a22 (Job was cancelled)",
       "verdict": "noise"
@@ -325,13 +325,13 @@
       "verdict": "noise"
     },
     "9d98adfcb32c5f9f91ead1e93f12e219": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "b22 (Job was cancelled)",
       "verdict": "noise"
     },
     "a2394bd2ba2548001d130928b4b1cd74": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "camerax-capture-aborted-on-lifecycle-stop",
       "title": "androidx.camera.core.imagecapture.TakePictureManagerImpl.abortRequests (Camera is closed)",
       "verdict": "noise"
@@ -343,7 +343,7 @@
       "verdict": "noise"
     },
     "a2e2ec5dc874054a564c89b20a5f8896": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "cf.r1 (Job was cancelled)",
       "verdict": "noise"
@@ -355,13 +355,13 @@
       "verdict": "noise"
     },
     "a50da44960bd13762948632b986d56d8": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "face-image-analysis-cancellation-logged-as-error",
       "title": "b22 (bp3 was cancelled)",
       "verdict": "noise"
     },
     "a5fda89f8a3630f314bb66d957e90743": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "sync-worker-cancellation-logged-as-error",
       "title": "J6.x0 (Job was cancelled)",
       "verdict": "noise"
@@ -427,7 +427,7 @@
       "verdict": "noise"
     },
     "cb0a48a89916e642b574a3dc26365cf4": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "realm-unsupported-legacy-file-format-not-recovered",
       "title": "com.simprints.infra.enrolment.records.realm.store.RealmWrapperImpl.createRealm",
       "verdict": "noise"
@@ -463,7 +463,7 @@
       "verdict": "app_bug"
     },
     "e36a354f7f859092470e039455d10e7f": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "worker-runs-while-signed-out",
       "title": "com.simprints.infra.authstore.db.FirebaseAuthManager$getCurrentToken$2.invokeSuspend",
       "verdict": "noise"
@@ -481,7 +481,7 @@
       "verdict": "noise"
     },
     "f4b017e01c0d71ee866047c4e2d712c1": {
-      "last_seen": "2026-12-19T22:05:15Z",
+      "last_seen": "2026-12-20T22:08:27Z",
       "root_cause_id": "camerax-high-res-capture-after-unbind",
       "title": "androidx.camera.core.ImageCapture.sendInvalidCameraError (Not bound to a valid Camera)",
       "verdict": "noise"
@@ -511,6 +511,6 @@
       "verdict": "app_bug"
     }
   },
-  "last_window_end": "2026-12-19T22:05:15Z",
+  "last_window_end": "2026-12-20T22:08:27Z",
   "unfinished_tiers": {}
 }
