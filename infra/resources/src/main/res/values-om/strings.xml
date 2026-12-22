@@ -27,7 +27,7 @@
     <!-- Enrol last -->
     <string name="enrol_last_biometrics_success">Galmee milkaa\'aa</string>
     <string name="enrol_last_biometrics_alert_title">Olkaa\'uu hin dandeenyee</string>
-    <string name="enrol_last_biometrics_alert_message">1. Galmee %1$s qusachuu hin dandeenye \n 2. Cufi tuqi</string>
+    <string name="enrol_last_biometrics_alert_message">1. Galmee %1$s qusachuu hin dandeenye\n2. Cufi tuqi</string>
     <string name="enrol_last_biometrics_alert_message_face_param">Fuula</string>
     <string name="enrol_last_biometrics_alert_message_fingerprint_param">Ashaaraa Qubaa</string>
     <string name="enrol_last_biometrics_alert_message_all_param">Fuula/Ashaaraa Qubaa</string>
@@ -199,11 +199,7 @@
     <string name="fingerprint_connect_low_battery_error_title">Hammi charjii tiriikaa(battery) gadi-aanaa dha.</string>
     <string name="fingerprint_connect_low_battery_error_message">Chaarjiin tiriikaa (battery) iskaanarii gadi aanaa dha, maaloo iskaanarii kee chaarjii godhi.</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">Skaanarii fi meshaa walquunnamsisi</string>
-    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Skaanarri kee banaa ta\'uu mirkaneessi
-\n2. Mijessaa cuqaasii
-\n3. Skaanarii qunnamee kan biraa kamiyyu adda murii
-\n4. Skaanarii fi meshaa walquunnamsisi
-\n5. Gara ashuura quba harkaatti ofbooda deebi\'i</string>
+    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Skaanarri kee banaa ta\'uu mirkaneessi\n2. Mijessaa cuqaasii\n3. Skaanarii qunnamee kan biraa kamiyyu adda murii\n4. Skaanarii fi meshaa walquunnamsisi\n5. Gara ashuura quba harkaatti ofbooda deebi\'i</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">Iskaanarii bani</string>
     <string name="fingerprint_connect_turn_scanner_on_error_message">1. Iskaanarii bani\n2. Irra deebi\'ii yaali kan jedhu tuqi.</string>
     <string name="fingerprint_connect_bluetooth_not_supported_error_message">Meeshaan ati fayyadamaa jirtu tajaajila \'bluetooth\' hin qabu,maaloo suppervaayizera kee quunnami.</string>

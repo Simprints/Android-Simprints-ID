@@ -50,8 +50,8 @@
     <!-- Enrol last -->
     <string name="enrol_last_biometrics_success">ምዝገባው ተሳክቷል</string>
     <string name="enrol_last_biometrics_alert_title">የመጨረሻውን ባዮሜትሪክስ ለመመዝግብ ማንቂያ</string>
-    <string name="enrol_last_biometrics_alert_message">1. %1$s ሪኮርድን ማስቀመጥ አልተሳካም \n 2. ዝጋን መታ ያድርጉ</string>
-    <string name="enrol_last_biometrics_alert_message_duplicate_records">መመዝገብ አልተቻለም፡%1$s1. መመዝገብ አልተቻለም፡ከቆየው ሪከርድ ጋር ድግግሞስ ስለሆነ  \n 2. ዝጋ የሚለውን ተጫን</string>
+    <string name="enrol_last_biometrics_alert_message">1. %1$s ሪኮርድን ማስቀመጥ አልተሳካም\n2. ዝጋን መታ ያድርጉ</string>
+    <string name="enrol_last_biometrics_alert_message_duplicate_records">መመዝገብ አልተቻለም፡%1$s1. መመዝገብ አልተቻለም፡ከቆየው ሪከርድ ጋር ድግግሞስ ስለሆነ\n2. ዝጋ የሚለውን ተጫን</string>
     <string name="enrol_last_biometrics_alert_message_face_param">Face</string>
     <string name="enrol_last_biometrics_alert_message_fingerprint_param">የጣት አሻራ</string>
     <string name="enrol_last_biometrics_alert_message_all_param">የፊት / የጣት አሻራ</string>
@@ -99,10 +99,7 @@
     <string name="login_server_error">ሰርቨሩን ለማግኘት ሲሞክሩ ስህተት አጋጥሞታል ፡ እባክዎት ተንሽ ቆይተው ይሞክሩት፡፡</string>
     <string name="login_change_url">የባክንድ URL  ቀይር</string>
     <string name="login_change_url_save">አስቀምጥ</string>
-    <string name="login_change_url_reset"> default ተጠቀም 
- 
- 
- </string>
+    <string name="login_change_url_reset">default ተጠቀም</string>
     <string name="login_change_url_cancel">አቋርጥ</string>
 
     <!-- Matcher -->
@@ -251,18 +248,14 @@
     <string name="fingerprint_connect_ota_start_update">አፕዴት አስጀምር</string>
     <string name="fingerprint_connect_ota_recovery_title">ስካነር አፕዴት አልተሳካም</string>
     <string name="fingerprint_connect_ota_recovery_soft_reset">ስካነሩን አጥፍተህ እንደገና አብራ</string>
-    <string name="fingerprint_connect_ota_recovery_hard_reset">1. ስካነር እስኪጠፋ ድረስ የኃይል ቁልፉን ተጭነው ይያዙ \n2. የኃይል አዝራሩን እንደገና ለ 7 ሰከንዶች ተጭነው ይያዙት</string>
+    <string name="fingerprint_connect_ota_recovery_hard_reset">1. ስካነር እስኪጠፋ ድረስ የኃይል ቁልፉን ተጭነው ይያዙ\n2. የኃይል አዝራሩን እንደገና ለ 7 ሰከንዶች ተጭነው ይያዙት</string>
     <string name="fingerprint_connect_ota_failed_title">ስካነር አፕዴት አልተሳካም</string>
     <string name="fingerprint_connect_ota_failed_instructions">ለእርዳታ ሱፐርቫይዘሩን አሳዉቅ</string>
     <string name="fingerprint_connect_ota_continue_button">ቀጥል</string>
     <string name="fingerprint_connect_low_battery_error_title">ዝቅተኛ ባትሪ</string>
     <string name="fingerprint_connect_low_battery_error_message">የእስካነሩ ባትሪ እያለቀ ነው እባክዎ እስካነሩን ቻርጅ ያድርጉ</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">እስካነርና ስልኩን ያጣምሩ</string>
-    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. እስካነሩ መብራቱን ያረጋግጡ
-\n2. መቸቱን /ሴቲንግ ይምረጡ
-\n3. የተጣመረውን እስካነር ያለያዩ
-\n4.እስካነርና ስልኩን ያጣምሩ
-\n5. ወደ ሲምፕሪንት ይመለሱ</string>
+    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. እስካነሩ መብራቱን ያረጋግጡ\n2. መቸቱን /ሴቲንግ ይምረጡ\n3. የተጣመረውን እስካነር ያለያዩ\n4.እስካነርና ስልኩን ያጣምሩ\n5. ወደ ሲምፕሪንት ይመለሱ</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">እስካነሩን ያብሩ</string>
     <string name="fingerprint_connect_turn_scanner_on_error_message">1. እስካነሩን ያስነሱ\n2. እንደገና ይሞክሩ</string>
     <string name="fingerprint_connect_no_permission_error_title">ፍቃድ የለም</string>
@@ -454,7 +447,7 @@
     <!-- Dashboard - Logout request -->
     <string name="dashboard_logout_title">መውጣት</string>
     <string name="dashboard_logout_confirmation_sync_decline_button">ሳይመሳሰል ውጣ</string>
-    <string name="dashboard_logout_confirmation_sync_info">ከመውጣትዎ በፊት በስልክዎ ላይ ያሉ መዝገቦች  በፍጥነት ይመሳሰላሉ። የማመሳሰል ሂደቱ እስኪጠናቀቅ ድረስ እባክዎ በትዕግስት ይጠብቁ። \n\nየማመሳሰል ሂደቱ ከተጠናቀቀ በኋላ መውጣት ይችላሉ።</string>
+    <string name="dashboard_logout_confirmation_sync_info">ከመውጣትዎ በፊት በስልክዎ ላይ ያሉ መዝገቦች  በፍጥነት ይመሳሰላሉ። የማመሳሰል ሂደቱ እስኪጠናቀቅ ድረስ እባክዎ በትዕግስት ይጠብቁ።\n\nየማመሳሰል ሂደቱ ከተጠናቀቀ በኋላ መውጣት ይችላሉ።</string>
     <string name="dashboard_logout_confirmation_sync_decline_warning_title">ማስጠንቀቂያ</string>
     <string name="dashboard_logout_confirmation_sync_decline_warning_body">የእርስዎ ፕሮጀክት ወቅታዊ መዛግብት እንዳለው ለማረጋገጥ የውሂብ ማመሳሰል አስፈላጊ ነው። ያለ ትክክለኛ ምክንያት የእርስዎን ውሂብ ማመሳሰል አለመቻል የስራ ባልደረቦችዎ ጠቃሚ መዝገቦችን ማግኘት እና የፕሮጀክቱን ትክክለኛ ሪፖርት የማድረግ ችሎታ ላይ ተጽእኖ ያሳድራል። እና ለእርስዎ እና ለፕሮጀክቱ የማይፈለጉ ውጤቶችን ሊያስከትል ይችላል.</string>
     <string name="dashboard_logout_confirmation_title">መውጣት</string>
