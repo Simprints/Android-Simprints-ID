@@ -50,8 +50,8 @@
     <!-- Enrol last -->
     <string name="enrol_last_biometrics_success">Successful enrolment</string>
     <string name="enrol_last_biometrics_alert_title">Unable to save</string>
-    <string name="enrol_last_biometrics_alert_message">1. Failed to save %1$s record \n 2. Tap close</string>
-    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Failed to save %1$s record as it duplicates an existing record \n 2. Tap close</string>
+    <string name="enrol_last_biometrics_alert_message">1. Failed to save %1$s record\n2. Tap close</string>
+    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Failed to save %1$s record as it duplicates an existing record\n2. Tap close</string>
     <string name="enrol_last_biometrics_alert_message_face_param">Face</string>
     <string name="enrol_last_biometrics_alert_message_fingerprint_param">Fingerprint</string>
     <string name="enrol_last_biometrics_alert_message_all_param">Face/Fingerprint</string>
@@ -254,16 +254,16 @@
     <string name="fingerprint_connect_ota_start_update">Start update</string>
     <string name="fingerprint_connect_ota_recovery_title">Scanner update failed</string>
     <string name="fingerprint_connect_ota_recovery_soft_reset">Turn scanner off and on again</string>
-    <string name="fingerprint_connect_ota_recovery_hard_reset">1. Press and hold the power button until the scanner turns off \n2. Press and hold the power button again for 7 seconds</string>
+    <string name="fingerprint_connect_ota_recovery_hard_reset">1. Press and hold the power button until the scanner turns off\n2. Press and hold the power button again for 7 seconds</string>
     <string name="fingerprint_connect_ota_failed_title">Scanner update failed</string>
     <string name="fingerprint_connect_ota_failed_instructions">Please contact your supervisor for help</string>
     <string name="fingerprint_connect_ota_continue_button">Continue</string>
     <string name="fingerprint_connect_low_battery_error_title">Low battery</string>
     <string name="fingerprint_connect_low_battery_error_message">Scanner battery low, please charge your scanner</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">Pair scanner and device</string>
-    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Check scanner is turned on \n 2. Tap Settings \n 3. Unpair any paired scanner \n 4. Pair your scanner to device \n 5. Tap back to return to Simprints</string>
+    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Check scanner is turned on\n2. Tap Settings\n3. Unpair any paired scanner\n4. Pair your scanner to device\n5. Tap back to return to Simprints</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">Turn scanner on</string>
-    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Turn scanner on \n 2. Tap Try Again</string>
+    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Turn scanner on\n2. Tap Try Again</string>
     <string name="fingerprint_connect_no_permission_error_title">No permission</string>
     <string name="fingerprint_connect_no_permission_error_message">Please enable the Bluetooth permission in the phone settings</string>
     <string name="fingerprint_connect_bluetooth_not_supported_error_message">Bluetooth not supported on this device, please contact your system administrator</string>
