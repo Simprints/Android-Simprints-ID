@@ -153,7 +153,7 @@
     <string name="orchestrator_invalid_module_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (Aqoonsiga moduulka oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
     <string name="orchestrator_invalid_verify_id_error_message">Waxaa dhacay qalad dhanka hagaajinta ah (GUID-ka xaqiijinta oo aan sax ahayn), fadlan la xidhiidh maamulaha nidaamkaaga</string>
     <string name="orchestrator_rooted_device_error_title">Qalab xididaysan ayaa la ogaaday</string>
-    <string name="orcehstrator_rooted_device_error_message">1. La xiriir kormeerahaaga - Qalab xididaysan ayaa la ogaaday\n2. Taabo Xir</string>
+    <string name="orcehstrator_rooted_device_error_message">1. La idhiidh kormeerahaaga - Qalab xididaysan ayaa la ogaaday\n2. Taabo Xidh</string>
 
     <!-- Select subject -->
     <string name="select_subject_confirmation_sent">Xaqiijinta waa la diray</string>
