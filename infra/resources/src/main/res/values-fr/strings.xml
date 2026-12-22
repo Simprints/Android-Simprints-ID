@@ -50,8 +50,8 @@
     <!-- Enrol last -->
     <string name="enrol_last_biometrics_success">Inscription réussie</string>
     <string name="enrol_last_biometrics_alert_title">Impossible d\'enregistrer</string>
-    <string name="enrol_last_biometrics_alert_message">1. La sauvegarde de l\'enregistrement %1$s a echoué \n 2. Tapez pour fermer</string>
-    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Echec lors de la sauvegarde de l\'enregistrement %1$s puisqu\'il créerait un doublon d\'un enregistrement existant \n 2. Touchez pour fermer</string>
+    <string name="enrol_last_biometrics_alert_message">1. La sauvegarde de l\'enregistrement %1$s a echoué\n2. Tapez pour fermer</string>
+    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Echec lors de la sauvegarde de l\'enregistrement %1$s puisqu\'il créerait un doublon d\'un enregistrement existant\n2. Touchez pour fermer</string>
     <string name="enrol_last_biometrics_alert_message_face_param">Reconnaissance faciale</string>
     <string name="enrol_last_biometrics_alert_message_fingerprint_param">Empreinte digitale</string>
     <string name="enrol_last_biometrics_alert_message_all_param">Reconnaissance faciale / Empreinte digitale</string>
@@ -256,16 +256,16 @@
     <string name="fingerprint_connect_ota_start_update">Commencer la mise à jour</string>
     <string name="fingerprint_connect_ota_recovery_title">La mise à jour du scanner a échoué</string>
     <string name="fingerprint_connect_ota_recovery_soft_reset">Eteignez le scanner puis rallumez le.</string>
-    <string name="fingerprint_connect_ota_recovery_hard_reset">1. Appuyer sur le bouton d\'alimentation et le maintenir enfoncé jusqu\'à ce que le scanner s\'éteigne \n2. Appuyer à nouveau sur le bouton d\'alimentation et le maintenir enfoncé pendant 7 secondes.</string>
+    <string name="fingerprint_connect_ota_recovery_hard_reset">1. Appuyer sur le bouton d\'alimentation et le maintenir enfoncé jusqu\'à ce que le scanner s\'éteigne\n2. Appuyer à nouveau sur le bouton d\'alimentation et le maintenir enfoncé pendant 7 secondes.</string>
     <string name="fingerprint_connect_ota_failed_title">La mise à jour du scanner a échoué</string>
     <string name="fingerprint_connect_ota_failed_instructions">Veuillez contact votre superviseur pour avoir de l\'aide</string>
     <string name="fingerprint_connect_ota_continue_button">Continuer</string>
     <string name="fingerprint_connect_low_battery_error_title">Batterie faible</string>
     <string name="fingerprint_connect_low_battery_error_message">Batterie du scanner faible, veuillez charger votre scanner</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">Jumelez le scanner au téléphone</string>
-    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Vérifiez que le scanner est allumé \n 2. Cliquez sur réglages \n 3. Déjumelez tous les scanners jumelés \n 4. Jumelez votre scanner au téléphone \n 5. Cliquez sur retour pour repartir à Simprints.</string>
+    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Vérifiez que le scanner est allumé\n2. Cliquez sur réglages\n3. Déjumelez tous les scanners jumelés\n4. Jumelez votre scanner au téléphone\n5. Cliquez sur retour pour repartir à Simprints.</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">Allumez le scanner</string>
-    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Allumez le scanner \n 2. Cliquez Réessayez</string>
+    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Allumez le scanner\n2. Cliquez Réessayez</string>
     <string name="fingerprint_connect_no_permission_error_title">Pas de permission</string>
     <string name="fingerprint_connect_no_permission_error_message">Veuillez activer les permissions Bluetooth dans les réglages du téléphone.</string>
     <string name="fingerprint_connect_bluetooth_not_supported_error_message">Le bluetooth n\'est pas supporté sur ce téléphone, veuillez contacter votre administrateur système.</string>
@@ -421,7 +421,7 @@
     <string name="dashboard_preference_summary_settings_fingers">Voir les doigts qui vont être scannés</string>
     <string name="dashboard_preference_summary_sync_information">Plus de détails sur la synchronisation</string>
     <string name="dashboard_preference_summary_update_config">Actualiser la configuration de l\'appareil et du projet</string>
-    <string name="dashboard_preference_summary_update_config_last_updated">Actualiser la configuration de l\'appareil et du projet \nDernière mise à jour : %s</string>
+    <string name="dashboard_preference_summary_update_config_last_updated">Actualiser la configuration de l\'appareil et du projet\nDernière mise à jour : %s</string>
     <string name="dashboard_preference_summary_enable_audio_on_scan_complete">Alertes sonores pour la fin du scan, invitant l\'utilisateur à retirer le doigt du sujet du scanner.</string>
     <string name="dashboard_preference_summary_enable_auto_capture">Commencer automatiquement à prendre des photos lorsqu\'un visage est bien positionné dans le viseur.</string>
     <string name="dashboard_preference_copied_to_clipboard">Copié dans le presse-papier</string>
@@ -457,7 +457,7 @@
     <!-- Dashboard - Logout request -->
     <string name="dashboard_logout_title">Déconnexion</string>
     <string name="dashboard_logout_confirmation_sync_decline_button">Se déconnecter sans synchronisation</string>
-    <string name="dashboard_logout_confirmation_sync_info">Les informations sur votre appareil seront automatiquement synchronisées avant votre déconnexion. Veuillez patienter jusqu\'à la fin du processus de synchronisation. \n\nUne fois la synchronisation terminée, vous pourrez vous déconnecter.</string>
+    <string name="dashboard_logout_confirmation_sync_info">Les informations sur votre appareil seront automatiquement synchronisées avant votre déconnexion. Veuillez patienter jusqu\'à la fin du processus de synchronisation.\n\nUne fois la synchronisation terminée, vous pourrez vous déconnecter.</string>
     <string name="dashboard_logout_confirmation_sync_decline_warning_title">Avertissement</string>
     <string name="dashboard_logout_confirmation_sync_decline_warning_body">La synchronisation des données est essentielle pour garantir que votre projet dispose d\'enregistrements à jour. Ne pas synchroniser vos données sans raison valable aura un impact sur l\'accès de vos collègues aux enregistrements importants et sur la capacité du projet à générer des rapports précis.\n\nNe pas synchroniser les données sans raison valable peut également constituer une violation du protocole de collecte de données et peut entraîner des conséquences indésirables pour vous et le projet.</string>
     <string name="dashboard_logout_confirmation_title">Déconnexion</string>

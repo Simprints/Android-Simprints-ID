@@ -50,8 +50,8 @@
     <!-- Enrol last -->
     <string name="enrol_last_biometrics_success">Waa lagu guuleystay diwaangalinta</string>
     <string name="enrol_last_biometrics_alert_title">Lama kaydin karo</string>
-    <string name="enrol_last_biometrics_alert_message">1. Diiwaanka %1$s lama kaydin karin \n 2. Taabo xir</string>
-    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Diiwaanka %1$s lama kaydin karin maadaama uu la mid yahay diiwaan jira \n 2. Taabo xir</string>
+    <string name="enrol_last_biometrics_alert_message">1. Diiwaanka %1$s lama kaydin karin\n2. Taabo xir</string>
+    <string name="enrol_last_biometrics_alert_message_duplicate_records">1. Diiwaanka %1$s lama kaydin karin maadaama uu la mid yahay diiwaan jira\n2. Taabo xir</string>
     <string name="enrol_last_biometrics_alert_message_face_param">Waji</string>
     <string name="enrol_last_biometrics_alert_message_fingerprint_param">Sawirka Farta</string>
     <string name="enrol_last_biometrics_alert_message_all_param">Sawirka farta ama Wajiga</string>
@@ -254,16 +254,16 @@
     <string name="fingerprint_connect_ota_start_update">Bilow cusboonaysiinta</string>
     <string name="fingerprint_connect_ota_recovery_title">Cusboonaysiinta iskaanku way fashilantay</string>
     <string name="fingerprint_connect_ota_recovery_soft_reset">Iskaanka dami oo mar kale shid</string>
-    <string name="fingerprint_connect_ota_recovery_hard_reset">1. Riix oo hay badhanka korontada ilaa iskaanku dansado \n2. Mar kale riix oo hay badhanka korontada 7 ilbiriqsi</string>
+    <string name="fingerprint_connect_ota_recovery_hard_reset">1. Riix oo hay badhanka korontada ilaa iskaanku dansado\n2. Mar kale riix oo hay badhanka korontada 7 ilbiriqsi</string>
     <string name="fingerprint_connect_ota_failed_title">Cusboonaysiinta iskaanku way fashilantay</string>
     <string name="fingerprint_connect_ota_failed_instructions">Fadlan la xiriir kormeerahaaga si aad caawimaad u hesho</string>
     <string name="fingerprint_connect_ota_continue_button">Sii wad</string>
     <string name="fingerprint_connect_low_battery_error_title">Dabka batariga oo hooseeya</string>
     <string name="fingerprint_connect_low_battery_error_message">Baytariga iskaanku waa hooseeyaa, fadlan dallac iskaankaaga</string>
     <string name="fingerprint_connect_pair_scanner_and_device_error_title">Isku xir iskaanka iyo qalabka</string>
-    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Hubi in iskaanku shidan yahay \n 2. Taabo Dejinta \n 3. Ka jar iskaan kasta oo ku xiran \n 4. Iskaankaaga ku xir qalabka \n 5. Taabo dib si aad ugu laabato Simprints</string>
+    <string name="fingerprint_connect_pair_scanner_and_device_error_message">1. Hubi in iskaanku shidan yahay\n2. Taabo Dejinta\n3. Ka jar iskaan kasta oo ku xiran\n4. Iskaankaaga ku xir qalabka\n5. Taabo dib si aad ugu laabato Simprints</string>
     <string name="fingerprint_connect_turn_scanner_on_error_title">Shid iskaanka</string>
-    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Shid iskaanka \n 2. Taabo Isku day mar kale</string>
+    <string name="fingerprint_connect_turn_scanner_on_error_message">1. Shid iskaanka\n2. Taabo Isku day mar kale</string>
     <string name="fingerprint_connect_no_permission_error_title">Ogolaansho la,aan</string>
     <string name="fingerprint_connect_no_permission_error_message">Fadlan ka oggolow oggolaanshaha Bluetooth dejinta taleefanka</string>
     <string name="fingerprint_connect_bluetooth_not_supported_error_message">Bluetooth lagama taageero qalabkan, fadlan la xiriir maamulaha nidaamkaaga</string>
