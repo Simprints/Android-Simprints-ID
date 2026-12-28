@@ -7,9 +7,7 @@ import com.simprints.infra.enrolment.records.repository.local.migration.RealmToR
 import com.simprints.infra.sync.ScheduleCommand
 import com.simprints.infra.sync.SyncOrchestrator
 import com.simprints.testtools.common.coroutines.TestCoroutineRule
-import com.simprints.testtools.common.syntax.assertThrows
 import io.mockk.MockKAnnotations
-import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -68,24 +66,6 @@ class LogoutUseCaseTest {
         verify { flagsStore.clearMigrationFlags() }
         coVerify { enrolmentRecordRepository.closeOpenDbConnection() }
         verify { broadcaster.loggedOut(false) }
-    }
-
-    @Test
-    fun `sends logout broadcast if cleanup after sign out fails`() = runTest {
-        coEvery { enrolmentRecordRepository.closeOpenDbConnection() } throws IllegalStateException("Failed")
-
-        assertThrows<IllegalStateException> { useCase.invoke() }
-
-        verify { broadcaster.loggedOut(false) }
-    }
-
-    @Test
-    fun `does not send logout broadcast if sign out fails`() = runTest {
-        coEvery { authManager.signOut() } throws IllegalStateException("Failed")
-
-        assertThrows<IllegalStateException> { useCase.invoke() }
-
-        verify(exactly = 0) { broadcaster.loggedOut(any()) }
     }
 
     @Test

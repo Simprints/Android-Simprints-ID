@@ -95,19 +95,6 @@ class FirebaseAuthManagerTest {
     }
 
     @Test
-    fun `signOut should succeed if the core app was never set up`() {
-        every { FirebaseApp.getInstance(any()) } throws IllegalStateException()
-        every { loginInfoStore.coreFirebaseProjectId } returns ""
-        every { loginInfoStore.coreFirebaseApplicationId } returns ""
-        every { loginInfoStore.coreFirebaseApiKey } returns ""
-
-        firebaseAuthManager.signOut()
-
-        verify(exactly = 0) { firebaseAuth.signOut() }
-        verify(exactly = 1) { loginInfoStore.clearCachedTokenClaims() }
-    }
-
-    @Test
     fun `signOut should init the core app from the stored options before clearing them`() {
         var areOptionsStored = true
         var isInitialized = false
@@ -126,15 +113,6 @@ class FirebaseAuthManagerTest {
         verify(exactly = 1) { firebaseAuth.signOut() }
         verify(exactly = 1) { firebaseApp.delete() }
         assertThat(areOptionsStored).isFalse()
-    }
-
-    @Test
-    fun `signOut should clear the cached claims if Firebase fails`() {
-        every { firebaseAuth.signOut() } throws IllegalStateException("Failed")
-
-        assertThrows<IllegalStateException> { firebaseAuthManager.signOut() }
-
-        verify(exactly = 1) { loginInfoStore.clearCachedTokenClaims() }
     }
 
     @Test

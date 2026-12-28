@@ -25,13 +25,10 @@ internal class LogoutUseCase @Inject constructor(
         syncOrchestrator.deleteEventSyncInfo()
         // Sign out the user and clear all local data
         authManager.signOut()
-        try {
-            // Reset migration flags
-            flagsStore.clearMigrationFlags()
-            enrolmentRecordRepository.closeOpenDbConnection()
-        } finally {
-            // The user is already signed out, so always notify UI to navigate to login
-            broadcaster.loggedOut(isProjectEnded)
-        }
+        // Reset migration flags
+        flagsStore.clearMigrationFlags()
+        enrolmentRecordRepository.closeOpenDbConnection()
+        // Notify UI to navigate to login
+        broadcaster.loggedOut(isProjectEnded)
     }
 }
