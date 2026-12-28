@@ -67,8 +67,14 @@ internal class SignerManager @Inject constructor(
         scannerManager.deleteFirmwareFiles()
         licenseRepository.deleteCachedLicenses()
 
+        // Credentials include the Firebase options that may be needed to sign out of Firebase, so they are cleared last.
+        // Local data is already gone at this point, so a Firebase failure must not leave the user signed in.
+        try {
+            authStore.clearFirebaseToken()
+        } catch (e: Exception) {
+            Simber.e("Failed to sign out of Firebase", e, tag = LOGOUT)
+        }
         authStore.cleanCredentials()
-        authStore.clearFirebaseToken()
 
         Simber.i("Signed out", tag = LOGOUT)
     }

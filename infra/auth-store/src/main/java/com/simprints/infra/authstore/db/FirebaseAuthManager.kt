@@ -45,7 +45,6 @@ internal class FirebaseAuthManager @Inject constructor(
     }
 
     fun signOut() {
-        clearCachedTokenClaims()
         // On legacy projects they may not have a separate Core Firebase Project, so we try to
         // log out on both just in case.
         try {
@@ -54,6 +53,8 @@ internal class FirebaseAuthManager @Inject constructor(
             throw transformFirebaseExceptionIfNeeded(e)
         }
         tryToDeleteCoreApp()
+        // Must be cleared last: the calls above may need the stored Firebase options to initialize the core app
+        clearCachedTokenClaims()
     }
 
     fun isSignedIn(projectId: String): Boolean {

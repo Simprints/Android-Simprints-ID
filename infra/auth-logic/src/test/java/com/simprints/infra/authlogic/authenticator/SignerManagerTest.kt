@@ -172,6 +172,25 @@ internal class SignerManagerTest {
     }
 
     @Test
+    fun signOut_shouldSignOutOfFirebaseBeforeCleaningCredentials() = runTest {
+        signerManager.signOut()
+
+        verifyOrder {
+            mockAuthStore.clearFirebaseToken()
+            mockAuthStore.cleanCredentials()
+        }
+    }
+
+    @Test
+    fun signOut_shouldCleanCredentialsIfFirebaseSignOutFails() = runTest {
+        every { mockAuthStore.clearFirebaseToken() } throws IllegalStateException("Failed")
+
+        signerManager.signOut()
+
+        verify { mockAuthStore.cleanCredentials() }
+    }
+
+    @Test
     fun signOut_apiBaseUrlIsReset() = runTest {
         signerManager.signOut()
 

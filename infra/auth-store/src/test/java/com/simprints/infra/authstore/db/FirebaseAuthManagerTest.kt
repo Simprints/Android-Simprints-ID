@@ -95,6 +95,27 @@ class FirebaseAuthManagerTest {
     }
 
     @Test
+    fun `signOut should init the core app from the stored options before clearing them`() {
+        var areOptionsStored = true
+        var isInitialized = false
+        every { loginInfoStore.coreFirebaseProjectId } answers { if (areOptionsStored) GCP_PROJECT_ID else "" }
+        every { loginInfoStore.coreFirebaseApplicationId } answers { if (areOptionsStored) APPLICATION_ID else "" }
+        every { loginInfoStore.coreFirebaseApiKey } answers { if (areOptionsStored) API_KEY else "" }
+        every { loginInfoStore.clearCachedTokenClaims() } answers { areOptionsStored = false }
+        every { FirebaseApp.getInstance(any()) } answers { if (isInitialized) firebaseApp else error("Not initialized") }
+        every { Firebase.initialize(any(), any(), any()) } answers {
+            isInitialized = true
+            firebaseApp
+        }
+
+        firebaseAuthManager.signOut()
+
+        verify(exactly = 1) { firebaseAuth.signOut() }
+        verify(exactly = 1) { firebaseApp.delete() }
+        assertThat(areOptionsStored).isFalse()
+    }
+
+    @Test
     fun `signOut should throw a NetworkConnectionException if Firebase throws FirebaseNetworkException`() =
         runTest(UnconfinedTestDispatcher()) {
             every { firebaseAuth.signOut() } throws FirebaseNetworkException("Failed")
