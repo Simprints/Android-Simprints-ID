@@ -16,6 +16,7 @@ import com.simprints.infra.authstore.domain.LoginInfoStore
 import com.simprints.infra.authstore.domain.models.Token
 import com.simprints.infra.authstore.exceptions.RemoteDbNotSignedInException
 import com.simprints.infra.logging.LoggingConstants.CrashReportTag.LOGIN
+import com.simprints.infra.logging.LoggingConstants.CrashReportTag.LOGOUT
 import com.simprints.infra.logging.Simber
 import com.simprints.infra.network.exceptions.NetworkConnectionException
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,15 +46,17 @@ internal class FirebaseAuthManager @Inject constructor(
     }
 
     fun signOut() {
-        clearCachedTokenClaims()
-        // On legacy projects they may not have a separate Core Firebase Project, so we try to
-        // log out on both just in case.
         try {
             getCoreAuth().signOut()
+            tryToDeleteCoreApp()
+        } catch (_: CoreAppNotConfiguredException) {
+            Simber.i("Core Firebase app was never set up, nothing to sign out of", tag = LOGOUT)
         } catch (e: Exception) {
             throw transformFirebaseExceptionIfNeeded(e)
+        } finally {
+            // Must be cleared last: signing out may need the stored Firebase options to initialize the core app
+            clearCachedTokenClaims()
         }
-        tryToDeleteCoreApp()
     }
 
     fun isSignedIn(projectId: String): Boolean {
@@ -176,8 +179,8 @@ internal class FirebaseAuthManager @Inject constructor(
             loginInfoStore.coreFirebaseApiKey,
             loginInfoStore.coreFirebaseApplicationId,
         )
-        check(!(token.projectId.isEmpty() || token.apiKey.isEmpty() || token.applicationId.isEmpty())) {
-            "Core Firebase App options are not stored"
+        if (token.projectId.isEmpty() || token.apiKey.isEmpty() || token.applicationId.isEmpty()) {
+            throw CoreAppNotConfiguredException()
         }
 
         initializeCoreProject(token, context)
@@ -204,6 +207,8 @@ internal class FirebaseAuthManager @Inject constructor(
             .trim()
         return reason.takeIf { NETWORK_ERROR_REASONS.any { reason.contains(it, ignoreCase = true) } }
     }
+
+    private class CoreAppNotConfiguredException : IllegalStateException("Core Firebase App options are not stored")
 
     companion object {
         private const val TOKEN_PROJECT_ID_CLAIM = "projectId"
