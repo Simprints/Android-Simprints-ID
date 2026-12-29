@@ -2,7 +2,7 @@
   "dry_run": false,
   "items": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "impact": "medium",
       "issue_ids": [
         "24f14b4a78c9b9d51835aceed5ac992b"
@@ -38,7 +38,7 @@
       ],
       "root_cause": "When the preceding IDENTIFY had its matcher steps removed because the MFID external-credential search verified a candidate (OrchestratorViewModel.removeMatcherStepIfRequired), a following REGISTER_LAST_BIOMETRICS has no MatchResult, so CheckForDuplicateEnrolmentsUseCase reports MissingMatchResultException and returns NO_MATCH_RESULTS, blocking enrol-last. main still has the same code path.",
       "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "night_id": "2026-12-30",
