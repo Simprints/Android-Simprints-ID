@@ -52,7 +52,7 @@
   ],
   "night_id": "2026-12-30",
   "note": null,
-  "reported": false,
+  "reported": true,
   "triage": {
     "issues": [
       {
