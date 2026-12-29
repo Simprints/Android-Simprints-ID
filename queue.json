@@ -3,6 +3,14 @@
   "items": [
     {
       "attempts": 1,
+      "fix": {
+        "branch": "crashbunny/enrol-last-duplicate-check-missing-match-after-mfid-verified",
+        "pr_url": null,
+        "reason": "Fixed by 3bf2fbcccd (#1648), first in 2026.2.0; affected versions all predate it (only 2025.4.2). Matcher steps are only removed when goodMatches (a subset of matchResults) is non-empty, so the mapped MatchResult is always present on main.",
+        "review": null,
+        "status": "already_fixed",
+        "summary": "MapStepsForLastBiometricEnrolUseCase now maps ExternalCredentialSearchResult.Complete.matchResults into an EnrolLastBiometricStepResult.MatchResult, so enrol-last has match results when MFID verification removed the matcher steps"
+      },
       "impact": "medium",
       "issue_ids": [
         "24f14b4a78c9b9d51835aceed5ac992b"
@@ -36,9 +44,10 @@
           "warning": null
         }
       ],
+      "pr_url": null,
       "root_cause": "When the preceding IDENTIFY had its matcher steps removed because the MFID external-credential search verified a candidate (OrchestratorViewModel.removeMatcherStepIfRequired), a following REGISTER_LAST_BIOMETRICS has no MatchResult, so CheckForDuplicateEnrolmentsUseCase reports MissingMatchResultException and returns NO_MATCH_RESULTS, blocking enrol-last. main still has the same code path.",
       "root_cause_id": "enrol-last-duplicate-check-missing-match-after-mfid-verified",
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "night_id": "2026-12-30",
