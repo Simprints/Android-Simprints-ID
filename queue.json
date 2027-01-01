@@ -3,7 +3,7 @@
   "items": [],
   "night_id": "2027-01-02",
   "note": null,
-  "reported": false,
+  "reported": true,
   "triage": {
     "issues": [
       {
